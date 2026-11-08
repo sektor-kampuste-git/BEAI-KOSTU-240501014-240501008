@@ -5,13 +5,6 @@
 
 Türkçe CV'yi iş ilanlarıyla eşleştiren, gerekçeli uyum skoru veren ve CV'yi ilana göre iyileştirme önerileri sunan bir yapay zeka uygulaması. **Son kararı her zaman kullanıcı verir.**
 
-| | |
-|---|---|
-| 🌐 Canlı demo | <!-- doldurulacak: Streamlit Cloud URL --> |
-| 🎬 Demo videosu (≤ 2 dk) | <!-- doldurulacak: YouTube unlisted / Drive --> |
-| ✅ CI | <!-- doldurulacak: GitHub Actions rozeti --> |
-| 📄 Belgeler | [`docs/kullanim_senaryosu.md`](docs/kullanim_senaryosu.md) · [`docs/model_karti.md`](docs/model_karti.md) · [`TESLIM.md`](TESLIM.md) |
-
 ---
 
 ## 1. Problem
