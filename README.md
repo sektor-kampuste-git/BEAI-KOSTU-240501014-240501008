@@ -1,8 +1,7 @@
 # BEAI-KOSTU-240501014-240501008
 # Yapay Zeka Destekli CV Asistanı
 
-> ⚠️ **Taslak:** Bu README, *Bulut Bilişim ve Yapay Zeka Teknolojileri (Güz 2026)* dersi final projesinin **ilk taslağıdır**. Proje geliştirme aşamasındadır. Aşağıdaki bölümler, ders isterlerini **nasıl karşılamayı planladığımızı** anlatır. Sayılar, bağlantılar ve sonuçlar ilerledikçe eklenecektir. `<!-- doldurulacak -->` işaretli yerler henüz tamamlanmamıştır.
-
+> ⚠️ **Taslak:** Bu README, *Bulut Bilişim ve Yapay Zeka Teknolojileri (Güz 2026)* dersi final projesinin **ilk taslağıdır**. Proje geliştirme aşamasındadır. Aşağıdaki bölümler, ders isterlerini **nasıl karşılamayı planladığımızı** anlatır. Sayılar, bağlantılar ve sonuçlar ilerledikçe eklenecektir. 
 Türkçe CV'yi iş ilanlarıyla eşleştiren, gerekçeli uyum skoru veren ve CV'yi ilana göre iyileştirme önerileri sunan bir yapay zeka uygulaması. **Son kararı her zaman kullanıcı verir.**
 
 ---
