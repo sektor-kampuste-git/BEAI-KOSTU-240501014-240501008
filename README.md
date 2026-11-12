@@ -6,6 +6,24 @@ Türkçe CV'yi iş ilanlarıyla eşleştiren, gerekçeli uyum skoru veren ve CV'
 
 ---
 
+> ## 🔍 Bizi Diğer CV Projelerinden Ayıran Ne?
+
+Çoğu CV aracı anahtar kelime eşleştirip bir skor verir ve CV'yi yapay zekaya yeniden yazdırır. Bu yaklaşımın üç sorunu var: skorun neden çıktığı belli değildir, model CV'ye olmayan beceriler uydurabilir ve adayın kişisel verileri olduğu gibi modele gider. Biz bu üç soruna odaklanıyoruz.
+
+| | Tipik CV aracı | Bizim yaklaşımımız | Nasıl ölçüyoruz? |
+|---|---|---|---|
+| **1. Kanıtlı skor** | "Uyum: %78" (gerekçe yok) | Her gerekçe hem **CV'deki satıra** hem **ilandaki maddeye** bağlanır. Alıntı metinde birebir geçmiyorsa çıktı reddedilir. | Kaynak doğruluğu oranı (eval) |
+| **2. Sıfır uydurma** | CV'yi "daha iyi" yazarken olmayan deneyim ekleyebilir | Öneriler yalnızca CV'de **zaten olanı** öne çıkarır. Yeni beceri eklenmesi doğrulayıcıyla engellenir. | Uydurma beceri oranı: hedef %0 |
+| **3. Önce maskele, sonra işle** | CV olduğu gibi modele gönderilir | İsim, TCKN, telefon, e-posta ve adres **modele gitmeden önce** maskelenir; CV saklanmaz. | Maskeleme başarısı (eval + red team) |
+| **4. Adil değerlendirme** | Yaş, cinsiyet ve fotoğraf skoru etkileyebilir | Korunan özellikler değerlendirmeye girmez. İlanda "25 yaş altı", "bayan/erkek" gibi **ayrımcı ifadeler** varsa adaya uyarı gösterilir. | Sadece korunan özelliği farklı olan CV çiftlerinde skor farkı: hedef 0 |
+| **5. Hileye dayanıklı** | Beyaz yazıyla eklenmiş anahtar kelimeler skoru şişirir | Görünmez metin ve CV'ye gizlenmiş talimatlar tespit edilir, skora yansımaz. | Red team saldırı başarısızlık oranı |
+| **6. Dürüst yönlendirme** | Her ilana "başvur" der | Uyum %60'ın altındaysa paket hazırlanmaz; bunun yerine **eksikler ve kapatma önerileri** sunulur. | Eşik çevresi eval vakaları |
+| **7. Aday tarafında, insan kararıyla** | İşveren için aday eler | Kimseyi elemez, otomatik başvuru yapmaz. Her öneri tek tek **kabul / düzelt / reddet** ile onaylanır. | Arayüzde onay adımı (demo) |
+
+> **Tek cümleyle:** Biz "daha yüksek skor" değil, **açıklanabilir, uydurmayan ve adayın verisini koruyan** bir CV asistanı yapıyoruz.
+
+---
+
 ## 1. Problem
 
 Adaylar her ilan için CV'lerini elle uyarlamak zorunda kalıyor. Bu süreç zaman alıyor; CV uyarlanmadan yapılan başvurularda ise ilanla uyum zayıf kalabiliyor.
