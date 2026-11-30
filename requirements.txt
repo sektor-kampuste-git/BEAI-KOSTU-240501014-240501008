@@ -1,0 +1,8 @@
+streamlit
+pydantic
+openai
+instructor
+python-dotenv
+qdrant-client
+faker
+pytest

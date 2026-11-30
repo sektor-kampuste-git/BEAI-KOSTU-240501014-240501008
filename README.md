@@ -235,8 +235,9 @@ Uygulama **OpenRouter** ve **Gemini** ile test edilecektir. <!-- doldurulacak: i
 <!-- doldurulacak: yerelde 5 dakikada kurulum adımları -->
 
 ```bash
-git clone <!-- repo -->
-cd cv-asistani
+git clone https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008.git
+cd BEAI-KOSTU-240501014-240501008
+python3.12 -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env   # anahtarınızı ekleyin
 streamlit run app/main.py
@@ -282,5 +283,4 @@ Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 
 ## 10. Lisans
 
-MIT <!-- doldurulacak: LICENSE dosyası -->ve lisans önce maskelenir ve CV'ler kalıcı olarak saklanmaz.
-- Geliştirme ve testlerde yalnızca sentetik CV'ler kullanılır.
+MIT. Ayrıntılar için [`LICENSE`](LICENSE) dosyasına bakın.
