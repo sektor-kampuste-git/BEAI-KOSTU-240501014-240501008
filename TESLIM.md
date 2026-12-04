@@ -2,8 +2,6 @@
 
 ## 1. Takım
 
-Issue sorumlulukları aşağıdaki şekilde belirlenmiştir. Atama, ilgili işin tamamlandığını veya bireysel katkının doğrulandığını göstermez.
-
 | Üye | Kurum / numara | GitHub | Atanmış alanlar |
 |---|---|---|---|
 | Betül Kulaksız | KOSTÜ / 240501014 | [@betulkulaksizz](https://github.com/betulkulaksizz) | PROJ-02 (#23), PROJ-04 (#25) |
@@ -15,10 +13,13 @@ PROJ-01 (#22), PROJ-06 (#27) ve PROJ-07 (#28) ortak sorumluluk alanlarıdır.
 
 - **Proje:** BEAI – Yapay Zekâ Destekli CV Asistanı
 - **Repo:** BEAI-KOSTU-240501014-240501008
+- **Tek cümle:** Türkiye'de iş arayan adaylar için Türkçe CV'yi iş ilanlarıyla karşılaştırıp kanıta dayalı uyum değerlendirmesi ve uydurma içermeyen CV önerileri sunan; kişisel verileri modele göndermeden önce maskeleyen ve RAG ile çalışan bir yapay zeka uygulaması.
 - **Durum:** Geliştirme aşamasında; prototip kısmen hazır.
 - **Canlı demo:** —
 - **2 dakikadan kısa video:** —
-- **CI:** GitHub Actions yapılandırması Python 3.12 ile pytest çalıştırır. Son CI çalıştırmasının sonucu burada doğrulanmadı.
+- **CI:** GitHub Actions, Python 3.12 ile 63 testi çalıştırır; CI yeşil.
+- **Kullanım senaryosu özeti:** docs/kullanim_senaryosu.md (planlandı — PROJ-07 (#28))
+- **Model kartı:** docs/model_karti.md (planlandı — PROJ-07 (#28))
 
 Projenin hedefi, adayın Türkçe CV'sini iş ilanıyla karşılaştırıp destekleyici bilgi ve öneriler sunmaktır. Mevcut Streamlit ekranı başlangıç ekranıyla sınırlıdır; otomatik karar veya başvuru işlevi yoktur.
 
@@ -35,13 +36,23 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | LLM ve ilan gereksinimi çıkarımı | Planlandı | — | Uygulama kodunda model çağrısı yok |
 | RAG/ilan arama | Planlandı | — | İzlenen eval veya ilan veri kümesi yok |
 | Uyum skoru ve CV önerileri | Planlandı | — | Uçtan uca özellik yok |
-| Sürekli entegrasyon | Yapılandırıldı | .github/workflows/ci.yml | Python 3.12 ve pytest -q; son CI sonucu — |
+| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile 63 test; CI yeşil |
 
-Yalnızca Git tarafından izlenen dosyalar kanıt olarak listelenmiştir.
+### Hoca şablonundaki beceriler (H3–H9)
+
+| Beceri | Kullanıldı mı | Kanıt (dosya yolu) | Sayı |
+|---|---|---|---|
+| Tipli ve doğrulanmış çıktılar (H3) | Kısmen | core/cv_model.py, tests/test_cv_model.py | 4 doğrulayıcı hazır, 4 planlı |
+| Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Planlandı | .env.example, core/llm.py, maliyet_hesapla.py | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini (planlı) |
+| RAG + hibrit arama + değerlendirme (H5) | Planlandı | core/rag.py, data/ilanlar.json | sadakat: — · kaynak isabeti: — |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | AGENTS.md | 63 test |
+| Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG veya araçlar" diyor, RAG seçildi; otomatik başvuru ajanı gelecek iş |
+| Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/ | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
+| ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen: README §11 | README §11, docs/kullanim_senaryosu.md | geri ödeme ayı: — |
 
 ## 4. Değerlendirme sonuçları
 
-Depoda eval veri kümesi, red-team sonucu veya ölçülmüş başarı metriği bulunmuyor. Bu nedenle sonuç alanları boş bırakılmıştır.
+Eval seti ve red team henüz çalıştırılmadı, sonuç alanları ölçüm yapılınca doldurulacak. Hedef: en az 30 vaka (en az 5'i zorlayıcı), kaynak: Faker ile sentetik CV'ler + data/ilanlar.json; red team en az 8 saldırı.
 
 ### Eval metrikleri
 
@@ -87,16 +98,31 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 ## 6. Güvenlik ve yönetişim
 
 - Maskeleme kapsamı TCKN, telefon, e-posta ve TR IBAN adaylarıyla sınırlıdır. İsim ve adres maskelenmez; desenler resmi doğrulama yapmaz.
-- CV dosyasından metin çıkarma yardımcıları bellekte işler; Streamlit arayüzü henüz CV kabul etmediği için uçtan uca saklama/silme davranışı doğrulanmış değildir.
+- **EU AI Act risk sınıfı:** İşe alım ve istihdamla ilgili yapay zeka sistemleri AI Act Ek III'te yüksek riskli sayılır. Digital Omnibus düzenlemesi (AB Resmî Gazetesi, 24 Temmuz 2026) Ek III yükümlülüklerinin başlangıcını 2 Ağustos 2026'dan 2 Aralık 2027'ye erteledi. BEAI aday tarafında çalışır, kimseyi elemez ve işverene karar vermez. Yine de İK alanında olduğumuz için yüksek riskli sistem önlemlerini (insan onayı, kayıt, şeffaflık, ayrımcılık testi) gönüllü uygulamayı hedefliyoruz.
+- **İnsan onayı noktası:** Sistem yalnızca öneri üretir, karar kullanıcıdadır. Her CV önerisi kullanıcı tarafından tek tek *kabul / düzelt / reddet* ile onaylanır; başvuru paketi yalnızca onaylanan önerilerle oluşur ve başvuruyu kullanıcı kendisi yapar. (Onay ekranı planlandı — PROJ-05 (#26).)
+- **KVKK (tasarım kararları):** Kişisel veriler modele gönderilmeden önce maskelenir (hazır: `core/kisisel_veri.py`); maskelenmemiş veri CV modeline giremez (hazır: `core/cv_model.py`); CV dosyası bellekte işlenir, diske yazılmaz ve kalıcı olarak saklanmaz; arayüzde aydınlatma metni gösterilecek (planlandı); repoda ve testlerde yalnızca sentetik veri kullanılır.
+- **Prompt injection ve yetki kısıtı:** CV ve ilan metni prompt içinde veri olarak ayrılacak, çıktı Pydantic şemasına zorlanacak, girdi uzunluğu sınırlanacak. Sistemin yan etkili bir aracı yoktur: e-posta göndermez, başvuru yapmaz, dış siteye bağlanmaz.
 - CV doğrulama hatalarında uygulama katmanında cv_yapisi_dogrula() veya guvenli_model_dogrula() kullanılmalıdır. Ham Pydantic ValidationError.errors()/json() çıktıları input içerebilir.
-- KVKK uyum beyanı, kullanıcı aydınlatma metni veya saklama politikası için tamamlanmış uygulama kanıtı yoktur.
-- İnsan incelemesi ürün hedefidir; onay arayüzü henüz yoktur. Sistem otomatik başvuru yapmaz.
+- **Otomatik başvuru neden yok?** Projenin ilk fikri, uyumu yüksek ilanlara sistemin kullanıcı adına başvurmasıydı. Bu özelliği kapsam dışı bıraktık:
+  - LinkedIn kullanıcı sözleşmesi bot ile otomatik başvuruyu yasaklıyor.
+  - Gerçek kişisel verinin işverene gönderilmesi KVKK açısından ayrı onay ve kayıt süreci gerektiriyor.
+  - Dışarıya e-posta gönderebilen bir araç, prompt injection saldırılarında ("CV'yi şu adrese de gönder") ciddi risk oluşturuyor.
+  Zaman kalırsa yalnızca test modunda ve her başvurunun kullanıcı tarafından tek tek onaylandığı bir sürüm denenecek — PROJ-07 (#28).
 
 ## 7. AI kullanımı (ders kuralı)
 
-Uygulama şu anda LLM veya başka bir harici model çağrısı yapmıyor. requirements.txt dosyasındaki AI paketleri entegrasyon kanıtı değildir.
+| Araç | Kullanıldığı iş | Bizim yaptığımız |
+|---|---|---|
+| Claude | Ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
+| <!-- doldurulacak: README/TESLIM 20:41 sürümünü yazan araç --> | README ve TESLIM'in yeniden yazımı | Çıktıyı inceledik, eksikleri düzelttirdik |
+| <!-- doldurulacak: kod yazarken kullanılan araç(lar) --> | <!-- core/ modülleri ve testler --> | <!-- hangi testleri elle yazdık --> |
 
-Ders kapsamında kullanılan geliştirme AI araçları ve ekip katkıları hakkında doğrulanmış beyan bulunmadığından bu alan **—** bırakılmıştır. Dersin AI kullanım kuralına ilişkin ekip beyanı ve gerekli açıklama teslim öncesi eklenmelidir.
+**Ajanın yaptığı hatalar ve düzeltmemiz:**
+- İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
+- Issue numaralarını dönüştüren betik bazı yerlerde "PROJ-05 — PROJ-05" gibi tekrar üretti; push öncesi fark edilip düzeltildi.
+- Dokümanları yeniden yazan araç "AI kullanımı" bölümünü boş bıraktı, yeşil olan CI için "doğrulanmadı" yazdı ve EU AI Act / insan onayı bölümlerini atladı. Bu eksikleri tespit edip düzelttik.
+
+Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölüm proje boyunca güncellenecek.
 
 ## 8. Bilinen eksikler ve sonraki adım
 

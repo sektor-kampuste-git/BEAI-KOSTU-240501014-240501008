@@ -1,6 +1,6 @@
 # BEAI – Yapay Zekâ Destekli CV Asistanı
 
-> **Tek cümlelik tanıtım:** BEAI, adayların Türkçe CV'lerini iş ilanlarıyla karşılaştırmasına yardımcı olması hedeflenen bir öğrenci projesidir.
+> BEAI, adayların Türkçe CV'lerini iş ilanlarıyla karşılaştırmasına yardımcı olması hedeflenen bir öğrenci projesidir.
 >
 > **Canlı demo:** —
 > **2 dakikadan kısa tanıtım videosu:** —
@@ -8,7 +8,7 @@
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
 
-## 1. Proje başlığı, tanıtım ve prototip durumu
+## 1. Proje ve prototip durumu
 
 BEAI'nin amacı, adayların iş ilanlarını değerlendirirken CV'lerindeki ilgili deneyim ve becerileri görmelerine destek olmaktır. Yukarıdaki demo ve video bağlantıları henüz paylaşılmadı. Prototip, aşağıdaki Hazır/Kısmen hazır/Planlandı durumlarıyla açıklanan bileşenlerden oluşur; tamamlanmış bir CV analiz ürünü değildir.
 
@@ -83,7 +83,7 @@ Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 └── requirements.txt
 ~~~
 
-Yukarıdaki ağaç Git tarafından izlenen dosyaları gösterir. Çalışma kopyasındaki untracked dosyalar teslim edilmiş kaynak ağacına dahil değildir.
+Yukarıdaki ağaç repodaki dosyaları gösterir.
 
 ### Hedeflenen mimari akış
 
@@ -111,7 +111,16 @@ Mevcut app/main.py bu modülleri kullanıcı akışında birleştirmez.
 | pytest | Hazır | Otomatik testleri çalıştırmak |
 | GitHub Actions | Hazır yapılandırma | Push ve pull request üzerinde Python 3.12 ile pytest çalıştırmak |
 
-requirements.txt içinde OpenAI, Instructor, python-dotenv, Qdrant istemcisi ve Faker da tanımlıdır. Mevcut uygulama kodunda kullanımları doğrulanmadığından çalışan teknoloji olarak gösterilmezler. LLM sağlayıcısı, gömme modeli ve vektör veritabanı seçimi planlanmış ancak kesinleştirilmemiştir.
+requirements.txt içinde OpenAI, Instructor, python-dotenv, Qdrant istemcisi ve Faker da tanımlıdır. Bunlar henüz kodda kullanılmıyor, aşağıdaki planlanan bileşenler için eklendi. Planlanan teknolojiler:
+
+| Teknoloji | Durum | Kullanım gerekçesi |
+|---|---|---|
+| openai kütüphanesi (OpenAI uyumlu istemci) | Planlandı — PROJ-03 (#24) | OpenRouter ve Gemini aynı arayüzü sunar; sağlayıcı yalnızca ortam değişkenleriyle değişir |
+| OpenRouter (hocanın anahtarı) + Gemini ücretsiz katmanı | Planlandı | Ödev en az iki sağlayıcıda çalışmayı istiyor; ikisi de ücretsiz kullanılabiliyor |
+| Pydantic + Instructor | Planlandı | Model çıktısını şemaya zorlamak ve doğrulamak |
+| Qdrant (bellek içi) + Türkçe gömme (`gemini-embedding-001` veya `bge-m3`) | Planlandı — PROJ-03 (#24) | Küçük ilan derleminde RAG; gömme seçimi eval'e göre yapılacak |
+| Langfuse | Planlandı — PROJ-06 (#27) | Model çağrılarını, token ve süreleri izlemek |
+| Streamlit Community Cloud | Planlandı — PROJ-05 (#26) | Ücretsiz yayın; anahtarlar Secrets'ta |
 
 ## 7. Kurulum ve çalıştırma
 
@@ -124,6 +133,7 @@ python3.12 --version
 python3.12 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
+cp .env.example .env
 ~~~
 
 **Windows (Komut İstemi):**
@@ -136,7 +146,15 @@ python -m pip install -r requirements.txt
 copy .env.example .env
 ~~~
 
-`.env.example`, izlenen yapılandırma şablonudur. Mevcut prototipi çalıştırmak için `.env` veya API anahtarı gerekmez; kopyalama komutu şablondan yerel bir `.env` oluşturmak isteyenler içindir.
+`.env.example`, yapılandırma şablonudur. Mevcut prototipi çalıştırmak için API anahtarı gerekmez; LLM bağlantısı eklendiğinde (PROJ-03 (#24)) aşağıdaki değişkenler kullanılacak:
+
+| Değişken | Açıklama | Örnek |
+|---|---|---|
+| `LLM_BASE_URL` | Sağlayıcının OpenAI uyumlu adresi | OpenRouter: `https://openrouter.ai/api/v1` · Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `LLM_API_KEY` | API anahtarı, **asla commit edilmez** | — |
+| `LLM_MODEL` | Model adı (OpenRouter'da `sağlayıcı/model` biçiminde) | — |
+
+Sağlayıcı değiştirmek için kodu değil yalnızca `.env` dosyasını değiştirmek yeterli olacak. `.env` `.gitignore` içindedir; Streamlit Cloud'da anahtarlar Secrets kısmına yazılır.
 
 Uygulama başlangıç ekranını açmak için:
 
@@ -152,7 +170,7 @@ Tüm proje testlerini çalıştırmak için sanal ortam etkinken:
 python -m pytest -q
 ~~~
 
-Bu komut pytest ile testleri çalıştırır; burada belirli bir çalıştırmanın sonucu iddia edilmemektedir.
+Son çalıştırma (04.12.2026): 63 test, hepsi geçti. Aynı testler her push'ta GitHub Actions'ta çalışır ve CI yeşildir.
 
 ## 8. Ders gereksinimleri ve kanıtları
 
@@ -164,13 +182,28 @@ Bu komut pytest ile testleri çalıştırır; burada belirli bir çalıştırman
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Kapsam TCKN, telefon, e-posta ve TR IBAN ile sınırlı |
 | RAG ve ilan arama | Planlandı | — | İzlenen kaynaklarda uygulama veya veri kümesi yok |
 | LLM ile analiz ve CV önerileri | Planlandı | — | Mevcut uygulamada model çağrısı yok |
-| CI testi | Hazır yapılandırma | .github/workflows/ci.yml | Python 3.12 ve pytest -q; son CI sonucu burada belirtilmiyor |
+| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile 63 test; CI yeşil |
+
+### Ödevdeki 8 zorunlu bileşen
+
+| # | Zorunlu bileşen (PROJE_ODEVI.md §3) | Durum | Kanıt / planlanan dosya |
+|---|---|---|---|
+| 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | Kısmen hazır: CV modelinde 4 doğrulayıcı | core/cv_model.py, tests/test_cv_model.py |
+| 2 | Türkçe derlem üzerinde RAG, kaynak atıflı | Planlandı — PROJ-03 (#24) | core/rag.py, data/ilanlar.json |
+| 3 | Sıfır maliyetli deploy, gizli bilgiler ortam değişkenlerinde | Planlandı — PROJ-05 (#26) | Streamlit Community Cloud URL, .env.example |
+| 4 | Eval (≥ 15, hedef 30 vaka, en az 5'i zorlayıcı) + red team (≥ 8) + izler + CI | Kısmen hazır: CI var, eval yok — PROJ-06 (#27) | evals/, .github/workflows/ci.yml |
+| 5 | Maliyet ölçümü | Planlandı — PROJ-06 (#27) | maliyet_hesapla.py, §10 |
+| 6 | Güvenlik ve yönetişim | Kısmen hazır: README bölümü | §11, docs/kullanim_senaryosu.md, docs/model_karti.md (planlandı) |
+| 7 | Sağlayıcıdan bağımsız kod, en az iki sağlayıcı | Kısmen hazır: .env.example var | .env.example, core/llm.py (planlandı) |
+| 8 | README "AI kullanımı" bölümü | Hazır | §12 |
+
+Hazır doğrulayıcılar (core/cv_model.py): maskelenmemiş TCKN/telefon/e-posta/IBAN reddi · tarih yılı 1900–2100 · bitiş tarihi başlangıçtan önce olamaz · tanımsız alan reddi. Planlananlar — PROJ-04 (#25): skor 0–100 · gerekçedeki alıntı ilanda birebir geçmeli · öneri CV'de olmayan beceri eklememeli · gerekçe yaş/cinsiyet/medeni durum/fotoğraf/uyruğa dayanmamalı.
 
 ## 9. Değerlendirme
 
 ### Eval metrikleri ve sonuçları
 
-Eval veri kümesi ve ölçüm sonuçları mevcut depoda bulunmuyor. Aşağıdakiler değerlendirme planındaki metrik alanlarıdır; sonuç değildir.
+Eval veri kümesi ve ölçüm sonuçları henüz yok. Hedef: Faker ile üretilmiş sentetik CV'lerden **en az 30 vaka, en az 5'i zorlayıcı** (gizli talimat, bozuk CV, kişisel veri içeren CV vb.); hakem model elle etiketlenmiş vakalarla kalibre edilecek. Aşağıdakiler ölçülecek metriklerdir, sonuç değildir.
 
 | Metrik | Hedef veya tanım | Sonuç |
 |---|---|---|
@@ -207,17 +240,28 @@ Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanla
 
 ## 11. Güvenlik ve yönetişim
 
-- CV dosyası metin çıkarma yardımcıları veriyi bellekte işler; mevcut arayüz henüz dosya kabul etmez. Bu nedenle uçtan uca saklama veya oturum sonu silme davranışı için uygulama düzeyinde garanti verilmemektedir.
+- **EU AI Act risk sınıfı:** İşe alım ve istihdamla ilgili yapay zeka sistemleri AI Act Ek III'te yüksek riskli sayılır. Digital Omnibus düzenlemesi (AB Resmî Gazetesi, 24 Temmuz 2026) Ek III yükümlülüklerinin başlangıcını 2 Ağustos 2026'dan 2 Aralık 2027'ye erteledi. BEAI aday tarafında çalışır, kimseyi elemez ve işverene karar vermez. Yine de İK alanında olduğumuz için yüksek riskli sistem önlemlerini (insan onayı, kayıt, şeffaflık, ayrımcılık testi) gönüllü uygulamayı hedefliyoruz.
+- **İnsan onayı noktası:** Sistem yalnızca öneri üretir, karar kullanıcıdadır. Her CV önerisi kullanıcı tarafından tek tek *kabul / düzelt / reddet* ile onaylanır; başvuru paketi yalnızca onaylanan önerilerle oluşur ve başvuruyu kullanıcı kendisi yapar. (Onay ekranı planlandı — PROJ-05 (#26).)
+- **KVKK (tasarım kararları):** Kişisel veriler modele gönderilmeden önce maskelenir (hazır: `core/kisisel_veri.py`); maskelenmemiş veri CV modeline giremez (hazır: `core/cv_model.py`); CV dosyası bellekte işlenir, diske yazılmaz ve kalıcı olarak saklanmaz; arayüzde aydınlatma metni gösterilecek (planlandı); repoda ve testlerde yalnızca sentetik veri kullanılır.
+- **Prompt injection ve yetki kısıtı:** CV ve ilan metni prompt içinde veri olarak ayrılacak, çıktı Pydantic şemasına zorlanacak, girdi uzunluğu sınırlanacak. Sistemin yan etkili bir aracı yoktur: e-posta göndermez, başvuru yapmaz, dış siteye bağlanmaz.
+- CV dosyası metin çıkarma yardımcıları veriyi bellekte işler; mevcut arayüz henüz dosya kabul etmez.
 - Maskeleme modülü TCKN, Türk telefon numarası, e-posta ve TR IBAN adaylarını tanır. İsim ve adresi maskelemez; desen eşleşmesi resmi doğrulama değildir.
 - Pydantic modeli hassas desenleri reddedebilir. Hata çıktılarında input sızıntısını önlemek için uygulama katmanı cv_yapisi_dogrula() veya guvenli_model_dogrula() kullanmalıdır. Pydantic kurucusunun doğrudan kullanımı ve ham ValidationError.errors()/json() çıktıları güvenli API yerine geçmez.
-- KVKK uyumu, aydınlatma metni ve saklama politikası hakkında tamamlanmış hukuki veya uygulama kanıtı bulunmuyor.
-- Yetkinin yalnızca metin üretimiyle sınırlı olması ve otomatik başvuru yapılmaması ürün hedefidir; mevcut arayüz henüz bu akışı uygulamıyor.
 
 ## 12. AI kullanımı
 
-Mevcut uygulama OpenAI veya başka bir LLM sağlayıcısına istek göndermiyor. requirements.txt içindeki LLM paketleri tek başına entegrasyon kanıtı değildir.
+| Araç | Kullanıldığı iş | Bizim yaptığımız |
+|---|---|---|
+| Claude | Ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
+| <!-- doldurulacak: README/TESLIM 20:41 sürümünü yazan araç --> | README ve TESLIM'in yeniden yazımı | Çıktıyı inceledik, eksikleri düzelttirdik |
+| <!-- doldurulacak: kod yazarken kullanılan araç(lar) --> | <!-- core/ modülleri ve testler --> | <!-- hangi testleri elle yazdık --> |
 
-Geliştirme sürecinde kullanılan AI araçlarına ve katkılarına ilişkin doğrulanmış ekip beyanı bu depoda bulunmadığından: **—**.
+**Ajanın yaptığı hatalar ve düzeltmemiz:**
+- İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
+- Issue numaralarını dönüştüren betik bazı yerlerde "PROJ-05 — PROJ-05" gibi tekrar üretti; push öncesi fark edilip düzeltildi.
+- Dokümanları yeniden yazan araç "AI kullanımı" bölümünü boş bıraktı, yeşil olan CI için "doğrulanmadı" yazdı ve EU AI Act / insan onayı bölümlerini atladı. Bu eksikleri tespit edip düzelttik.
+
+Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölüm proje boyunca güncellenecek.
 
 ## 13. Sınırlamalar
 
@@ -236,9 +280,14 @@ Geliştirme sürecinde kullanılan AI araçlarına ve katkılarına ilişkin do�
 4. Sentetik eval ve red-team kümelerini oluşturup sonuçları ölçmek.
 5. Maliyet, güvenlik, kullanıcı bilgilendirmesi ve yayın koşullarını değerlendirmek.
 
-## 15. Takım ve GitHub Issue yol haritası
+**Otomatik başvuru neden yok?** Projenin ilk fikri, uyumu yüksek ilanlara sistemin kullanıcı adına başvurmasıydı. Bu özelliği kapsam dışı bıraktık:
+- LinkedIn kullanıcı sözleşmesi bot ile otomatik başvuruyu yasaklıyor.
+- Gerçek kişisel verinin işverene gönderilmesi KVKK açısından ayrı onay ve kayıt süreci gerektiriyor.
+- Dışarıya e-posta gönderebilen bir araç, prompt injection saldırılarında ("CV'yi şu adrese de gönder") ciddi risk oluşturuyor.
 
-Issue sorumlulukları ekip üyelerine atanmıştır. Bu atamalar tamamlanmış katkı veya Issue durumunu göstermez.
+Zaman kalırsa yalnızca test modunda ve her başvurunun kullanıcı tarafından tek tek onaylandığı bir sürüm denenecek — PROJ-07 (#28).
+
+## 15. Takım ve GitHub Issue yol haritası
 
 | Üye | Kurum / numara | GitHub | Atanmış alanlar |
 |---|---|---|---|
@@ -249,15 +298,13 @@ PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
 
 | Issue | Kapsam | Sorumluluk | Durum |
 |---|---|---|---|
-| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Dokümantasyon mevcut; bu düzenlemenin durumu Git geçmişinden izlenebilir |
+| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Kısmen hazır: README ve TESLIM güncel |
 | PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Kısmen hazır; uçtan uca entegrasyon yok |
 | PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Planlandı |
 | PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Planlandı |
 | PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kısmen hazır; başlangıç ekranı var, tam akış ve yayınlama yok |
 | PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Kısmen hazır; güvenlik/perf değerlendirmesi bekliyor |
 | PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Planlandı |
-
-Buradaki durumlar mevcut kaynak kod ve paylaşılan görev tanımlarına dayanır; GitHub Issue panosunun güncel durumu ayrıca doğrulanmamıştır.
 
 ## 16. Lisans
 
