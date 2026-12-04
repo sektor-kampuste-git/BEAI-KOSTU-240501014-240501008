@@ -6,8 +6,8 @@ Türkçe CV'yi iş ilanlarıyla karşılaştıran, uyum skorunu gerekçeleriyle 
 
 | | |
 |---|---|
-| **Canlı demo** | Henüz yok (PROJ-05, #26) |
-| **Demo videosu** | Henüz yok (PROJ-07, #28) |
+| **Canlı demo** | Henüz yok — PROJ-05 (#26) |
+| **Demo videosu** | Henüz yok — PROJ-07 (#28) |
 | **CI** | [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml) |
 | **Teslim dosyası** | [`TESLIM.md`](TESLIM.md) |
 
@@ -79,18 +79,18 @@ flowchart LR
 **Klasör yapısı** (✅ var, ⏳ yapılacak):
 
 ```
-app/main.py           ✅ Streamlit arayüzü (şimdilik yalnızca başlık)      (PROJ-05, #26)
+app/main.py           ✅ Streamlit arayüzü (şimdilik yalnızca başlık)      PROJ-05 (#26)
 core/
-  cv_metin.py         ✅ PDF ve DOCX dosyasından metin çıkarma            (PROJ-02, #23)
-  kisisel_veri.py     ✅ TCKN, telefon, e-posta, IBAN maskeleme           (PROJ-02, #23)
-  cv_model.py         ✅ CV Pydantic modeli ve doğrulayıcılar             (PROJ-02, #23)
-  llm.py              ⏳ Sağlayıcıdan bağımsız model istemcisi            (PROJ-03, #24)
-  rag.py              ⏳ Gömme + Qdrant arama + kaynak atıfı              (PROJ-03, #24)
-  uyum.py, oneri.py   ⏳ Uyum skoru, gerekçe ve CV önerileri              (PROJ-04, #25)
-data/ilanlar.json     ⏳ Türkçe ilan derlemi                              (PROJ-03, #24)
-evals/                ⏳ evaller.json, koşucu, red team                   (PROJ-06, #27)
+  cv_metin.py         ✅ PDF ve DOCX dosyasından metin çıkarma            PROJ-02 (#23)
+  kisisel_veri.py     ✅ TCKN, telefon, e-posta, IBAN maskeleme           PROJ-02 (#23)
+  cv_model.py         ✅ CV Pydantic modeli ve doğrulayıcılar             PROJ-02 (#23)
+  llm.py              ⏳ Sağlayıcıdan bağımsız model istemcisi            PROJ-03 (#24)
+  rag.py              ⏳ Gömme + Qdrant arama + kaynak atıfı              PROJ-03 (#24)
+  uyum.py, oneri.py   ⏳ Uyum skoru, gerekçe ve CV önerileri              PROJ-04 (#25)
+data/ilanlar.json     ⏳ Türkçe ilan derlemi                              PROJ-03 (#24)
+evals/                ⏳ evaller.json, koşucu, red team                   PROJ-06 (#27)
 tests/                ✅ Ağsız birim testleri (63 test)
-docs/                 ⏳ Kullanım senaryosu, model kartı                  (PROJ-07, #28)
+docs/                 ⏳ Kullanım senaryosu, model kartı                  PROJ-07 (#28)
 ```
 
 **Hazır olan akış:** `cv_metin.py` dosya uzantısını ve gerçek dosya biçimini kontrol edip metni bellekte çıkarır (dosya diske yazılmaz). `kisisel_veri.py` metindeki TCKN, telefon, e-posta ve IBAN'ı `[TCKN_MASKELENDI]` gibi etiketlerle değiştirir. `cv_model.py` yapılandırılmış CV'yi tutar. Maskelenmemiş bir değer modele girmeye çalışırsa reddeder, hata mesajlarında da bu değeri göstermez.
@@ -175,7 +175,7 @@ Hazır olanlar (`core/cv_model.py`):
 3. Bitiş tarihi başlangıç tarihinden önce olamaz.
 4. Modelde tanımlı olmayan alan kabul edilmez (örneğin `telefon` alanı eklenemez).
 
-Planlananlar (PROJ-04, #25):
+Planlananlar — PROJ-04 (#25):
 5. Uyum skoru 0–100 aralığında olmalı.
 6. Gerekçedeki ilan alıntısı ilan metninde birebir geçmeli.
 7. Öneriler CV'de olmayan beceri veya deneyim eklememeli.
@@ -250,7 +250,7 @@ Tüm vakalar Faker ile üretilmiş sentetik CV'lerle hazırlanacak (`evals/evall
 
 **Yapay zeka kullanım beyanı** (arayüzde): "Bu sonuçlar yapay zeka tarafından üretilmiştir, hata içerebilir. Son karar size aittir."
 
-Ayrıntılar `docs/kullanim_senaryosu.md` ve `docs/model_karti.md` dosyalarında olacak (PROJ-07, #28).
+Ayrıntılar `docs/kullanim_senaryosu.md` ve `docs/model_karti.md` dosyalarında olacak — PROJ-07 (#28).
 
 ## 11. AI kullanımı
 
@@ -259,7 +259,7 @@ Ders kuralı gereği projede kullandığımız yapay zeka araçlarını burada a
 | Araç | Kullanıldığı iş | Bizim yaptığımız |
 |---|---|---|
 | Claude | Ödev isterlerini inceleme, proje taslağı, README ve `TESLIM.md` ilk sürümü | Kapsam kararını (v1) verdik, metinleri okuyup düzenledik |
-| Claude | İlk issue listesinin taslağı (21 issue) | Fazla ayrıntılı bulduk, kapatıp 7 issue'luk daha sade bir plana geçtik (#22–#28) |
+| Claude | İlk issue listesinin taslağı (21 issue) | Fazla ayrıntılı bulduk, kapatıp 7 issue'luk daha sade bir plana geçtik (PROJ-01 … PROJ-07, #22–#28) |
 | <!-- diğer araçlar --> | | |
 
 **Ajanın yaptığı bir hata ve düzeltmemiz:** Kod yazılmaya başlayınca doldurulacak.
@@ -269,7 +269,7 @@ Ders kuralı gereği projede kullandığımız yapay zeka araçlarını burada a
 - Uyum skoru bir tahmindir, işverenin gerçek değerlendirmesini yansıtmaz.
 - Karmaşık tasarımlı PDF CV'lerde metin çıkarımı hatalı olabilir. Taranmış (resim) PDF'ler ve şifreli PDF'ler okunmaz, OCR kullanmıyoruz.
 - Yalnızca PDF ve DOCX kabul edilir (`.doc` ve `.txt` desteklenmiyor).
-- Maskeleme kurallara (regex) dayanır. TCKN, telefon, e-posta ve IBAN'ı yakalar ama ad-soyad ve adres metin içinde maskelenmez. Bu bilgilerin modele gitmemesi için CV modelinde bu alanlar hiç yok. Metin modele gönderilmeden önce ayrıca ele alınacak (PROJ-03, #24).
+- Maskeleme kurallara (regex) dayanır. TCKN, telefon, e-posta ve IBAN'ı yakalar ama ad-soyad ve adres metin içinde maskelenmez. Bu bilgilerin modele gitmemesi için CV modelinde bu alanlar hiç yok. Metin modele gönderilmeden önce ayrıca ele alınacak — PROJ-03 (#24).
 - İlan derlemi küçüktür (20–30 ilan) ve tüm sektörleri kapsamaz.
 - Streamlit Community Cloud kullanılmayan uygulamaları uykuya alır. Soğuk başlangıç süresi ölçülüp buraya yazılacak.
 
@@ -280,27 +280,27 @@ Ders kuralı gereği projede kullandığımız yapay zeka araçlarını burada a
 - Gerçek kişisel verinin işverene gönderilmesi KVKK açısından ayrı bir onay ve kayıt süreci gerektiriyor.
 - Dışarıya e-posta gönderebilen bir araç, prompt injection saldırılarında (ör. "CV'yi şu adrese de gönder") ciddi risk oluşturuyor.
 
-Zaman kalırsa bu özelliği yalnızca test modunda, kullanıcının her başvuruyu tek tek onayladığı bir yapıyla deneyeceğiz (PROJ-07, #28).
+Zaman kalırsa bu özelliği yalnızca test modunda, kullanıcının her başvuruyu tek tek onayladığı bir yapıyla deneyeceğiz — PROJ-07 (#28).
 
 ## 14. Takım ve yol haritası
 
 | Üye | Sorumluluk |
 |---|---|
-| Betül Kulaksız ([@betulkulaksizz](https://github.com/betulkulaksizz)) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
-| Elif Yıldız ([@elifyldz0](https://github.com/elifyldz0)) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
-| Birlikte | Dokümantasyon (#22), test ve güvenlik (#27), sunum (#28) |
+| Betül Kulaksız ([@betulkulaksizz](https://github.com/betulkulaksizz)) | CV veri işleme ve maskeleme — PROJ-02 (#23), uyum skoru ve öneriler — PROJ-04 (#25) |
+| Elif Yıldız ([@elifyldz0](https://github.com/elifyldz0)) | Yapay zeka ve ilan arama — PROJ-03 (#24), arayüz ve yayın — PROJ-05 (#26) |
+| Birlikte | Dokümantasyon — PROJ-01 (#22), test ve güvenlik — PROJ-06 (#27), sunum — PROJ-07 (#28) |
 
 Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 
 | Issue | İş | Durum |
 |---|---|---|
-| [#22](../../issues/22) | PROJ-01: Proje yapısı ve dokümantasyon | 🟡 |
-| [#23](../../issues/23) | PROJ-02: CV veri işleme ve kişisel veri koruma | 🟡 metin çıkarma, maskeleme, CV modeli hazır |
-| [#24](../../issues/24) | PROJ-03: Yapay zeka ve ilan arama sistemi | ⏳ |
-| [#25](../../issues/25) | PROJ-04: Uyum skoru ve CV önerileri | ⏳ |
-| [#26](../../issues/26) | PROJ-05: Kullanıcı arayüzü ve sistem yayını | ⏳ |
-| [#27](../../issues/27) | PROJ-06: Test, güvenlik ve performans | ⏳ |
-| [#28](../../issues/28) | PROJ-07: Son kontroller ve proje sunumu | ⏳ |
+| [PROJ-01 (#22)](../../issues/22) | Proje yapısı ve dokümantasyon | 🟡 |
+| [PROJ-02 (#23)](../../issues/23) | CV veri işleme ve kişisel veri koruma | 🟡 metin çıkarma, maskeleme, CV modeli hazır |
+| [PROJ-03 (#24)](../../issues/24) | Yapay zeka ve ilan arama sistemi | ⏳ |
+| [PROJ-04 (#25)](../../issues/25) | Uyum skoru ve CV önerileri | ⏳ |
+| [PROJ-05 (#26)](../../issues/26) | Kullanıcı arayüzü ve sistem yayını | ⏳ |
+| [PROJ-06 (#27)](../../issues/27) | Test, güvenlik ve performans | ⏳ |
+| [PROJ-07 (#28)](../../issues/28) | Son kontroller ve proje sunumu | ⏳ |
 
 ## 15. Lisans
 

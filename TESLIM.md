@@ -6,10 +6,10 @@
 ## Takım
 | Ad Soyad | Üniversite / No | GitHub | Sorumluluk |
 |---|---|---|---|
-| Betül Kulaksız | KOSTÜ / 240501014 | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
-| Elif Yıldız | KOSTÜ / 240501008 | [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
+| Betül Kulaksız | KOSTÜ / 240501014 | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme — PROJ-02 (#23), uyum skoru ve öneriler — PROJ-04 (#25) |
+| Elif Yıldız | KOSTÜ / 240501008 | [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama — PROJ-03 (#24), arayüz ve yayın — PROJ-05 (#26) |
 
-Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm üyeler kod yazar ve her dosyayı anlatabilir.
+Ortak işler: dokümantasyon — PROJ-01 (#22), test ve güvenlik — PROJ-06 (#27), sunum — PROJ-07 (#28). Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 
 ## Proje
 - **Ad:** Yapay Zeka Destekli CV Asistanı
@@ -52,6 +52,6 @@ Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm �
 - **Ajanın en az bir hatası ve düzeltmemiz:** <!-- -->
 
 ## Bilinen eksikler ve sonraki adım
-1. CV okuma, maskeleme ve CV modeli hazır. Yapay zeka bağlantısı, ilan arama ve arayüz henüz yok (#24, #26). Ad-soyad ve adres metin içinde maskelenmiyor.
-2. Eval seti, red team ve maliyet ölçümü yapılmadı (#27).
-3. Otomatik e-posta başvurusu kapsam dışı. Zaman kalırsa yalnızca test modunda, kullanıcı onaylı bir sürüm denenecek (#28).
+1. CV okuma, maskeleme ve CV modeli hazır. Yapay zeka bağlantısı, ilan arama ve arayüz henüz yok — PROJ-03 (#24), PROJ-05 (#26). Ad-soyad ve adres metin içinde maskelenmiyor.
+2. Eval seti, red team ve maliyet ölçümü yapılmadı — PROJ-06 (#27).
+3. Otomatik e-posta başvurusu kapsam dışı. Zaman kalırsa yalnızca test modunda, kullanıcı onaylı bir sürüm denenecek — PROJ-07 (#28).
