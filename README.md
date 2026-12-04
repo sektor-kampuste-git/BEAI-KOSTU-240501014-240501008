@@ -287,7 +287,7 @@ Zaman kalırsa bu özelliği yalnızca test modunda, kullanıcının her başvur
 | Üye | Sorumluluk |
 |---|---|
 | Betül Kulaksız ([@betulkulaksizz](https://github.com/betulkulaksizz)) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
-| [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
+| Elif Yıldız ([@elifyldz0](https://github.com/elifyldz0)) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
 | Birlikte | Dokümantasyon (#22), test ve güvenlik (#27), sunum (#28) |
 
 Tüm üyeler kod yazar ve her dosyayı anlatabilir.

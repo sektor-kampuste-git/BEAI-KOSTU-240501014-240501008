@@ -6,8 +6,8 @@
 ## Takım
 | Ad Soyad | Üniversite / No | GitHub | Sorumluluk |
 |---|---|---|---|
-| Betül Kulaksız | <!-- üniversite --> / <!-- no --> | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
-| <!-- ad soyad --> | <!-- üniversite --> / <!-- no --> | [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
+| Betül Kulaksız | KOSTÜ / 240501014 | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
+| Elif Yıldız | KOSTÜ / 240501008 | [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
 
 Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 
