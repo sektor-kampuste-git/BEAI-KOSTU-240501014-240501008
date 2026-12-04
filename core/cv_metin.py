@@ -2,7 +2,7 @@
 
 from io import BytesIO
 from pathlib import Path
-from zipfile import BadZipFile, ZipFile
+from zipfile import ZipFile
 
 from docx import Document
 from pypdf import PdfReader
@@ -19,24 +19,37 @@ def _docx_imzasi_var_mi(icerik: bytes) -> bool:
         with ZipFile(BytesIO(icerik)) as arsiv:
             adlar = set(arsiv.namelist())
             return "[Content_Types].xml" in adlar and "word/document.xml" in adlar
-    except (BadZipFile, OSError):
+    except Exception:
+        # ZIP kütüphanesinin alt hata mesajını dışarı taşımadan geçersiz say.
         return False
 
 
 def _pdf_metin_cikar(icerik: bytes) -> str:
     """PDF sayfalarındaki metni çıkarır; OCR yapmaz."""
+    okuyucu = None
+    pdf_okuma_hatasi = False
     try:
         okuyucu = PdfReader(BytesIO(icerik), strict=True)
-    except Exception as hata:
-        raise ValueError("PDF dosyası bozuk veya okunamıyor.") from hata
+        sifreli = okuyucu.is_encrypted
+    except Exception:
+        # Özgün istisnayı saklamıyoruz; mesajı hassas veri içerebilir.
+        pdf_okuma_hatasi = True
 
-    if okuyucu.is_encrypted:
+    if pdf_okuma_hatasi or okuyucu is None:
+        raise ValueError("PDF dosyası bozuk veya okunamıyor.") from None
+
+    if sifreli:
         raise ValueError("Şifreli PDF dosyaları okunamıyor.")
 
+    metin_cikarma_hatasi = False
     try:
         sayfa_metinleri = [sayfa.extract_text() or "" for sayfa in okuyucu.pages]
-    except Exception as hata:
-        raise ValueError("PDF dosyası bozuk veya okunamıyor.") from hata
+    except Exception:
+        # Alt kütüphane hatasını traceback veya loglara eklemiyoruz.
+        metin_cikarma_hatasi = True
+
+    if metin_cikarma_hatasi:
+        raise ValueError("PDF dosyası bozuk veya okunamıyor.") from None
 
     metin = "\n".join(sayfa_metinleri).strip()
     if not metin:
@@ -49,14 +62,19 @@ def _pdf_metin_cikar(icerik: bytes) -> str:
 
 def _docx_metin_cikar(icerik: bytes) -> str:
     """DOCX paragraflarını ve tablo hücrelerini bellekte okur."""
+    docx_okuma_hatasi = False
     try:
         belge = Document(BytesIO(icerik))
         bolumler = [paragraf.text for paragraf in belge.paragraphs]
         for tablo in belge.tables:
             for satir in tablo.rows:
                 bolumler.append("\t".join(hucre.text for hucre in satir.cells))
-    except Exception as hata:
-        raise ValueError("DOCX dosyası bozuk veya okunamıyor.") from hata
+    except Exception:
+        # Özgün istisna CV içeriği taşıyabileceğinden dışarı aktarılmaz.
+        docx_okuma_hatasi = True
+
+    if docx_okuma_hatasi:
+        raise ValueError("DOCX dosyası bozuk veya okunamıyor.") from None
 
     metin = "\n".join(bolumler).strip()
     if not metin:
