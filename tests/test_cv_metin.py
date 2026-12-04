@@ -1,8 +1,10 @@
 from io import BytesIO
+import traceback
 from zipfile import ZIP_DEFLATED, ZipFile
 
 import pytest
 from docx import Document
+from pypdf import PdfWriter
 
 from core.cv_metin import cv_dosyasindan_metin_cikar
 
@@ -54,6 +56,23 @@ def _ornek_docx(metin: str = "Örnek CV paragrafı") -> bytes:
     return cikti.getvalue()
 
 
+def _sifreli_pdf() -> bytes:
+    """Kişisel veri içermeyen, bellekte üretilmiş şifreli PDF döndürür."""
+    yazar = PdfWriter()
+    yazar.add_blank_page(width=72, height=72)
+    yazar.encrypt("sentetik-parola")
+    cikti = BytesIO()
+    yazar.write(cikti)
+    return cikti.getvalue()
+
+
+def _guvenli_hata_zincirini_dogrula(hata, gizli_metin: str) -> None:
+    """Alt kütüphane hatasının nesne zinciri veya traceback'e taşınmadığını doğrular."""
+    assert hata.__cause__ is None
+    assert hata.__context__ is None
+    assert gizli_metin not in "".join(traceback.format_exception(hata))
+
+
 def test_pdf_metnini_cikarir():
     metin = cv_dosyasindan_metin_cikar("ornek.pdf", _ornek_pdf())
     assert "Sample resume text" in metin
@@ -99,6 +118,44 @@ def test_bozuk_pdf_belgesini_reddeder():
         cv_dosyasindan_metin_cikar("bozuk.pdf", b"%PDF-1.4 bozuk")
 
 
+def test_sifreli_pdf_guvenli_ve_anlasilir_hatayla_reddedilir():
+    with pytest.raises(ValueError, match="Şifreli PDF dosyaları okunamıyor") as hata:
+        cv_dosyasindan_metin_cikar("sifreli.pdf", _sifreli_pdf())
+
+    _guvenli_hata_zincirini_dogrula(hata.value, "sentetik-parola")
+
+
+def test_pdf_okuma_alt_hatasi_zincir_ve_tracebacke_tasinmaz(monkeypatch):
+    gizli_metin = "SENTETIK_PDF_ICERIGI"
+
+    def hata_veren_okuyucu(*args, **kwargs):
+        raise RuntimeError(gizli_metin)
+
+    monkeypatch.setattr("core.cv_metin.PdfReader", hata_veren_okuyucu)
+    with pytest.raises(ValueError, match="PDF dosyası bozuk veya okunamıyor") as hata:
+        cv_dosyasindan_metin_cikar("bozuk.pdf", b"%PDF-1.4 sentetik")
+
+    _guvenli_hata_zincirini_dogrula(hata.value, gizli_metin)
+
+
+def test_pdf_metin_cikarma_alt_hatasi_zincir_ve_tracebacke_tasinmaz(monkeypatch):
+    gizli_metin = "SENTETIK_PDF_SAYFA_ICERIGI"
+
+    class BozukSayfa:
+        def extract_text(self):
+            raise RuntimeError(gizli_metin)
+
+    class SahteOkuyucu:
+        is_encrypted = False
+        pages = [BozukSayfa()]
+
+    monkeypatch.setattr("core.cv_metin.PdfReader", lambda *args, **kwargs: SahteOkuyucu())
+    with pytest.raises(ValueError, match="PDF dosyası bozuk veya okunamıyor") as hata:
+        cv_dosyasindan_metin_cikar("bozuk.pdf", b"%PDF-1.4 sentetik")
+
+    _guvenli_hata_zincirini_dogrula(hata.value, gizli_metin)
+
+
 def test_gecersiz_docx_icerigini_reddeder():
     with pytest.raises(ValueError, match="DOCX dosyası geçersiz veya bozuk"):
         cv_dosyasindan_metin_cikar(
@@ -122,6 +179,19 @@ def test_docx_gorunumlu_bozuk_belgeyi_anlasilir_hatayla_reddeder():
 
     with pytest.raises(ValueError, match="DOCX dosyası bozuk veya okunamıyor"):
         cv_dosyasindan_metin_cikar("bozuk.docx", icerik.getvalue())
+
+
+def test_docx_okuma_alt_hatasi_zincir_ve_tracebacke_tasinmaz(monkeypatch):
+    gizli_metin = "SENTETIK_DOCX_ICERIGI"
+
+    def hata_veren_belge(*args, **kwargs):
+        raise RuntimeError(gizli_metin)
+
+    monkeypatch.setattr("core.cv_metin.Document", hata_veren_belge)
+    with pytest.raises(ValueError, match="DOCX dosyası bozuk veya okunamıyor") as hata:
+        cv_dosyasindan_metin_cikar("bozuk.docx", _ornek_docx())
+
+    _guvenli_hata_zincirini_dogrula(hata.value, gizli_metin)
 
 
 def test_metinsiz_pdf_icin_ocr_kullanmadigini_belirtir():
