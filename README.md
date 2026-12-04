@@ -253,8 +253,10 @@ Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanla
 | Araç | Kullanıldığı iş | Bizim yaptığımız |
 |---|---|---|
 | Claude | Ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
-| <!-- doldurulacak: README/TESLIM 20:41 sürümünü yazan araç --> | README ve TESLIM'in yeniden yazımı | Çıktıyı inceledik, eksikleri düzelttirdik |
-| <!-- doldurulacak: kod yazarken kullanılan araç(lar) --> | <!-- core/ modülleri ve testler --> | <!-- hangi testleri elle yazdık --> |
+| Codex | Kod yazımı: `core/` modülleri ve testler | Üretilen kodu inceledik, testleri çalıştırdık, gerekli düzeltmeleri yaptık |
+| ChatGPT | Proje ve issue analizi, README ve TESLIM'in yeniden yazımı | Çıktıyı inceledik, eksikleri düzelttirdik |
+
+**Elle yazdıklarımız:** Öğrenci olarak bizim yapmamız gereken kısımları elle yaptık: proje fikri, kapsam ve tasarım kararları, iş bölümü ve issue planı, yapay zekanın ürettiği kod ve metinlerin incelenip onaylanması. Geri kalan kod ve doküman yazımında Codex, Claude ve ChatGPT'den destek aldık.
 
 **Ajanın yaptığı hatalar ve düzeltmemiz:**
 - İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
