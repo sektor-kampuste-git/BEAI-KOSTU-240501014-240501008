@@ -6,8 +6,8 @@
 ## Takım
 | Ad Soyad | Üniversite / No | GitHub | Sorumluluk |
 |---|---|---|---|
-| Betül Kulaksız | <!-- üniversite --> / <!-- no --> | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme (#23), yapay zeka ve ilan arama (#24) |
-| <!-- ad soyad --> | <!-- üniversite --> / <!-- no --> | [@elifyldz0](https://github.com/elifyldz0) | Uyum skoru ve öneriler (#25), arayüz ve yayın (#26) |
+| Betül Kulaksız | <!-- üniversite --> / <!-- no --> | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
+| <!-- ad soyad --> | <!-- üniversite --> / <!-- no --> | [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
 
 Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 
@@ -22,10 +22,10 @@ Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm �
 ## Zorunlu bileşenler ve kanıtları
 | Beceri | Kullanıldı mı | Kanıt (dosya yolu) | Sayı |
 |---|---|---|---|
-| Tipli ve doğrulanmış çıktılar (H3) | Planlandı | `core/sema.py`, `tests/` | 5 doğrulayıcı (plan) |
+| Tipli ve doğrulanmış çıktılar (H3) | Kısmen (CV modeli hazır) | `core/cv_model.py`, `tests/test_cv_model.py` | 4 doğrulayıcı hazır, 4 planlı |
 | Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Kısmen (`.env.example` hazır) | `core/llm.py`, `.env.example`, `maliyet_hesapla.py` | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini |
 | RAG + hibrit arama + değerlendirme (H5) | Planlandı | `core/rag.py`, `data/ilanlar.json` | sadakat: — · kaynak isabeti: — |
-| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | `AGENTS.md`, spec dosyası | test sayısı: 1 (hedef ≥ 8) |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | `AGENTS.md`, spec dosyası | 63 ağsız test (CI yeşil) |
 | Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG **veya** araçlar" diyor, RAG'ı seçtik. Otomatik başvuru ajanı "Gelecek iş"te. |
 | Eval seti + CI + red team + tracing (H8) | Planlandı | `evals/evaller.json`, `.github/workflows/ci.yml`, Langfuse | —/— vaka · kırılan saldırı: — |
 | ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen (README taslağı) | README Bölüm 10, `docs/kullanim_senaryosu.md` | geri ödeme ayı: — |
@@ -43,7 +43,7 @@ Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm �
 ## Güvenlik ve yönetişim
 - **EU AI Act risk sınıfı:** İK alanı, Ek III (istihdam). Digital Omnibus ile Ek III kapsamındaki yüksek riskli sistemlerin yükümlülükleri 2 Aralık 2027'de başlıyor. Araç aday tarafında çalışıyor, kimseyi elemiyor ve işverene karar vermiyor. Yine de yüksek riskli sistem önlemlerini gönüllü uyguluyoruz.
 - **İnsan onayı noktası:** Her CV önerisi *kabul / düzelt / reddet* ile onaylanır. Başvuru paketi yalnızca onaylanan önerilerle oluşur, başvuruyu kullanıcı kendisi yapar.
-- **Kişisel veri:** Var (CV). Ad, TCKN, telefon, e-posta ve IBAN modele gitmeden önce maskelenir, CV saklanmaz, arayüzde aydınlatma metni gösterilir, repoda yalnızca sentetik veri bulunur.
+- **Kişisel veri:** Var (CV). TCKN, telefon, e-posta ve IBAN modele gitmeden önce maskelenir (`core/kisisel_veri.py`), maskelenmemiş değer CV modeline giremez (`core/cv_model.py`), CV dosyası bellekte işlenir, CV saklanmaz, arayüzde aydınlatma metni gösterilir, repoda yalnızca sentetik veri bulunur.
 - **Injection önlemleri:** CV ve ilan metni prompt'ta veri olarak ayrılır, çıktı şemaya zorlanır, sistemin yan etkili aracı yoktur (e-posta göndermez, dış siteye bağlanmaz), girdi uzunluğu sınırlıdır.
 
 ## AI kullanımı
@@ -52,6 +52,6 @@ Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm �
 - **Ajanın en az bir hatası ve düzeltmemiz:** <!-- -->
 
 ## Bilinen eksikler ve sonraki adım
-1. Henüz çalışan bir sürüm yok. Sıradaki adım CV veri işleme ve maskeleme (#23).
+1. CV okuma, maskeleme ve CV modeli hazır. Yapay zeka bağlantısı, ilan arama ve arayüz henüz yok (#24, #26). Ad-soyad ve adres metin içinde maskelenmiyor.
 2. Eval seti, red team ve maliyet ölçümü yapılmadı (#27).
 3. Otomatik e-posta başvurusu kapsam dışı. Zaman kalırsa yalnızca test modunda, kullanıcı onaylı bir sürüm denenecek (#28).

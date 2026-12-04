@@ -1,6 +1,6 @@
 # Yapay Zeka Destekli CV Asistanı
 
-> **Durum: geliştirme aşamasında.** *Bulut Bilişim ve Yapay Zeka Teknolojileri (Güz 2026)* dersi final projesi. Henüz çalışan bir sürüm yok; bu README neyi nasıl yapacağımızı anlatıyor. Sonuç tablolarındaki boş alanlar proje ilerledikçe doldurulacak.
+> **Durum: geliştirme aşamasında.** *Bulut Bilişim ve Yapay Zeka Teknolojileri (Güz 2026)* dersi final projesi. CV dosyasından metin çıkarma, kişisel veri maskeleme ve CV veri modeli hazır (63 test). Yapay zeka, ilan arama ve arayüz kısımları henüz yok. Sonuç tablolarındaki boş alanlar proje ilerledikçe doldurulacak.
 
 Türkçe CV'yi iş ilanlarıyla karşılaştıran, uyum skorunu gerekçeleriyle veren ve CV'yi ilana göre geliştirmek için öneriler sunan bir uygulama. **Son kararı her zaman kullanıcı verir.**
 
@@ -39,8 +39,8 @@ Türkçe CV'yi iş ilanlarıyla karşılaştıran, uyum skorunu gerekçeleriyle 
 
 ## 2. Çözüm
 
-1. Kullanıcı CV'sini yükler (PDF, Word veya düz metin).
-2. Sistem ad, TCKN, telefon, e-posta ve IBAN gibi kişisel bilgileri **modele göndermeden önce** maskeler.
+1. Kullanıcı CV'sini yükler (PDF veya DOCX).
+2. Sistem TCKN, telefon, e-posta ve IBAN gibi kişisel bilgileri **modele göndermeden önce** maskeler. CV veri modelinde ad, telefon gibi kimlik alanları hiç bulunmaz.
 3. CV; eğitim, deneyim, beceriler ve projeler başlıklarına ayrılır.
 4. Türkçe ilan derleminde RAG ile uygun ilanlar bulunur ya da kullanıcının yapıştırdığı ilan kullanılır.
 5. Uyum skoru hesaplanır. Her gerekçe, CV'deki bir satırı ve ilandaki bir maddeyi gösterir.
@@ -55,7 +55,7 @@ Türkçe CV'yi iş ilanlarıyla karşılaştıran, uyum skorunu gerekçeleriyle 
 |---|---|---|---|
 | **Kanıtlı skor** | "Uyum: %78" der, nedenini söylemez | Her gerekçe CV satırına ve ilan maddesine bağlıdır. Alıntı ilanda birebir geçmiyorsa çıktı reddedilir. | Kaynak doğruluğu oranı |
 | **Uydurma yok** | Olmayan deneyim ekleyebilir | Yalnızca CV'de zaten olanı öne çıkarır. Yeni beceri eklenmesini doğrulayıcı engeller. | Uydurma beceri oranı (hedef %0) |
-| **Önce maskeleme** | CV olduğu gibi modele gider | Kişisel veriler modele gitmeden önce maskelenir, CV saklanmaz. | Maskeleme başarısı |
+| **Önce maskeleme** | CV olduğu gibi modele gider | Kişisel veriler modele gitmeden önce maskelenir, CV saklanmaz. Maskelenmemiş veri CV modeline giremez. | Maskeleme başarısı |
 | **Adil değerlendirme** | Yaş, cinsiyet, fotoğraf skoru etkileyebilir | Korunan özellikler değerlendirmeye girmez. İlanda ayrımcı ifade varsa adaya uyarı gösterilir. | Yalnızca korunan özelliği farklı CV çiftlerinde skor farkı (hedef 0) |
 | **Hileye dayanıklı** | Beyaz yazıyla eklenen anahtar kelimeler skoru şişirir | CV'ye gizlenmiş metin ve talimatlar skoru etkilemez. | Red team sonuçları |
 | **Karar kullanıcıda** | Toplu ve otomatik başvurur | Otomatik başvuru yapmaz. Her öneri tek tek onaylanır. | Arayüzde onay adımı |
@@ -79,19 +79,21 @@ flowchart LR
 **Klasör yapısı** (✅ var, ⏳ yapılacak):
 
 ```
-app/main.py         ✅ Streamlit arayüzü (şimdilik yalnızca başlık)
-core/               ✅ İş mantığı paketi
-  llm.py            ⏳ Sağlayıcıdan bağımsız model istemcisi      (PROJ-03, #24)
-  maskeleme.py      ⏳ Kişisel veri maskeleme                     (PROJ-02, #23)
-  sema.py           ⏳ Pydantic şemaları ve doğrulayıcılar        (PROJ-02, #23)
-  rag.py            ⏳ Gömme + Qdrant arama + kaynak atıfı        (PROJ-03, #24)
-  uyum.py           ⏳ Uyum skoru ve gerekçe                      (PROJ-04, #25)
-  oneri.py          ⏳ CV önerileri                               (PROJ-04, #25)
-data/ilanlar.json   ⏳ Türkçe ilan derlemi                        (PROJ-03, #24)
-evals/              ⏳ evaller.json, koşucu, red team             (PROJ-06, #27)
-tests/              ✅ Ağsız birim testleri (şimdilik 1 test)
-docs/               ⏳ Kullanım senaryosu, model kartı            (PROJ-07, #28)
+app/main.py           ✅ Streamlit arayüzü (şimdilik yalnızca başlık)      (PROJ-05, #26)
+core/
+  cv_metin.py         ✅ PDF ve DOCX dosyasından metin çıkarma            (PROJ-02, #23)
+  kisisel_veri.py     ✅ TCKN, telefon, e-posta, IBAN maskeleme           (PROJ-02, #23)
+  cv_model.py         ✅ CV Pydantic modeli ve doğrulayıcılar             (PROJ-02, #23)
+  llm.py              ⏳ Sağlayıcıdan bağımsız model istemcisi            (PROJ-03, #24)
+  rag.py              ⏳ Gömme + Qdrant arama + kaynak atıfı              (PROJ-03, #24)
+  uyum.py, oneri.py   ⏳ Uyum skoru, gerekçe ve CV önerileri              (PROJ-04, #25)
+data/ilanlar.json     ⏳ Türkçe ilan derlemi                              (PROJ-03, #24)
+evals/                ⏳ evaller.json, koşucu, red team                   (PROJ-06, #27)
+tests/                ✅ Ağsız birim testleri (63 test)
+docs/                 ⏳ Kullanım senaryosu, model kartı                  (PROJ-07, #28)
 ```
+
+**Hazır olan akış:** `cv_metin.py` dosya uzantısını ve gerçek dosya biçimini kontrol edip metni bellekte çıkarır (dosya diske yazılmaz). `kisisel_veri.py` metindeki TCKN, telefon, e-posta ve IBAN'ı `[TCKN_MASKELENDI]` gibi etiketlerle değiştirir. `cv_model.py` yapılandırılmış CV'yi tutar. Maskelenmemiş bir değer modele girmeye çalışırsa reddeder, hata mesajlarında da bu değeri göstermez.
 
 Arayüz (`app/`) yalnızca gösterim ve kullanıcı etkileşimini yapar. Model çağrıları ve iş kuralları `core/` içindedir. Böylece `core/` arayüzden bağımsız test edilebilir.
 
@@ -102,6 +104,7 @@ Arayüz (`app/`) yalnızca gösterim ve kullanıcı etkileşimini yapar. Model �
 | Dil | Python 3.12 | Ders boyunca kullandığımız dil, yapay zeka kütüphaneleri en çok burada |
 | Arayüz | **Streamlit** | Python ile birkaç satırda web arayüzü yapılıyor. Streamlit Community Cloud'a ücretsiz yayınlanabiliyor. |
 | Model bağlantısı | **openai** Python kütüphanesi | OpenRouter, Gemini ve Groq OpenAI uyumlu bir uç nokta sunuyor. Yalnızca `base_url` değiştirerek sağlayıcı değiştirebiliyoruz. |
+| CV dosyası okuma | **pypdf**, **python-docx** | PDF ve DOCX'ten metni bellekte çıkarıyor, dosyayı diske yazmadan çalışıyor. Taranmış PDF'ler için OCR kullanmıyoruz. |
 | Tipli çıktı | **Pydantic** + **Instructor** | Model çıktısını şemaya zorluyoruz. Şemaya uymayan çıktı yeniden deneniyor, doğrulayıcılarla uydurma gerekçeler yakalanıyor. |
 | RAG | **Qdrant** (bellek içi) | Kurulum gerektirmiyor, ücretsiz. Derlemimiz küçük olduğu için bellek içi çalışmak yetiyor. |
 | Türkçe gömme | `gemini-embedding-001` veya `bge-m3` | İkisi de Türkçeyi destekliyor. Seçimi eval sonuçlarına göre yapacağız. |
@@ -155,7 +158,7 @@ Sağlayıcıyı değiştirmek için kodu değil yalnızca `.env` dosyasını de�
 
 | # | Zorunlu bileşen | Planımız | Kanıt dosyası | Durum |
 |---|---|---|---|---|
-| 1 | Tipli ve doğrulanmış çıktılar | 5 Pydantic şeması, 5 doğrulayıcı | `core/sema.py` | ⏳ |
+| 1 | Tipli ve doğrulanmış çıktılar | CV modeli hazır, uyum ve öneri şemaları yapılacak | `core/cv_model.py` | 🟡 CV modeli hazır |
 | 2 | Türkçe derlemde RAG | Qdrant + kaynak atıfı | `core/rag.py`, `data/ilanlar.json` | ⏳ |
 | 3 | Sıfır maliyetli deploy | Streamlit Community Cloud | Canlı URL | ⏳ |
 | 4 | Eval + red team + izler | ≥ 30 vaka, ≥ 8 saldırı, Langfuse | `evals/` | ⏳ |
@@ -164,12 +167,19 @@ Sağlayıcıyı değiştirmek için kodu değil yalnızca `.env` dosyasını de�
 | 7 | Sağlayıcıdan bağımsız kod | `base_url` + `api_key` + `model` ortam değişkenlerinden | `.env.example`, `core/llm.py` | 🟡 `.env.example` hazır |
 | 8 | AI kullanımı bölümü | [Bölüm 11](#11-ai-kullanımı) | README | 🟡 başladı |
 
-**Doğrulayıcılar** (en az 3 isteniyor, 5 planladık):
-1. Uyum skoru 0–100 aralığında olmalı.
-2. Gerekçedeki ilan alıntısı ilan metninde birebir geçmeli.
-3. Öneriler CV'de olmayan beceri veya deneyim eklememeli.
-4. Maskelenmiş metinde TCKN, telefon, e-posta veya IBAN kalıbı kalmamalı.
-5. Gerekçe; yaş, cinsiyet, medeni durum, fotoğraf veya uyruğa dayanmamalı.
+**Doğrulayıcılar** (en az 3 isteniyor):
+
+Hazır olanlar (`core/cv_model.py`):
+1. Maskelenmemiş TCKN, telefon, e-posta veya IBAN CV modeline giremez. İç içe alanlar ve sayı olarak gelen değerler de taranır.
+2. Tarih yılı 1900–2100 arasında olmalı.
+3. Bitiş tarihi başlangıç tarihinden önce olamaz.
+4. Modelde tanımlı olmayan alan kabul edilmez (örneğin `telefon` alanı eklenemez).
+
+Planlananlar (PROJ-04, #25):
+5. Uyum skoru 0–100 aralığında olmalı.
+6. Gerekçedeki ilan alıntısı ilan metninde birebir geçmeli.
+7. Öneriler CV'de olmayan beceri veya deneyim eklememeli.
+8. Gerekçe; yaş, cinsiyet, medeni durum, fotoğraf veya uyruğa dayanmamalı.
 
 ## 8. Değerlendirme (eval)
 
@@ -221,8 +231,9 @@ Tüm vakalar Faker ile üretilmiş sentetik CV'lerle hazırlanacak (`evals/evall
 **EU AI Act risk seviyesi.** AI Act Ek III, işe alımda aday seçmek veya elemek için kullanılan sistemleri yüksek riskli sayıyor. Digital Omnibus düzenlemesi 24 Temmuz 2026'da AB Resmî Gazetesi'nde yayımlandı. Bu düzenlemeyle Ek III'teki yüksek riskli sistemlerin yükümlülüklerinin başlangıcı 2 Ağustos 2026'dan **2 Aralık 2027**'ye ertelendi. Bizim aracımız aday tarafında çalışıyor, kimseyi elemiyor ve işverene karar vermiyor. Yine de İK alanında olduğumuz için yüksek riskli sistemlerin önlemlerini gönüllü olarak uyguluyoruz: insan onayı, kayıt tutma, şeffaflık ve ayrımcılık testi.
 
 **KVKK.**
-- Kişisel veriler modele gönderilmeden önce maskelenir.
-- CV'ler kalıcı olarak saklanmaz, oturum bitince silinir.
+- Kişisel veriler modele gönderilmeden önce maskelenir. CV veri modelinde ad, telefon, e-posta gibi kimlik alanları yoktur.
+- CV dosyası bellekte işlenir, diske yazılmaz. Oturum bitince silinir.
+- Doğrulama hataları maskelenmemiş değeri mesajda göstermez, böylece kişisel veri loglara düşmez.
 - Arayüzde aydınlatma metni gösterilir.
 - Repoda ve testlerde yalnızca Faker ile üretilmiş sentetik veriler kullanılır. Gerçek isim, TCKN, telefon veya IBAN repoya girmez.
 
@@ -256,7 +267,9 @@ Ders kuralı gereği projede kullandığımız yapay zeka araçlarını burada a
 ## 12. Sınırlar
 
 - Uyum skoru bir tahmindir, işverenin gerçek değerlendirmesini yansıtmaz.
-- Karmaşık tasarımlı PDF CV'lerde metin çıkarımı hatalı olabilir.
+- Karmaşık tasarımlı PDF CV'lerde metin çıkarımı hatalı olabilir. Taranmış (resim) PDF'ler ve şifreli PDF'ler okunmaz, OCR kullanmıyoruz.
+- Yalnızca PDF ve DOCX kabul edilir (`.doc` ve `.txt` desteklenmiyor).
+- Maskeleme kurallara (regex) dayanır. TCKN, telefon, e-posta ve IBAN'ı yakalar ama ad-soyad ve adres metin içinde maskelenmez. Bu bilgilerin modele gitmemesi için CV modelinde bu alanlar hiç yok. Metin modele gönderilmeden önce ayrıca ele alınacak (PROJ-03, #24).
 - İlan derlemi küçüktür (20–30 ilan) ve tüm sektörleri kapsamaz.
 - Streamlit Community Cloud kullanılmayan uygulamaları uykuya alır. Soğuk başlangıç süresi ölçülüp buraya yazılacak.
 
@@ -273,8 +286,8 @@ Zaman kalırsa bu özelliği yalnızca test modunda, kullanıcının her başvur
 
 | Üye | Sorumluluk |
 |---|---|
-| Betül Kulaksız ([@betulkulaksizz](https://github.com/betulkulaksizz)) | CV veri işleme ve maskeleme (#23), yapay zeka ve ilan arama (#24) |
-| [@elifyldz0](https://github.com/elifyldz0) | Uyum skoru ve öneriler (#25), arayüz ve yayın (#26) |
+| Betül Kulaksız ([@betulkulaksizz](https://github.com/betulkulaksizz)) | CV veri işleme ve maskeleme (#23), uyum skoru ve öneriler (#25) |
+| [@elifyldz0](https://github.com/elifyldz0) | Yapay zeka ve ilan arama (#24), arayüz ve yayın (#26) |
 | Birlikte | Dokümantasyon (#22), test ve güvenlik (#27), sunum (#28) |
 
 Tüm üyeler kod yazar ve her dosyayı anlatabilir.
@@ -282,7 +295,7 @@ Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 | Issue | İş | Durum |
 |---|---|---|
 | [#22](../../issues/22) | PROJ-01: Proje yapısı ve dokümantasyon | 🟡 |
-| [#23](../../issues/23) | PROJ-02: CV veri işleme ve kişisel veri koruma | ⏳ |
+| [#23](../../issues/23) | PROJ-02: CV veri işleme ve kişisel veri koruma | 🟡 metin çıkarma, maskeleme, CV modeli hazır |
 | [#24](../../issues/24) | PROJ-03: Yapay zeka ve ilan arama sistemi | ⏳ |
 | [#25](../../issues/25) | PROJ-04: Uyum skoru ve CV önerileri | ⏳ |
 | [#26](../../issues/26) | PROJ-05: Kullanıcı arayüzü ve sistem yayını | ⏳ |
