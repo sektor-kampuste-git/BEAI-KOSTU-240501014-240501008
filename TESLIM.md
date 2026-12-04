@@ -17,7 +17,7 @@ PROJ-01 (#22), PROJ-06 (#27) ve PROJ-07 (#28) ortak sorumluluk alanlarıdır.
 - **Durum:** Geliştirme aşamasında; prototip kısmen hazır.
 - **Canlı demo:** —
 - **2 dakikadan kısa video:** —
-- **CI:** GitHub Actions, Python 3.12 ile 63 testi çalıştırır; CI yeşil.
+- **CI:** GitHub Actions, Python 3.12 ile 67 testi çalıştırır; CI yeşil.
 - **Kullanım senaryosu özeti:** docs/kullanim_senaryosu.md (planlandı — PROJ-07 (#28))
 - **Model kartı:** docs/model_karti.md (planlandı — PROJ-07 (#28))
 
@@ -36,7 +36,7 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | LLM ve ilan gereksinimi çıkarımı | Planlandı | — | Uygulama kodunda model çağrısı yok |
 | RAG/ilan arama | Planlandı | — | İzlenen eval veya ilan veri kümesi yok |
 | Uyum skoru ve CV önerileri | Planlandı | — | Uçtan uca özellik yok |
-| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile 63 test; CI yeşil |
+| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile 67 test; CI yeşil |
 
 ### Hoca şablonundaki beceriler (H3–H9)
 
@@ -45,7 +45,7 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | Tipli ve doğrulanmış çıktılar (H3) | Kısmen | core/cv_model.py, tests/test_cv_model.py | 4 doğrulayıcı hazır, 4 planlı |
 | Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Planlandı | .env.example, core/llm.py (planlandı), maliyet_hesapla.py (planlandı) | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini (planlı) |
 | RAG + hibrit arama + değerlendirme (H5) | Planlandı | core/rag.py (planlandı), data/ilanlar.json (planlandı) | sadakat: — · kaynak isabeti: — |
-| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | AGENTS.md (planlandı) | 63 test |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | AGENTS.md (planlandı) | 67 test |
 | Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG veya araçlar" diyor, RAG seçildi; otomatik başvuru ajanı gelecek iş |
 | Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/ (planlandı; şu an boş) | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
 | ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen: README §11 | README §11, docs/kullanim_senaryosu.md (planlandı) | geri ödeme ayı: — |

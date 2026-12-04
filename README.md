@@ -170,7 +170,7 @@ Tüm proje testlerini çalıştırmak için sanal ortam etkinken:
 python -m pytest -q
 ~~~
 
-Son çalıştırma (04.12.2026): 63 test, hepsi geçti. Aynı testler her push'ta GitHub Actions'ta çalışır ve CI yeşildir.
+Son çalıştırma (04.12.2026): 67 test, hepsi geçti. Aynı testler her push'ta GitHub Actions'ta çalışır ve CI yeşildir.
 
 ## 8. Ders gereksinimleri ve kanıtları
 
@@ -182,7 +182,7 @@ Son çalıştırma (04.12.2026): 63 test, hepsi geçti. Aynı testler her push't
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Kapsam TCKN, telefon, e-posta ve TR IBAN ile sınırlı |
 | RAG ve ilan arama | Planlandı | — | İzlenen kaynaklarda uygulama veya veri kümesi yok |
 | LLM ile analiz ve CV önerileri | Planlandı | — | Mevcut uygulamada model çağrısı yok |
-| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile 63 test; CI yeşil |
+| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile 67 test; CI yeşil |
 
 ### Ödevdeki 8 zorunlu bileşen
 
