@@ -1,94 +1,57 @@
 # TESLIM — Yapay Zeka Destekli CV Asistanı
 
-> *Bulut Bilişim ve Yapay Zeka Teknolojileri, Güz 2026* final projesi teslim dosyası.
-> **Durum: taslak.** Proje ilerledikçe güncellenecek. Son hali Hafta 13 sunumunda teslim edilecek, aynı dosyanın PDF çıktısı (≤ 6 sayfa) LMS'e yüklenecek.
-> <!-- Hocanın week11/proje_teslim_sablonu.md şablonuyla başlıkları karşılaştır. -->
+> Hocanın [`week11/proje_teslim_sablonu.md`](https://github.com/sektor-kampuste-git/sektor-kampuste-git/blob/main/week11/proje_teslim_sablonu.md) şablonuna göre hazırlanmıştır.
+> **Durum: taslak.** Proje ilerledikçe güncellenecek. Aynı dosyanın PDF çıktısı (≤ 6 sayfa) LMS'e yüklenecek.
 
-## 1. Takım
-
-| Öğrenci no | Ad Soyad | GitHub | Sorumluluk |
+## Takım
+| Ad Soyad | Üniversite / No | GitHub | Sorumluluk |
 |---|---|---|---|
-| <!-- 2405010xx --> | Betül Kulaksız | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme, yapay zeka ve ilan arama |
-| <!-- 2405010xx --> | <!-- ad soyad --> | [@elifyldz0](https://github.com/elifyldz0) | Uyum skoru ve öneriler, arayüz ve yayın |
+| Betül Kulaksız | <!-- üniversite --> / <!-- no --> | [@betulkulaksizz](https://github.com/betulkulaksizz) | CV veri işleme ve maskeleme (#23), yapay zeka ve ilan arama (#24) |
+| <!-- ad soyad --> | <!-- üniversite --> / <!-- no --> | [@elifyldz0](https://github.com/elifyldz0) | Uyum skoru ve öneriler (#25), arayüz ve yayın (#26) |
 
-Ortak işler: dokümantasyon, test ve güvenlik, sunum. Tüm üyeler kod yazar ve her dosyayı anlatabilir.
+Ortak işler: dokümantasyon (#22), test ve güvenlik (#27), sunum (#28). Tüm üyeler kod yazar ve her dosyayı anlatabilir.
 
-## 2. Bağlantılar
+## Proje
+- **Ad:** Yapay Zeka Destekli CV Asistanı
+- **Tek cümle:** Türkiye'de iş arayan adaylar için CV'yi iş ilanlarıyla karşılaştırıp kaynak gösteren bir uyum skoru ve uydurma içermeyen CV önerileri üreten, kişisel verileri modele göndermeden önce maskeleyen ve RAG ile çalışan bir yapay zeka uygulaması.
+- **Canlı demo URL:** <!-- Streamlit Cloud adresi -->
+- **Demo video (≤ 2 dk):** <!-- YouTube (liste dışı) / Drive -->
+- **Kullanım senaryosu özeti:** [`docs/kullanim_senaryosu.md`](docs/kullanim_senaryosu.md) (Hafta 9 şablonu)
+- **Model kartı:** [`docs/model_karti.md`](docs/model_karti.md) (Hafta 9 şablonu)
 
-| | |
-|---|---|
-| GitHub reposu | https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008 |
-| Canlı URL | <!-- Streamlit Cloud adresi --> |
-| Demo videosu (≤ 2 dk) | <!-- YouTube (liste dışı) / Drive --> |
-| İzler (Langfuse) | <!-- proje linki veya ekran görüntüsü --> |
-
-## 3. Kullanım senaryosu (özet)
-
-**Kim için?** Türkiye'de iş arayan, CV'sini ilanlara göre uyarlamakta zorlanan adaylar.
-**Ne yapıyor?** CV'yi ilanla karşılaştırır, kaynak gösteren bir uyum skoru verir. Skor %60 ve üzerindeyse CV için öneriler sunar. Kullanıcı önerileri tek tek onaylar.
-**Ne yapmıyor?** Başvuru göndermez, CV'ye olmayan beceri eklemez, aday elemez.
-
-Ayrıntı: [`docs/kullanim_senaryosu.md`](docs/kullanim_senaryosu.md)
-
-## 4. Zorunlu bileşenler ve kanıtlar
-
-| # | Gereksinim | Kanıt dosyası | Durum |
+## Zorunlu bileşenler ve kanıtları
+| Beceri | Kullanıldı mı | Kanıt (dosya yolu) | Sayı |
 |---|---|---|---|
-| 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | `core/sema.py`, `tests/` | ⏳ |
-| 2 | Türkçe derlemde RAG, kaynak atıflı | `core/rag.py`, `data/ilanlar.json` | ⏳ |
-| 3 | Sıfır maliyetli deploy, gizli bilgiler ortam değişkenlerinde | Canlı URL, `.env.example` | ⏳ |
-| 4 | Eval (≥ 15 / hedef 30 vaka), red team (≥ 8), izler | `evals/evaller.json`, koşucu çıktısı, red team tablosu | ⏳ |
-| 5 | Maliyet ölçümü | `maliyet_hesapla.py`, README Bölüm 9 | ⏳ |
-| 6 | Güvenlik ve yönetişim | README Bölüm 10, `docs/kullanim_senaryosu.md`, `docs/model_karti.md` | 🟡 README taslağı hazır |
-| 7 | Sağlayıcıdan bağımsız kod, iki sağlayıcı | `.env.example`, `core/llm.py` | 🟡 `.env.example` hazır |
-| 8 | README "AI kullanımı" bölümü | README Bölüm 11 | 🟡 başladı |
+| Tipli ve doğrulanmış çıktılar (H3) | Planlandı | `core/sema.py`, `tests/` | 5 doğrulayıcı (plan) |
+| Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Kısmen (`.env.example` hazır) | `core/llm.py`, `.env.example`, `maliyet_hesapla.py` | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini |
+| RAG + hibrit arama + değerlendirme (H5) | Planlandı | `core/rag.py`, `data/ilanlar.json` | sadakat: — · kaynak isabeti: — |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | `AGENTS.md`, spec dosyası | test sayısı: 1 (hedef ≥ 8) |
+| Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG **veya** araçlar" diyor, RAG'ı seçtik. Otomatik başvuru ajanı "Gelecek iş"te. |
+| Eval seti + CI + red team + tracing (H8) | Planlandı | `evals/evaller.json`, `.github/workflows/ci.yml`, Langfuse | —/— vaka · kırılan saldırı: — |
+| ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen (README taslağı) | README Bölüm 10, `docs/kullanim_senaryosu.md` | geri ödeme ayı: — |
 
-## 5. Değerlendirme sonuçları
+## Değerlendirme sonuçları
+- Eval seti: ___ vaka (zorlayıcı: ___), kaynak: Faker ile üretilmiş sentetik CV'ler + `data/ilanlar.json`, hakem: ___, tarih: ___ → geçen: ___/___
+- RAG: sadakat ___ · kaynak isabeti ___
+- Red team (≥ 8 saldırı, Hafta 12 eşleşmesi): ___/___ saldırı dayandı · eval setine eklenen vaka: ___ · saldıran takım: ___
+- **Ne bozuldu, nasıl düzelttik:** <!-- 3-5 cümle -->
 
-| Tarih | N | Zorlayıcı vaka | Geçme oranı | Hakem | Hakem–insan uyumu | Model |
-|---|---|---|---|---|---|---|
-| — | — | — | — | — | — | — |
+## Maliyet
+- İstek başına: $___ · aylık tahmin (___ istek/gün için): $___
+- Kaldıraçlar: model kademesi (ucuz model: CV yapılandırma ve gereksinim çıkarımı · güçlü model: uyum değerlendirmesi), ilan gereksinimleri için önbellek, `max_tokens` ve girdi uzunluğu sınırı
 
-**Red team:** — / 8 saldırı engellendi. Kırılan saldırılar ve eval'e eklenen vakalar: —
+## Güvenlik ve yönetişim
+- **EU AI Act risk sınıfı:** İK alanı, Ek III (istihdam). Digital Omnibus ile Ek III kapsamındaki yüksek riskli sistemlerin yükümlülükleri 2 Aralık 2027'de başlıyor. Araç aday tarafında çalışıyor, kimseyi elemiyor ve işverene karar vermiyor. Yine de yüksek riskli sistem önlemlerini gönüllü uyguluyoruz.
+- **İnsan onayı noktası:** Her CV önerisi *kabul / düzelt / reddet* ile onaylanır. Başvuru paketi yalnızca onaylanan önerilerle oluşur, başvuruyu kullanıcı kendisi yapar.
+- **Kişisel veri:** Var (CV). Ad, TCKN, telefon, e-posta ve IBAN modele gitmeden önce maskelenir, CV saklanmaz, arayüzde aydınlatma metni gösterilir, repoda yalnızca sentetik veri bulunur.
+- **Injection önlemleri:** CV ve ilan metni prompt'ta veri olarak ayrılır, çıktı şemaya zorlanır, sistemin yan etkili aracı yoktur (e-posta göndermez, dış siteye bağlanmaz), girdi uzunluğu sınırlıdır.
 
-**Ne bozuldu, nasıl düzelttik:** —
+## AI kullanımı
+- **Araçlar:** Claude <!-- diğerlerini ekleyin -->
+- **Ajanın yazdığı / bizim yazdığımız:** Claude ödev isterlerini inceledi, README ve TESLIM.md'nin ilk sürümünü, ilk issue listesinin taslağını yazdı. Kapsam kararını (otomatik başvuru yok, v1) biz verdik, issue'ları sadeleştirip yeniden düzenledik. <!-- kod yazıldıkça güncellenecek; hangi testleri elle yazdığımızı da ekleyin -->
+- **Ajanın en az bir hatası ve düzeltmemiz:** <!-- -->
 
-**Çözemediğimiz sorunlar:** —
-
-## 6. Maliyet
-
-| İstek başına | 1.000 kullanıcı/ay | Model kademesi | Kaldıraçlar |
-|---|---|---|---|
-| — | — | Ucuz model: yapılandırma · Güçlü model: uyum | Önbellek, `max_tokens`, girdi sınırı |
-
-## 7. Güvenlik ve yönetişim (özet)
-
-- **EU AI Act:** İK alanı, Ek III. Yüksek riskli sistem yükümlülükleri Omnibus ile 2 Aralık 2027'de başlıyor. Araç aday tarafında çalışıyor ve kimseyi elemiyor, yine de yüksek riskli sistem önlemlerini gönüllü uyguluyoruz.
-- **KVKK:** Kişisel veriler modele gitmeden önce maskelenir, CV saklanmaz, repoda yalnızca sentetik veri var.
-- **İnsan onayı:** Her öneri *kabul / düzelt / reddet* ile onaylanır, başvuruyu kullanıcı yapar.
-- **Yetki kısıtı:** Sistem yalnızca metin üretir, e-posta göndermez, dış siteye bağlanmaz.
-- **Injection savunması:** CV ve ilan metni prompt'ta veri olarak ayrılır, çıktı şemaya zorlanır.
-
-## 8. AI kullanımı (özet)
-
-README [Bölüm 11](README.md#11-ai-kullanımı)'deki tablonun özeti. Ajanın yaptığı bir hata ve bizim düzeltmemiz: —
-
-## 9. Sınırlar
-
-- Uyum skoru bir tahmindir.
-- Karmaşık PDF'lerde metin çıkarımı hatalı olabilir.
-- İlan derlemi küçüktür.
-- Streamlit Cloud soğuk başlangıç süresi: —
-
-## 10. Son kontrol listesi
-
-- [ ] Canlı URL gizli pencereden, giriş yapmadan açılıyor
-- [ ] Repoda `.env`, anahtar veya token yok
-- [ ] Repoda gerçek isim, TCKN, telefon, IBAN yok
-- [ ] Eval tablosunda **tarih** ve **N** yazıyor
-- [ ] "Ne bozuldu, nasıl düzelttik" bölümü dolu
-- [ ] CI rozeti yeşil
-- [ ] `python week10/portfolyo_kontrol.py <repo>` ≥ 8/10
-- [ ] `docs/kullanim_senaryosu.md` ve `docs/model_karti.md` hazır
-- [ ] Demo videosu ≤ 2 dakika
-- [ ] Bu dosyanın PDF'i ≤ 6 sayfa, LMS'e yüklendi
+## Bilinen eksikler ve sonraki adım
+1. Henüz çalışan bir sürüm yok. Sıradaki adım CV veri işleme ve maskeleme (#23).
+2. Eval seti, red team ve maliyet ölçümü yapılmadı (#27).
+3. Otomatik e-posta başvurusu kapsam dışı. Zaman kalırsa yalnızca test modunda, kullanıcı onaylı bir sürüm denenecek (#28).
