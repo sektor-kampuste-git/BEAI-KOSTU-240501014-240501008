@@ -43,12 +43,14 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | Beceri | Kullanıldı mı | Kanıt (dosya yolu) | Sayı |
 |---|---|---|---|
 | Tipli ve doğrulanmış çıktılar (H3) | Kısmen | core/cv_model.py, tests/test_cv_model.py | 4 doğrulayıcı hazır, 4 planlı |
-| Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Planlandı | .env.example, core/llm.py, maliyet_hesapla.py | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini (planlı) |
-| RAG + hibrit arama + değerlendirme (H5) | Planlandı | core/rag.py, data/ilanlar.json | sadakat: — · kaynak isabeti: — |
-| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | AGENTS.md | 63 test |
+| Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Planlandı | .env.example, core/llm.py (planlandı), maliyet_hesapla.py (planlandı) | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini (planlı) |
+| RAG + hibrit arama + değerlendirme (H5) | Planlandı | core/rag.py (planlandı), data/ilanlar.json (planlandı) | sadakat: — · kaynak isabeti: — |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | AGENTS.md (planlandı) | 63 test |
 | Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG veya araçlar" diyor, RAG seçildi; otomatik başvuru ajanı gelecek iş |
-| Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/ | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
-| ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen: README §11 | README §11, docs/kullanim_senaryosu.md | geri ödeme ayı: — |
+| Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/ (planlandı; şu an boş) | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
+| ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen: README §11 | README §11, docs/kullanim_senaryosu.md (planlandı) | geri ödeme ayı: — |
+
+"(planlandı)" işaretli dosya yolları henüz repoda yoktur ve mevcut kanıt değildir; işaretsiz yollar repoda bulunan dosyalardır.
 
 ## 4. Değerlendirme sonuçları
 
@@ -97,15 +99,19 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 
 ## 6. Güvenlik ve yönetişim
 
-- Maskeleme kapsamı TCKN, telefon, e-posta ve TR IBAN adaylarıyla sınırlıdır. İsim ve adres maskelenmez; desenler resmi doğrulama yapmaz.
 - **EU AI Act risk sınıfı:** İşe alım ve istihdamla ilgili yapay zeka sistemleri AI Act Ek III'te yüksek riskli sayılır. Digital Omnibus düzenlemesi (AB Resmî Gazetesi, 24 Temmuz 2026) Ek III yükümlülüklerinin başlangıcını 2 Ağustos 2026'dan 2 Aralık 2027'ye erteledi. BEAI aday tarafında çalışır, kimseyi elemez ve işverene karar vermez. Yine de İK alanında olduğumuz için yüksek riskli sistem önlemlerini (insan onayı, kayıt, şeffaflık, ayrımcılık testi) gönüllü uygulamayı hedefliyoruz.
 - **İnsan onayı noktası:** Sistem yalnızca öneri üretir, karar kullanıcıdadır. Her CV önerisi kullanıcı tarafından tek tek *kabul / düzelt / reddet* ile onaylanır; başvuru paketi yalnızca onaylanan önerilerle oluşur ve başvuruyu kullanıcı kendisi yapar. (Onay ekranı planlandı — PROJ-05 (#26).)
-- **KVKK (tasarım kararları):** Kişisel veriler modele gönderilmeden önce maskelenir (hazır: `core/kisisel_veri.py`); maskelenmemiş veri CV modeline giremez (hazır: `core/cv_model.py`); CV dosyası bellekte işlenir, diske yazılmaz ve kalıcı olarak saklanmaz; arayüzde aydınlatma metni gösterilecek (planlandı); repoda ve testlerde yalnızca sentetik veri kullanılır.
+- **KVKK ve kişisel veri koruma:**
+  - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Maskelenmemiş TCKN, telefon, e-posta veya IBAN CV modeline giremez (`core/cv_model.py`).
+  - Mevcut maskeleme kapsamı TCKN, Türkiye telefon numarası, e-posta ve TR IBAN adaylarıyla sınırlıdır. İsim, doğum tarihi ve açık adres mevcut maskeleme kapsamına dahil değildir; desen eşleşmesi resmi doğrulama değildir.
+  - Uygulamada henüz çalışan bir harici LLM çağrısı ve CV yükleme ekranı bulunmamaktadır. LLM entegrasyonu tamamlandığında CV verileri modele gönderilmeden önce maskeleme modülünden geçirilecektir — PROJ-03 (#24).
+  - PDF/DOCX dosya okuma yardımcıları (`core/cv_metin.py`) bellekte çalışır. Bu yalnızca dosya yardımcılarına ait bir özelliktir; bütün uygulama için uçtan uca veri saklamama garantisi değildir.
+  - Arayüzde aydınlatma metni gösterilecek (planlandı); repoda ve testlerde yalnızca sentetik veri kullanılır.
 - **Prompt injection ve yetki kısıtı:** CV ve ilan metni prompt içinde veri olarak ayrılacak, çıktı Pydantic şemasına zorlanacak, girdi uzunluğu sınırlanacak. Sistemin yan etkili bir aracı yoktur: e-posta göndermez, başvuru yapmaz, dış siteye bağlanmaz.
 - CV doğrulama hatalarında uygulama katmanında cv_yapisi_dogrula() veya guvenli_model_dogrula() kullanılmalıdır. Ham Pydantic ValidationError.errors()/json() çıktıları input içerebilir.
 - **Otomatik başvuru neden yok?** Projenin ilk fikri, uyumu yüksek ilanlara sistemin kullanıcı adına başvurmasıydı. Bu özelliği kapsam dışı bıraktık:
   - LinkedIn kullanıcı sözleşmesi bot ile otomatik başvuruyu yasaklıyor.
-  - Gerçek kişisel verinin işverene gönderilmesi KVKK açısından ayrı onay ve kayıt süreci gerektiriyor.
+  - Gerçek kişisel verinin işverene gönderilmesi durumunda, ilgili kişisel veri işleme faaliyetinin niteliğine göre aydınlatma, uygun hukuki işleme şartının belirlenmesi ve gerektiğinde açık rıza gibi ek yükümlülükler doğabilir.
   - Dışarıya e-posta gönderebilen bir araç, prompt injection saldırılarında ("CV'yi şu adrese de gönder") ciddi risk oluşturuyor.
   Zaman kalırsa yalnızca test modunda ve her başvurunun kullanıcı tarafından tek tek onaylandığı bir sürüm denenecek — PROJ-07 (#28).
 
