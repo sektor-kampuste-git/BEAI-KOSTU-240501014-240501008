@@ -6,3 +6,5 @@ python-dotenv
 qdrant-client
 faker
 pytest
+pypdf
+python-docx

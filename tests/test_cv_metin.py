@@ -1,0 +1,137 @@
+from io import BytesIO
+from zipfile import ZIP_DEFLATED, ZipFile
+
+import pytest
+from docx import Document
+
+from core.cv_metin import cv_dosyasindan_metin_cikar
+
+
+def _ornek_pdf(metin: str = "Sample resume text") -> bytes:
+    """Kişisel veri içermeyen küçük bir PDF'i tamamen bellekte oluşturur."""
+    icerik_akisi = (
+        "BT\n/F1 12 Tf\n72 720 Td\n(" + metin + ") Tj\nET\n"
+    ).encode("ascii")
+    nesneler = [
+        b"<< /Type /Catalog /Pages 2 0 R >>",
+        b"<< /Type /Pages /Kids [3 0 R] /Count 1 >>",
+        b"<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] "
+        b"/Resources << /Font << /F1 5 0 R >> >> /Contents 4 0 R >>",
+        b"<< /Length " + str(len(icerik_akisi)).encode("ascii") + b" >>\nstream\n"
+        + icerik_akisi
+        + b"endstream",
+        b"<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>",
+    ]
+
+    pdf = bytearray(b"%PDF-1.4\n")
+    konumlar = [0]
+    for sira, nesne in enumerate(nesneler, start=1):
+        konumlar.append(len(pdf))
+        pdf.extend(f"{sira} 0 obj\n".encode("ascii"))
+        pdf.extend(nesne)
+        pdf.extend(b"\nendobj\n")
+
+    xref_baslangici = len(pdf)
+    pdf.extend(f"xref\n0 {len(konumlar)}\n".encode("ascii"))
+    pdf.extend(b"0000000000 65535 f \n")
+    for konum in konumlar[1:]:
+        pdf.extend(f"{konum:010} 00000 n \n".encode("ascii"))
+    pdf.extend(
+        f"trailer\n<< /Size {len(konumlar)} /Root 1 0 R >>\n"
+        f"startxref\n{xref_baslangici}\n%%EOF\n".encode("ascii")
+    )
+    return bytes(pdf)
+
+
+def _ornek_docx(metin: str = "Örnek CV paragrafı") -> bytes:
+    """Kişisel veri içermeyen DOCX belgesini bellekte oluşturur."""
+    belge = Document()
+    belge.add_paragraph(metin)
+    tablo = belge.add_table(rows=1, cols=1)
+    tablo.cell(0, 0).text = "Örnek tablo metni"
+    cikti = BytesIO()
+    belge.save(cikti)
+    return cikti.getvalue()
+
+
+def test_pdf_metnini_cikarir():
+    metin = cv_dosyasindan_metin_cikar("ornek.pdf", _ornek_pdf())
+    assert "Sample resume text" in metin
+
+
+def test_docx_paragraf_ve_tablo_metnini_cikarir():
+    metin = cv_dosyasindan_metin_cikar("ornek.docx", _ornek_docx())
+    assert "Örnek CV paragrafı" in metin
+    assert "Örnek tablo metni" in metin
+
+
+@pytest.mark.parametrize("dosya_adi", ["ornek.txt", "ornek.doc", "ornek"])
+def test_desteklenmeyen_uzantida_anlasilir_hata_verir(dosya_adi):
+    with pytest.raises(ValueError, match="Desteklenmeyen dosya türü"):
+        cv_dosyasindan_metin_cikar(dosya_adi, "örnek içerik".encode("utf-8"))
+
+
+def test_pdf_uzantili_docx_icerigini_reddeder():
+    with pytest.raises(ValueError, match="uzantısı .pdf.*içeriği DOCX"):
+        cv_dosyasindan_metin_cikar("yanlis.pdf", _ornek_docx())
+
+
+def test_docx_uzantili_pdf_icerigini_reddeder():
+    with pytest.raises(ValueError, match="uzantısı .docx.*içeriği PDF"):
+        cv_dosyasindan_metin_cikar("yanlis.docx", _ornek_pdf())
+
+
+@pytest.mark.parametrize("uzanti", ["pdf", "docx"])
+def test_bos_dosyayi_reddeder(uzanti):
+    with pytest.raises(ValueError, match="Dosya boş"):
+        cv_dosyasindan_metin_cikar(f"bos.{uzanti}", b"")
+
+
+def test_gecersiz_pdf_icerigini_reddeder():
+    with pytest.raises(ValueError, match="PDF dosyası geçersiz veya bozuk"):
+        cv_dosyasindan_metin_cikar(
+            "bozuk.pdf", "bu bir PDF değil".encode("utf-8")
+        )
+
+
+def test_bozuk_pdf_belgesini_reddeder():
+    with pytest.raises(ValueError, match="PDF dosyası bozuk veya okunamıyor"):
+        cv_dosyasindan_metin_cikar("bozuk.pdf", b"%PDF-1.4 bozuk")
+
+
+def test_gecersiz_docx_icerigini_reddeder():
+    with pytest.raises(ValueError, match="DOCX dosyası geçersiz veya bozuk"):
+        cv_dosyasindan_metin_cikar(
+            "bozuk.docx", "geçerli ZIP/DOCX değil".encode("utf-8")
+        )
+
+
+def test_docx_gorunumlu_bozuk_belgeyi_anlasilir_hatayla_reddeder():
+    icerik = BytesIO()
+    with ZipFile(icerik, "w", ZIP_DEFLATED) as arsiv:
+        arsiv.writestr(
+            "[Content_Types].xml",
+            '<?xml version="1.0"?><Types '
+            'xmlns="http://schemas.openxmlformats.org/package/2006/content-types">'
+            '<Default Extension="xml" ContentType="application/xml"/>'
+            '<Override PartName="/word/document.xml" '
+            'ContentType="application/vnd.openxmlformats-officedocument.'
+            'wordprocessingml.document.main+xml"/></Types>',
+        )
+        arsiv.writestr("word/document.xml", "<belge bozuk")
+
+    with pytest.raises(ValueError, match="DOCX dosyası bozuk veya okunamıyor"):
+        cv_dosyasindan_metin_cikar("bozuk.docx", icerik.getvalue())
+
+
+def test_metinsiz_pdf_icin_ocr_kullanmadigini_belirtir():
+    with pytest.raises(ValueError, match="OCR kullanılmıyor"):
+        cv_dosyasindan_metin_cikar("taranmis.pdf", _ornek_pdf(""))
+
+
+def test_metinsiz_docx_dosyasini_reddeder():
+    bos_belge = Document()
+    cikti = BytesIO()
+    bos_belge.save(cikti)
+    with pytest.raises(ValueError, match="DOCX içinde çıkarılabilir metin bulunamadı"):
+        cv_dosyasindan_metin_cikar("bos.docx", cikti.getvalue())
