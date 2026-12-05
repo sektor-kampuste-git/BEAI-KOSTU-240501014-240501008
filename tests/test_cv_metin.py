@@ -205,3 +205,67 @@ def test_metinsiz_docx_dosyasini_reddeder():
     bos_belge.save(cikti)
     with pytest.raises(ValueError, match="DOCX içinde çıkarılabilir metin bulunamadı"):
         cv_dosyasindan_metin_cikar("bos.docx", cikti.getvalue())
+
+
+@pytest.mark.parametrize("uzanti", ["pdf", "docx"])
+def test_dosya_boyutu_sinirini_asan_dosya_reddedilir(
+    monkeypatch, uzanti
+):
+    monkeypatch.setattr("core.cv_metin.MAX_DOSYA_BOYUTU", 10)
+
+    with pytest.raises(ValueError, match="Dosya boyutu sınırı"):
+        cv_dosyasindan_metin_cikar(
+            f"ornek.{uzanti}", b"x" * 11
+        )
+
+
+def test_pdf_sayfa_sinirini_asan_dosya_reddedilir(monkeypatch):
+    monkeypatch.setattr("core.cv_metin.MAX_PDF_SAYFA", 2)
+
+    yazar = PdfWriter()
+
+    for _ in range(3):
+        yazar.add_blank_page(width=72, height=72)
+
+    cikti = BytesIO()
+    yazar.write(cikti)
+
+    with pytest.raises(ValueError, match="PDF sayfa sayısı sınırı"):
+        cv_dosyasindan_metin_cikar("uzun.pdf", cikti.getvalue())
+
+
+def test_docx_acilmis_boyut_sinirini_asan_dosya_reddedilir(
+    monkeypatch
+):
+    monkeypatch.setattr(
+        "core.cv_metin.MAX_DOCX_ACILMIS_BOYUT", 100
+    )
+
+    with pytest.raises(ValueError, match="DOCX açılmış içerik boyutu"):
+        cv_dosyasindan_metin_cikar("ornek.docx", _ornek_docx())
+
+
+@pytest.mark.parametrize("uzanti", ["pdf", "docx"])
+def test_metin_uzunlugu_sinirini_asan_dosya_reddedilir(
+    monkeypatch, uzanti
+):
+    monkeypatch.setattr("core.cv_metin.MAX_METIN_UZUNLUGU", 10)
+
+    icerik = (
+        _ornek_pdf("A" * 20)
+        if uzanti == "pdf"
+        else _ornek_docx("A" * 20)
+    )
+
+    with pytest.raises(ValueError, match="Metin uzunluğu sınırı"):
+        cv_dosyasindan_metin_cikar(f"uzun.{uzanti}", icerik)
+
+
+def test_pdf_metin_sinirina_esit_icerik_kabul_edilir(monkeypatch):
+    monkeypatch.setattr("core.cv_metin.MAX_METIN_UZUNLUGU", 10)
+
+    metin = cv_dosyasindan_metin_cikar(
+        "ornek.pdf", _ornek_pdf("A" * 10)
+    )
+
+    assert metin == "A" * 10

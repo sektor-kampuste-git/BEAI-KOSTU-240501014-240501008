@@ -283,3 +283,62 @@ def test_dogrudan_pydantic_hatasi_errors_ve_json_inputu_tasiyabilir():
 
     assert eposta in str(hata.value.errors())
     assert eposta in hata.value.json()
+
+
+@pytest.mark.parametrize(
+    "veri",
+    [
+        {"SENTETIK_GIZLI_ALAN": "ornek"},
+        {
+            "kisisel_bilgiler": {
+                "SENTETIK_GIZLI_ALAN": "ornek"
+            }
+        },
+        {
+            "is_deneyimleri": [
+                {"SENTETIK_GIZLI_ALAN": "ornek"}
+            ]
+        },
+    ],
+)
+def test_bilinmeyen_alan_adi_hata_ciktisina_sizmaz(veri):
+    with pytest.raises(GuvenliCVDogrulamaHatasi) as hata:
+        cv_yapisi_dogrula(veri)
+
+    ciktilar = [
+        str(hata.value),
+        str(hata.value.errors()),
+        hata.value.json(),
+    ]
+
+    for cikti in ciktilar:
+        assert "SENTETIK_GIZLI_ALAN" not in cikti
+        assert "[BILINMEYEN_ALAN]" in cikti
+
+    assert hata.value.__context__ is None
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "Ad Soyad: Örnek Aday",
+        "Doğum Tarihi: 01.01.2000",
+        "Adres: Örnek Sokak",
+        "https://linkedin.com/in/ornek-aday",
+        "https://github.com/ornek-aday",
+    ],
+)
+def test_yeni_kisisel_veri_turleri_modelde_reddedilir(metin):
+    with pytest.raises(GuvenliCVDogrulamaHatasi) as hata:
+        cv_yapisi_dogrula({
+            "kisisel_bilgiler": {
+                "profesyonel_ozet": metin
+            }
+        })
+
+    for cikti in (
+        str(hata.value),
+        str(hata.value.errors()),
+        hata.value.json(),
+    ):
+        assert metin not in cikti

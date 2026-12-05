@@ -17,7 +17,7 @@ PROJ-01 (#22), PROJ-06 (#27) ve PROJ-07 (#28) ortak sorumluluk alanlarıdır.
 - **Durum:** Geliştirme aşamasında; prototip kısmen hazır.
 - **Canlı demo:** —
 - **2 dakikadan kısa video:** —
-- **CI:** GitHub Actions, Python 3.12 ile 67 testi çalıştırır; CI yeşil.
+- **CI:** GitHub Actions, Python 3.12 ile otomatik pytest çalıştırır; PROJ-02 CI doğrulaması bekleniyor.
 - **Kullanım senaryosu özeti:** docs/kullanim_senaryosu.md (planlandı — PROJ-07 (#28))
 - **Model kartı:** docs/model_karti.md (planlandı — PROJ-07 (#28))
 
@@ -31,12 +31,12 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 |---|---|---|---|
 | Streamlit prototipi | Kısmen hazır | app/main.py | Başlangıç ekranı; CV iş akışı yok |
 | Yapılandırılmış CV modeli | Hazır modül | core/cv_model.py, tests/test_cv_model.py | Pydantic v2 modeli ve güvenli doğrulama API'si |
-| PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte işler; PDF için OCR yok |
-| Kişisel veri maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | TCKN, telefon, e-posta ve TR IBAN adayları |
+| PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte işler; dosya güvenlik sınırları mevcut; PDF için OCR yok |
+| Kişisel veri maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Dokuz kişisel veri kategorisi için desen tabanlı maskeleme |
 | LLM ve ilan gereksinimi çıkarımı | Planlandı | — | Uygulama kodunda model çağrısı yok |
 | RAG/ilan arama | Planlandı | — | İzlenen eval veya ilan veri kümesi yok |
 | Uyum skoru ve CV önerileri | Planlandı | — | Uçtan uca özellik yok |
-| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile 67 test; CI yeşil |
+| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; PROJ-02 CI doğrulaması bekleniyor |
 
 ### Hoca şablonundaki beceriler (H3–H9)
 
@@ -54,8 +54,10 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 
 ## 4. Değerlendirme sonuçları
 
-**Yerel birim test doğrulaması (05.12.2026):**
-Python 3.12.16 ile 67 testin tamamı başarılı (0,39 saniye).
+**Yerel birim ve entegrasyon test doğrulaması (05.12.2026):**
+PROJ-01 başlangıç sonucu: 67 test başarılı (0,39 saniye).
+
+PROJ-02 güncel sonucu: Python 3.12.16 ile 97 test başarılı (0,23 saniye).
 Streamlit başlangıç ekranı başarıyla açıldı.
 Bu sonuç LLM eval sonucu değildir.
 
@@ -107,8 +109,8 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 - **EU AI Act risk sınıfı:** İşe alım ve istihdamla ilgili yapay zeka sistemleri AI Act Ek III'te yüksek riskli sayılır. Digital Omnibus düzenlemesi (AB Resmî Gazetesi, 24 Temmuz 2026) Ek III yükümlülüklerinin başlangıcını 2 Ağustos 2026'dan 2 Aralık 2027'ye erteledi. BEAI aday tarafında çalışır, kimseyi elemez ve işverene karar vermez. Yine de İK alanında olduğumuz için yüksek riskli sistem önlemlerini (insan onayı, kayıt, şeffaflık, ayrımcılık testi) gönüllü uygulamayı hedefliyoruz.
 - **İnsan onayı noktası:** Sistem yalnızca öneri üretir, karar kullanıcıdadır. Her CV önerisi kullanıcı tarafından tek tek *kabul / düzelt / reddet* ile onaylanır; başvuru paketi yalnızca onaylanan önerilerle oluşur ve başvuruyu kullanıcı kendisi yapar. (Onay ekranı planlandı — PROJ-05 (#26).)
 - **KVKK ve kişisel veri koruma:**
-  - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Maskelenmemiş TCKN, telefon, e-posta veya IBAN CV modeline giremez (`core/cv_model.py`).
-  - Mevcut maskeleme kapsamı TCKN, Türkiye telefon numarası, e-posta ve TR IBAN adaylarıyla sınırlıdır. İsim, doğum tarihi ve açık adres mevcut maskeleme kapsamına dahil değildir; desen eşleşmesi resmi doğrulama değildir.
+  - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Desteklenen kurallarla tespit edilen maskelenmemiş kişisel veriler CV modelinde reddedilir (`core/cv_model.py`).
+  - Mevcut maskeleme kapsamı: TCKN, Türkiye telefon numarası, e-posta, TR IBAN, başlıklı ad-soyad, doğum tarihi ve adres alanları ile LinkedIn ve GitHub bağlantıları. Başlıksız isimler, çok satırlı adresler ve farklı veri biçimleri gözden kaçabilir. Desen eşleşmesi resmi doğrulama veya tam anonimleştirme garantisi değildir.
   - Uygulamada henüz çalışan bir harici LLM çağrısı ve CV yükleme ekranı bulunmamaktadır. LLM entegrasyonu tamamlandığında CV verileri modele gönderilmeden önce maskeleme modülünden geçirilecektir — PROJ-03 (#24).
   - PDF/DOCX dosya okuma yardımcıları (`core/cv_metin.py`) bellekte çalışır. Bu yalnızca dosya yardımcılarına ait bir özelliktir; bütün uygulama için uçtan uca veri saklamama garantisi değildir.
   - Arayüzde aydınlatma metni gösterilecek (planlandı); repoda ve testlerde yalnızca sentetik veri kullanılır.
@@ -141,4 +143,33 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 
 1. LLM/RAG/ilan analizi ve Streamlit kullanıcı akışı henüz tamamlanmadı.
 2. Eval, red-team ve maliyet ölçümleri henüz yapılmadı.
-3. İsim ve adres maskelemesi yok; TCKN deseninde yanlış pozitif riski bulunuyor.
+3. Başlıksız isimler ve çok satırlı adresler maskelenmeyebilir; yanlış pozitif ve yanlış negatif riski bulunuyor.
+
+
+### PROJ-02 — CV işleme ve güvenlik doğrulaması
+
+- Dosya boyutu en fazla 10 MiB, PDF sayfa sayısı 20, DOCX açılmış içerik boyutu 50 MiB ve metin uzunluğu 100.000 karakter ile sınırlandırılır. Bu kontroller kötü amaçlı dosyalara karşı tam koruma sağlamaz.
+- Maskeleme kapsamı: TCKN, Türkiye telefon numarası, e-posta, TR IBAN, başlıklı ad-soyad, doğum tarihi ve adres alanları ile LinkedIn ve GitHub bağlantıları.
+- Güvenli doğrulama API'sinde bilinmeyen alan adları gizlenir.
+- Mevcut 67 teste 26 birim ve 4 entegrasyon testi eklendi.
+- Toplam 97 otomatik test başarılıdır.
+- Testler sentetik verilerle ve harici API kullanılmadan çalıştırıldı.
+- Gerçek LLM entegrasyonu, red-team değerlendirmesi ve
+  uçtan uca uygulama testleri henüz tamamlanmadı.
+- Gerçek CV'ler harici modele gönderilmeden önce ek
+  gizlilik kontrolü ve kullanıcı incelemesi gereklidir.
+
+### PROJ-02 — Yapay zekâ destekli geliştirme kaydı
+
+- Araç: ChatGPT.
+- Kullanım: Mevcut CV işleme kodlarının incelenmesi,
+  güvenlik eksiklerinin belirlenmesi, kod değişiklikleri,
+  birim ve entegrasyon testlerinin hazırlanması.
+- İnsan kontrolü: Önerilen komutlar geliştirici tarafından
+  yerel ortamda çalıştırıldı ve test sonuçları kontrol edildi.
+- Tespit edilen sorun: Mevcut maskeleme kapsamı bazı kişisel
+  alanları içermiyordu. Bilinmeyen alan adları doğrulama
+  hatalarında görünüyordu.
+- Düzeltme: Maskeleme kapsamı genişletildi, bilinmeyen alan
+  adları gizlendi ve regresyon testleri eklendi.
+- Doğrulama: 05.12.2026 tarihinde 97 otomatik test başarılı.

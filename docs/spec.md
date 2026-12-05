@@ -124,6 +124,18 @@ belirlenecek ve test edilecektir.
 
 ### NFR-01: Güvenlik
 
+PROJ-02 kapsamında uygulanan dosya işleme sınırları:
+
+- Maksimum dosya boyutu: 10 MiB.
+- Maksimum PDF sayfa sayısı: 20.
+- Maksimum DOCX açılmış içerik boyutu: 50 MiB.
+- Maksimum çıkarılan metin uzunluğu: 100.000 karakter.
+- Güvenli model doğrulamasında bilinmeyen alan adları gizlenir.
+- Dokuz kişisel veri kategorisi için desen tabanlı maskeleme uygulanır.
+- Bu önlemler tam anonimleştirme veya kötü amaçlı dosyalara
+  karşı eksiksiz koruma garantisi vermez.
+
+
 - API anahtarları kaynak kodda bulunmamalıdır.
 - Hata mesajları hassas veri içermemelidir.
 - CV ve ilan içerikleri güvenilmeyen veri olarak ele alınmalıdır.
