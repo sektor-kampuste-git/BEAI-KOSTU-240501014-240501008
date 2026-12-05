@@ -1,0 +1,290 @@
+[
+  {
+    "id": "ILN-001",
+    "baslik": "Backend Geliştirici (Python)",
+    "sirket": "Örnek Fintek A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Backend Geliştirici (Python) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Python, Django, PostgreSQL ve REST API geliştirme konusunda yetkinlik.\n- Eğitim: Bilgisayar Mühendisliği veya ilgili bölüm lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Docker, Redis ve Celery.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-002",
+    "baslik": "Kıdemli Java Geliştirici",
+    "sirket": "Örnek Bankacılık A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Ofis",
+    "metin": "Kıdemli Java Geliştirici pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 5 yıl ilgili deneyim.\n- Java, Spring Boot, mikroservis mimarisi ve Oracle konusunda yetkinlik.\n- Eğitim: Mühendislik fakülteleri lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- Kafka ve Kubernetes.\nÇalışma şekli: Ofis. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-003",
+    "baslik": "Frontend Geliştirici (React)",
+    "sirket": "Örnek E-ticaret A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Uzaktan",
+    "metin": "Frontend Geliştirici (React) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- JavaScript, TypeScript, React ve CSS konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- Next.js ve birim testi (Jest).\nÇalışma şekli: Uzaktan. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-004",
+    "baslik": "Veri Analisti",
+    "sirket": "Örnek Perakende A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Veri Analisti pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- SQL, Excel ve Power BI ile raporlama konusunda yetkinlik.\n- Eğitim: İstatistik, Ekonomi veya Endüstri Mühendisliği lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Python (pandas) ve A/B testi.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-005",
+    "baslik": "Veri Bilimci",
+    "sirket": "Örnek Telekom A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Veri Bilimci pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Python, scikit-learn, makine öğrenmesi modelleri ve SQL konusunda yetkinlik.\n- Eğitim: Yüksek lisans tercih sebebi.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- Spark ve MLOps deneyimi.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-006",
+    "baslik": "Makine Öğrenmesi Mühendisi (NLP)",
+    "sirket": "Örnek Yapay Zeka A.Ş. (kurgusal)",
+    "sehir": "İzmir",
+    "calisma_sekli": "Uzaktan",
+    "metin": "Makine Öğrenmesi Mühendisi (NLP) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Python, PyTorch, doğal dil işleme ve Transformer modelleri konusunda yetkinlik.\n- Eğitim: Bilgisayar Mühendisliği lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- Türkçe NLP ve RAG sistemleri.\nÇalışma şekli: Uzaktan. Lokasyon: İzmir.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-007",
+    "baslik": "DevOps Mühendisi",
+    "sirket": "Örnek Bulut Hizmetleri A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Hibrit",
+    "metin": "DevOps Mühendisi pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Linux, Docker, Kubernetes ve CI/CD süreçleri konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Terraform ve AWS.\nÇalışma şekli: Hibrit. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-008",
+    "baslik": "Mobil Geliştirici (Flutter)",
+    "sirket": "Örnek Sağlık Teknolojileri A.Ş. (kurgusal)",
+    "sehir": "İzmir",
+    "calisma_sekli": "Ofis",
+    "metin": "Mobil Geliştirici (Flutter) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Dart, Flutter ve REST API entegrasyonu konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- Firebase ve uygulama mağazası yayın süreçleri.\nÇalışma şekli: Ofis. Lokasyon: İzmir.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-009",
+    "baslik": "iOS Geliştirici",
+    "sirket": "Örnek Medya A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "iOS Geliştirici pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Swift, SwiftUI ve Xcode konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Combine ve birim testi.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-010",
+    "baslik": "Yazılım Test Uzmanı (QA)",
+    "sirket": "Örnek Sigorta A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Ofis",
+    "metin": "Yazılım Test Uzmanı (QA) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Manuel test, test senaryosu yazımı ve hata takibi (Jira) konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- Selenium ile otomasyon testi.\nÇalışma şekli: Ofis. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-011",
+    "baslik": "Siber Güvenlik Analisti",
+    "sirket": "Örnek Savunma A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Ofis",
+    "metin": "Siber Güvenlik Analisti pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Ağ güvenliği, SIEM araçları ve olay müdahalesi konusunda yetkinlik.\n- Eğitim: Bilgisayar veya Elektrik-Elektronik Mühendisliği lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- CEH veya OSCP sertifikası.\nÇalışma şekli: Ofis. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-012",
+    "baslik": "Veritabanı Yöneticisi",
+    "sirket": "Örnek Lojistik A.Ş. (kurgusal)",
+    "sehir": "Bursa",
+    "calisma_sekli": "Ofis",
+    "metin": "Veritabanı Yöneticisi pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 4 yıl ilgili deneyim.\n- PostgreSQL, yedekleme, performans ayarı ve SQL konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- MongoDB deneyimi.\nÇalışma şekli: Ofis. Lokasyon: Bursa.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-013",
+    "baslik": "UI/UX Tasarımcı",
+    "sirket": "Örnek Oyun A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Uzaktan",
+    "metin": "UI/UX Tasarımcı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Figma, kullanıcı araştırması ve prototipleme konusunda yetkinlik.\n- Eğitim: Görsel İletişim Tasarımı veya ilgili bölüm lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Tasarım sistemi oluşturma deneyimi.\nÇalışma şekli: Uzaktan. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-014",
+    "baslik": "Grafik Tasarımcı",
+    "sirket": "Örnek Reklam Ajansı A.Ş. (kurgusal)",
+    "sehir": "İzmir",
+    "calisma_sekli": "Ofis",
+    "metin": "Grafik Tasarımcı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 1 yıl ilgili deneyim.\n- Adobe Photoshop, Illustrator ve marka kimliği tasarımı konusunda yetkinlik.\n- Eğitim: Grafik Tasarım lisans veya ön lisans.\n- Yabancı dil: Zorunlu değil.\nTercih sebebi:\n- After Effects ile hareketli grafik.\nÇalışma şekli: Ofis. Lokasyon: İzmir.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-015",
+    "baslik": "Dijital Pazarlama Uzmanı",
+    "sirket": "Örnek E-ticaret A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Dijital Pazarlama Uzmanı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Google Ads, Meta reklamları ve Google Analytics konusunda yetkinlik.\n- Eğitim: İşletme veya İletişim lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- SEO ve içerik pazarlaması.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-016",
+    "baslik": "Sosyal Medya Uzmanı",
+    "sirket": "Örnek Kozmetik A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Sosyal Medya Uzmanı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 1 yıl ilgili deneyim.\n- Sosyal medya içerik planlama ve topluluk yönetimi konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- Canva ve temel video kurgu.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-017",
+    "baslik": "Muhasebe Uzmanı",
+    "sirket": "Örnek Üretim A.Ş. (kurgusal)",
+    "sehir": "Bursa",
+    "calisma_sekli": "Ofis",
+    "metin": "Muhasebe Uzmanı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Genel muhasebe, vergi beyannameleri ve Logo muhasebe programı konusunda yetkinlik.\n- Eğitim: İktisadi ve İdari Bilimler lisans.\n- Yabancı dil: Zorunlu değil.\nTercih sebebi:\n- SMMM stajı.\nÇalışma şekli: Ofis. Lokasyon: Bursa.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-018",
+    "baslik": "Finansal Analist",
+    "sirket": "Örnek Enerji A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Ofis",
+    "metin": "Finansal Analist pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Finansal raporlama, bütçe planlama ve ileri düzey Excel konusunda yetkinlik.\n- Eğitim: İşletme, İktisat veya Finans lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- SAP FI modülü.\nÇalışma şekli: Ofis. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-019",
+    "baslik": "İnsan Kaynakları Uzmanı",
+    "sirket": "Örnek Perakende A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Ofis",
+    "metin": "İnsan Kaynakları Uzmanı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Işe alım süreçleri, mülakat planlama ve özlük işlemleri konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Bordro bilgisi.\nÇalışma şekli: Ofis. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-020",
+    "baslik": "Satış Temsilcisi (B2B)",
+    "sirket": "Örnek Endüstriyel Ürünler A.Ş. (kurgusal)",
+    "sehir": "Kocaeli",
+    "calisma_sekli": "Saha",
+    "metin": "Satış Temsilcisi (B2B) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 1 yıl ilgili deneyim.\n- Müşteri ilişkileri, teklif hazırlama ve saha satışı konusunda yetkinlik.\n- Eğitim: Lisans veya ön lisans.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- CRM yazılımı kullanımı ve B sınıfı ehliyet.\nÇalışma şekli: Saha. Lokasyon: Kocaeli.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-021",
+    "baslik": "Müşteri Hizmetleri Temsilcisi",
+    "sirket": "Örnek Telekom A.Ş. (kurgusal)",
+    "sehir": "Eskişehir",
+    "calisma_sekli": "Ofis",
+    "metin": "Müşteri Hizmetleri Temsilcisi pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- Deneyim şartı aranmamaktadır.\n- Etkili iletişim, çağrı merkezi deneyimi ve temel bilgisayar kullanımı konusunda yetkinlik.\n- Eğitim: Lise veya ön lisans.\n- Yabancı dil: Zorunlu değil.\nTercih sebebi:\n- CRM sistemleri.\nÇalışma şekli: Ofis. Lokasyon: Eskişehir.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-022",
+    "baslik": "Proje Yöneticisi (Yazılım)",
+    "sirket": "Örnek Danışmanlık A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Proje Yöneticisi (Yazılım) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 5 yıl ilgili deneyim.\n- Agile/Scrum, proje planlama ve paydaş yönetimi konusunda yetkinlik.\n- Eğitim: Mühendislik lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- PMP veya PSM sertifikası.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-023",
+    "baslik": "İş Analisti",
+    "sirket": "Örnek Bankacılık A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "İş Analisti pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 3 yıl ilgili deneyim.\n- Gereksinim analizi, süreç modelleme (BPMN) ve SQL konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Jira ve Confluence.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-024",
+    "baslik": "Ürün Yöneticisi",
+    "sirket": "Örnek Mobil Uygulama A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Uzaktan",
+    "metin": "Ürün Yöneticisi pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 4 yıl ilgili deneyim.\n- Ürün yol haritası, kullanıcı geri bildirimi analizi ve önceliklendirme konusunda yetkinlik.\n- Eğitim: Lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- Veri odaklı karar alma ve A/B testi.\nÇalışma şekli: Uzaktan. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-025",
+    "baslik": "Makine Mühendisi",
+    "sirket": "Örnek Otomotiv A.Ş. (kurgusal)",
+    "sehir": "Bursa",
+    "calisma_sekli": "Ofis",
+    "metin": "Makine Mühendisi pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- SolidWorks, teknik resim ve üretim süreçleri konusunda yetkinlik.\n- Eğitim: Makine Mühendisliği lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- Lean üretim ve AutoCAD.\nÇalışma şekli: Ofis. Lokasyon: Bursa.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-026",
+    "baslik": "Elektrik-Elektronik Mühendisi (Gömülü Sistemler)",
+    "sirket": "Örnek Elektronik A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Ofis",
+    "metin": "Elektrik-Elektronik Mühendisi (Gömülü Sistemler) pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- C, mikrodenetleyiciler ve devre tasarımı konusunda yetkinlik.\n- Eğitim: Elektrik-Elektronik Mühendisliği lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- STM32 ve RTOS.\nÇalışma şekli: Ofis. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-027",
+    "baslik": "Lojistik Planlama Uzmanı",
+    "sirket": "Örnek Lojistik A.Ş. (kurgusal)",
+    "sehir": "Mersin",
+    "calisma_sekli": "Ofis",
+    "metin": "Lojistik Planlama Uzmanı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 2 yıl ilgili deneyim.\n- Tedarik zinciri planlama, stok yönetimi ve Excel konusunda yetkinlik.\n- Eğitim: Lojistik veya Endüstri Mühendisliği lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- SAP MM modülü.\nÇalışma şekli: Ofis. Lokasyon: Mersin.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-028",
+    "baslik": "Stajyer Yazılım Geliştirici",
+    "sirket": "Örnek Yazılım A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Hibrit",
+    "metin": "Stajyer Yazılım Geliştirici pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- Deneyim şartı aranmamaktadır.\n- Python veya Java temel bilgisi ve Git konusunda yetkinlik.\n- Eğitim: Bilgisayar Mühendisliği 3. veya 4. sınıf öğrencisi.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- Web geliştirme projeleri.\nÇalışma şekli: Hibrit. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-029",
+    "baslik": "Stajyer Veri Analisti",
+    "sirket": "Örnek Fintek A.Ş. (kurgusal)",
+    "sehir": "Ankara",
+    "calisma_sekli": "Uzaktan",
+    "metin": "Stajyer Veri Analisti pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- Deneyim şartı aranmamaktadır.\n- SQL ve Excel temel bilgisi konusunda yetkinlik.\n- Eğitim: İstatistik, Matematik veya Mühendislik öğrencisi.\n- Yabancı dil: İngilizce (okuma).\nTercih sebebi:\n- Python ve veri görselleştirme.\nÇalışma şekli: Uzaktan. Lokasyon: Ankara.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-030",
+    "baslik": "Teknik Destek Uzmanı",
+    "sirket": "Örnek Bilişim A.Ş. (kurgusal)",
+    "sehir": "Konya",
+    "calisma_sekli": "Ofis",
+    "metin": "Teknik Destek Uzmanı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 1 yıl ilgili deneyim.\n- Windows, ağ temelleri ve donanım sorun giderme konusunda yetkinlik.\n- Eğitim: Bilgisayar Programcılığı ön lisans.\n- Yabancı dil: Zorunlu değil.\nTercih sebebi:\n- Active Directory.\nÇalışma şekli: Ofis. Lokasyon: Konya.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-031",
+    "baslik": "Bulut Mimarı",
+    "sirket": "Örnek Bulut Hizmetleri A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Uzaktan",
+    "metin": "Bulut Mimarı pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 6 yıl ilgili deneyim.\n- AWS veya Azure, bulut mimarisi tasarımı ve güvenlik konusunda yetkinlik.\n- Eğitim: Mühendislik lisans.\n- Yabancı dil: İngilizce (iyi).\nTercih sebebi:\n- Kubernetes ve Terraform.\nÇalışma şekli: Uzaktan. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  },
+  {
+    "id": "ILN-032",
+    "baslik": "İçerik Editörü",
+    "sirket": "Örnek Yayıncılık A.Ş. (kurgusal)",
+    "sehir": "İstanbul",
+    "calisma_sekli": "Uzaktan",
+    "metin": "İçerik Editörü pozisyonu için ekibimize katılacak çalışma arkadaşı arıyoruz.\nAranan nitelikler:\n- En az 1 yıl ilgili deneyim.\n- Türkçe dil bilgisi, editörlük ve SEO uyumlu metin yazımı konusunda yetkinlik.\n- Eğitim: Türk Dili ve Edebiyatı veya İletişim lisans.\n- Yabancı dil: İngilizce (orta).\nTercih sebebi:\n- WordPress kullanımı.\nÇalışma şekli: Uzaktan. Lokasyon: İstanbul.",
+    "kaynak": "sentetik"
+  }
+]

@@ -50,7 +50,9 @@ Kişisel veri güvenliği harici model çağrısından
 
 ### 3.3 Yapay Zeka Katmanı
 
-Planlanan özellikler:
+PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrimdışı mock testlerine ek olarak OpenRouter (`openrouter/free`) ve Gemini (`gemini-flash-lite-latest`, `gemini-embedding-001`) ile tek seferlik canlı API testleri yapıldı: CV çıkarımı, sentetik (ILN-001) ve manuel (MAN-b36b0524224d) ilan gereksinimi çıkarımı, embedding ve hibrit arama başarılı. Bu testler canlı uygulama demosu değildir; arayüz entegrasyonu PROJ-05 kapsamındadır. Bu modeller dinamik olduğundan sonuçlar tekrarlanabilir değildir; eval için sabit sürümlü model seçilmelidir.
+
+Özellikler:
 
 - Sağlayıcıdan bağımsız LLM istemcisi
 - OpenRouter ve Gemini desteği
@@ -60,7 +62,9 @@ Planlanan özellikler:
 
 ### 3.4 RAG Katmanı
 
-Planlanan özellikler:
+PROJ-03 kapsamında uygulanan modül: core/rag.py, veri: data/ilanlar.json (32 sentetik ilan). Kullanıcının yapıştırdığı manuel ilanlar `manuel_ilan_olustur` ile `MAN-<12 hex>` kimliğiyle oluşturulur; iletişim bilgileri maskelenir, metin en fazla 20.000 karakterdir ve sentetik ilanlarla aynı kanıt, olumsuzluk ve korunan özellik filtrelerinden geçer.
+
+Özellikler:
 
 - Türkçe iş ilanı veri kümesi
 - Embedding modeli
@@ -69,8 +73,13 @@ Planlanan özellikler:
 - İlgili ilanların kaynak bilgileriyle getirilmesi
 - İlan gereksinimlerinin yapılandırılması
 
-Embedding modeli ve arama parametreleri PROJ-03
-kapsamında yapılacak deneylerle belirlenecektir.
+Uygulanan yöntem: yerel seyrek vektör (Türkçe küçük harf,
+ilk 5 karakter kök kırpma, Qdrant IDF) ile isteğe bağlı
+`gemini-embedding-001` dense vektörünün RRF ile birleştirilmesi.
+Embedding yoksa veya hata verirse arama seyrek moda düşer.
+İlan indeksinin önbelleğe alınması PROJ-05'e bırakılmıştır.
+Embedding modeli ve arama parametreleri henüz eval ile
+karşılaştırılmadı; ölçümler PROJ-06 kapsamında yapılacaktır.
 
 ### 3.5 Uyum ve Öneri Katmanı
 

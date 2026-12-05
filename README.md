@@ -44,7 +44,7 @@ Aşağıdakiler ürün hedefleridir; mevcut uygulama davranışı veya ölçüm 
 |---|---|---|---|
 | Gerekçeli eşleşme | CV ve ilan içindeki dayanakları ilişkilendirmek | Kaynak doğruluğu değerlendirmesi | Planlandı |
 | CV'de olmayan bilgi eklememe | Önerileri CV'de bulunan bilgilere dayandırmak | Uydurma beceri/deneyim oranı | Planlandı |
-| Kişisel veri koruması | Desteklenen desenleri işlem öncesi maskelemek | Sentetik vakalarda maskeleme başarısı | Yerel modüller hazır ve entegrasyon testleri başarılı; LLM entegrasyonu bekleniyor |
+| Kişisel veri koruması | Desteklenen desenleri işlem öncesi maskelemek | Sentetik vakalarda maskeleme başarısı | Yerel modüller hazır; model öncesi güvenlik kontrolü (core/cv_analiz.py) mock testlerle ve sentetik CV ile canlı API testinde doğrulandı; ölçülmüş başarı oranı yok |
 | Aday kontrolü | Önerileri kullanıcı incelemesine bırakmak | Kabul/düzenle/reddet akışının işlev testi | Planlandı |
 
 Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
@@ -101,16 +101,16 @@ flowchart TD
     A[Streamlit arayuzu - Planlandi] --> B[PDF veya DOCX yukleme]
     B --> C[Metin cikarma - Hazir modul]
     C --> D[Kisisel veri maskeleme - Hazir modul]
-    D --> E[Guvenlik kontrolu - Planlandi]
-    E --> F[LLM ile CV analizi - Planlandi]
+    D --> E[Guvenlik kontrolu - Hazir modul]
+    E --> F[LLM ile CV analizi - Hazir modul, canli API testi basarili]
     F --> G[Pydantic CV modeli - Hazir modul]
 
     A --> H[Ilan arama veya manuel giris]
-    H --> I[Embedding ve Qdrant RAG - Planlandi]
-    H --> J[Ilan gereksinimi cikarma - Planlandi]
+    H --> I[Embedding ve Qdrant hibrit RAG - Hazir modul]
+    H --> J[Ilan gereksinimi cikarma - Hazir modul, canli API testi basarili]
     I --> J
 
-    K[OpenRouter veya Gemini - Planlandi] -.-> F
+    K[OpenRouter veya Gemini - Canli duman testi yapildi] -.-> F
     K -.-> J
 
     G --> L[Uyum skoru ve kaynakli gerekce - Planlandi]
@@ -134,14 +134,14 @@ Mevcut app/main.py bu modülleri kullanıcı akışında birleştirmez.
 | pytest | Hazır | Otomatik testleri çalıştırmak |
 | GitHub Actions | Hazır yapılandırma | Push ve pull request üzerinde Python 3.12 ile pytest çalıştırmak |
 
-requirements.txt içinde OpenAI, Instructor, python-dotenv, Qdrant istemcisi ve Faker da tanımlıdır. Bunlar henüz kodda kullanılmıyor, aşağıdaki planlanan bileşenler için eklendi. Planlanan teknolojiler:
+requirements.txt içinde OpenAI, Instructor, python-dotenv, Qdrant istemcisi ve Faker da tanımlıdır. Faker dışındakiler PROJ-03 modüllerinde kullanılıyor. Yapay zeka ve RAG teknolojileri:
 
 | Teknoloji | Durum | Kullanım gerekçesi |
 |---|---|---|
-| openai kütüphanesi (OpenAI uyumlu istemci) | Planlandı — PROJ-03 (#24) | OpenRouter ve Gemini aynı arayüzü sunar; sağlayıcı yalnızca ortam değişkenleriyle değişir |
-| OpenRouter (hocanın anahtarı) + Gemini ücretsiz katmanı | Planlandı | Ödev en az iki sağlayıcıda çalışmayı istiyor; ikisi de ücretsiz kullanılabiliyor |
-| Pydantic + Instructor | Planlandı | Model çıktısını şemaya zorlamak ve doğrulamak |
-| Qdrant (bellek içi) + Türkçe gömme (`gemini-embedding-001` veya `bge-m3`) | Planlandı — PROJ-03 (#24) | Küçük ilan derleminde RAG; gömme seçimi eval'e göre yapılacak |
+| openai kütüphanesi (OpenAI uyumlu istemci) | Hazır modül — core/llm.py (canlı duman testi başarılı) | OpenRouter ve Gemini aynı arayüzü sunar; sağlayıcı yalnızca ortam değişkenleriyle değişir |
+| OpenRouter (hocanın anahtarı) + Gemini ücretsiz katmanı | Hazır; canlı duman testi: `openrouter/free` ve `gemini-flash-lite-latest` başarılı (dinamik modeller, bkz. PROJ-03 test sonuçları) | Ödev en az iki sağlayıcıda çalışmayı istiyor; ikisi de ücretsiz kullanılabiliyor |
+| Pydantic + Instructor | Hazır modül — core/llm.py, core/cv_analiz.py, core/rag.py | Model çıktısını şemaya zorlamak ve doğrulamak |
+| Qdrant (bellek içi) + `gemini-embedding-001` + yerel seyrek vektör | Hazır modül — core/rag.py | Küçük ilan derleminde hibrit (RRF) arama; gömme modeli eval ile henüz karşılaştırılmadı |
 | Langfuse | Planlandı — PROJ-06 (#27) | Model çağrılarını, token ve süreleri izlemek |
 | Streamlit Community Cloud | Planlandı — PROJ-05 (#26) | Ücretsiz yayın; anahtarlar Secrets'ta |
 
@@ -179,15 +179,18 @@ python -m pip install -r requirements.txt
 copy .env.example .env
 ~~~
 
-`.env.example`, yapılandırma şablonudur. Mevcut prototipi çalıştırmak için API anahtarı gerekmez; LLM bağlantısı eklendiğinde (PROJ-03 (#24)) aşağıdaki değişkenler kullanılacak:
+`.env.example`, yapılandırma şablonudur. Mevcut prototipi ve testleri çalıştırmak için API anahtarı gerekmez. LLM modülleri (PROJ-03 (#24)) aşağıdaki değişkenleri kullanır:
 
 | Değişken | Açıklama | Örnek |
 |---|---|---|
-| `LLM_BASE_URL` | Sağlayıcının OpenAI uyumlu adresi | OpenRouter: `https://openrouter.ai/api/v1` · Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/` |
+| `LLM_PROVIDER` | `openrouter` veya `gemini`; adres otomatik seçilir | `openrouter` |
+| `LLM_BASE_URL` | İsteğe bağlı; varsayılan adresin yerine geçer | OpenRouter: `https://openrouter.ai/api/v1` · Gemini: `https://generativelanguage.googleapis.com/v1beta/openai/` |
 | `LLM_API_KEY` | API anahtarı, **asla commit edilmez** | — |
-| `LLM_MODEL` | Model adı (OpenRouter'da `sağlayıcı/model` biçiminde) | — |
+| `LLM_MODEL` | Model adı, zorunlu, varsayılanı yok (OpenRouter'da `sağlayıcı/model` biçiminde) | — |
+| `EMBEDDING_API_KEY` | Embedding anahtarı; yoksa arama yalnızca seyrek modda çalışır | — |
+| `EMBEDDING_PROVIDER` / `EMBEDDING_MODEL` | İsteğe bağlı; varsayılan `gemini` / `gemini-embedding-001` | — |
 
-Sağlayıcı değiştirmek için kodu değil yalnızca `.env` dosyasını değiştirmek yeterli olacak. `.env` `.gitignore` içindedir; Streamlit Cloud'da anahtarlar Secrets kısmına yazılır.
+Sağlayıcı değiştirmek için kodu değil yalnızca `.env` dosyasını değiştirmek yeterlidir. `.env` `.gitignore` içindedir; Streamlit Cloud'da anahtarlar Secrets kısmına yazılır.
 
 Uygulama başlangıç ekranını açmak için:
 
@@ -203,7 +206,7 @@ Tüm proje testlerini çalıştırmak için sanal ortam etkinken:
 python -m pytest -q
 ~~~
 
-Son yerel çalıştırma (05.12.2026): Python 3.12.16 ile 97 testin tamamı 0,23 saniyede geçti. PROJ-02 için GitHub Actions doğrulaması bekleniyor.
+Son yerel çalıştırma (05.12.2026, PROJ-03 branch'i): Python 3.12.16 ile 266 testin tamamı 0,97 saniyede geçti; harici API çağrısı yapılmadı. PROJ-03 için GitHub Actions doğrulaması bekleniyor.
 
 ## 8. Ders gereksinimleri ve kanıtları
 
@@ -213,8 +216,8 @@ Son yerel çalıştırma (05.12.2026): Python 3.12.16 ile 97 testin tamamı 0,23
 | Tipli CV modeli | Hazır | core/cv_model.py, tests/test_cv_model.py | CV model alanları ve güvenli doğrulama API'si |
 | PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte okur; dosya güvenlik sınırları mevcut; PDF için OCR yok |
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Dokuz kişisel veri kategorisi için desen tabanlı maskeleme |
-| RAG ve ilan arama | Planlandı | — | İzlenen kaynaklarda uygulama veya veri kümesi yok |
-| LLM ile analiz ve CV önerileri | Planlandı | — | Mevcut uygulamada model çağrısı yok |
+| RAG ve ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, tests/test_rag.py | 32 sentetik ilan; hibrit arama ve kaynak atıfı; eval yapılmadı |
+| LLM ile CV ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, tests/test_llm.py, tests/test_cv_analiz.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel); CV önerileri PROJ-04 kapsamında |
 | CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; PROJ-02 CI doğrulaması bekleniyor |
 
 ### Ödevdeki 8 zorunlu bileşen
@@ -222,12 +225,12 @@ Son yerel çalıştırma (05.12.2026): Python 3.12.16 ile 97 testin tamamı 0,23
 | # | Zorunlu bileşen (PROJE_ODEVI.md §3) | Durum | Kanıt / planlanan dosya |
 |---|---|---|---|
 | 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | Kısmen hazır: CV modelinde 4 doğrulayıcı | core/cv_model.py, tests/test_cv_model.py |
-| 2 | Türkçe derlem üzerinde RAG, kaynak atıflı | Planlandı — PROJ-03 (#24) | core/rag.py, data/ilanlar.json |
+| 2 | Türkçe derlem üzerinde RAG, kaynak atıflı | Hazır modül; eval yok — PROJ-03 (#24) | core/rag.py, data/ilanlar.json, tests/test_rag.py |
 | 3 | Sıfır maliyetli deploy, gizli bilgiler ortam değişkenlerinde | Planlandı — PROJ-05 (#26) | Streamlit Community Cloud URL, .env.example |
 | 4 | Eval (≥ 15, hedef 30 vaka, en az 5'i zorlayıcı) + red team (≥ 8) + izler + CI | Kısmen hazır: CI var, eval yok — PROJ-06 (#27) | evals/, .github/workflows/ci.yml |
 | 5 | Maliyet ölçümü | Planlandı — PROJ-06 (#27) | maliyet_hesapla.py, §10 |
 | 6 | Güvenlik ve yönetişim | Kısmen hazır: README bölümü | §11, docs/kullanim_senaryosu.md, docs/model_karti.md (planlandı) |
-| 7 | Sağlayıcıdan bağımsız kod, en az iki sağlayıcı | Kısmen hazır: .env.example var | .env.example, core/llm.py (planlandı) |
+| 7 | Sağlayıcıdan bağımsız kod, en az iki sağlayıcı | Hazır modül; iki sağlayıcı canlı duman testinde başarılı | .env.example, core/llm.py, tests/test_llm.py |
 | 8 | README "AI kullanımı" bölümü | Hazır | §12 |
 
 Hazır doğrulayıcılar (core/cv_model.py): desteklenen maskelenmemiş kişisel veri desenlerinin reddi · tarih yılı 1900–2100 · bitiş tarihi başlangıçtan önce olamaz · tanımsız alan reddi. Planlananlar — PROJ-04 (#25): skor 0–100 · gerekçedeki alıntı ilanda birebir geçmeli · öneri CV'de olmayan beceri eklememeli · gerekçe yaş/cinsiyet/medeni durum/fotoğraf/uyruğa dayanmamalı.
@@ -278,10 +281,10 @@ Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanla
 - **KVKK ve kişisel veri koruma:**
   - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Desteklenen kurallarla tespit edilen maskelenmemiş kişisel veriler CV modelinde reddedilir (`core/cv_model.py`).
   - Mevcut maskeleme kapsamı: TCKN, Türkiye telefon numarası, e-posta, TR IBAN, başlıklı ad-soyad, doğum tarihi ve adres alanları ile LinkedIn ve GitHub bağlantıları. Başlıksız isimler, çok satırlı adresler ve farklı veri biçimleri gözden kaçabilir. Desen eşleşmesi resmi doğrulama veya tam anonimleştirme garantisi değildir.
-  - Uygulamada henüz çalışan bir harici LLM çağrısı bulunmamaktadır. LLM entegrasyonu tamamlandığında CV verileri modele gönderilmeden önce maskeleme modülünden geçirilecektir — PROJ-03 (#24).
+  - `core/cv_analiz.py` CV'yi önce yerelde maskeler ve artık desen taraması yapar; şüpheli veri kalırsa çağrı yapılmaz. Maskeli metin kullanıcıya gösterilmeli ve açıkça onaylanmalıdır: onay, gösterilen metnin SHA-256 özetine bağlıdır ve metin değişirse istek gönderilmez. Bu kontrol tam anonimleştirme sağlamaz. Akış sentetik CV ile canlı API testinde doğrulandı; modül henüz Streamlit arayüzüne bağlı değildir — PROJ-03 (#24).
   - PDF/DOCX dosya okuma yardımcıları (`core/cv_metin.py`) bellekte çalışır. Bu, bütün uygulama için uçtan uca veri saklamama garantisi değildir; mevcut arayüz henüz dosya kabul etmez.
   - Arayüzde aydınlatma metni gösterilecek (planlandı); repoda ve testlerde yalnızca sentetik veri kullanılır.
-- **Prompt injection ve yetki kısıtı:** CV ve ilan metni prompt içinde veri olarak ayrılacak, çıktı Pydantic şemasına zorlanacak, girdi uzunluğu sınırlanacak. Sistemin yan etkili bir aracı yoktur: e-posta göndermez, başvuru yapmaz, dış siteye bağlanmaz.
+- **Prompt injection ve yetki kısıtı:** CV ve ilan metni istemde `<cv>`/`<ilan>` sınırlayıcıları içinde güvenilmeyen veri olarak verilir; metindeki sınırlayıcı etiketleri etkisizleştirilir, çıktı Pydantic şemasına zorlanır, girdi uzunluğu sınırlanır (core/cv_analiz.py, core/rag.py). Red-team değerlendirmesi henüz yapılmadı. Sistemin yan etkili bir aracı yoktur: e-posta göndermez, başvuru yapmaz, dış siteye bağlanmaz.
 - Pydantic modeli hassas desenleri reddedebilir. Hata çıktılarında input sızıntısını önlemek için uygulama katmanı cv_yapisi_dogrula() veya guvenli_model_dogrula() kullanmalıdır. Pydantic kurucusunun doğrudan kullanımı ve ham ValidationError.errors()/json() çıktıları güvenli API yerine geçmez.
 
 ## 12. AI kullanımı
@@ -298,6 +301,7 @@ Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanla
 - İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
 - Issue numaralarını dönüştüren betik bazı yerlerde "PROJ-05 — PROJ-05" gibi tekrar üretti; push öncesi fark edilip düzeltildi.
 - Dokümanları yeniden yazan araç "AI kullanımı" bölümünü boş bıraktı, yeşil olan CI için "doğrulanmadı" yazdı ve EU AI Act / insan onayı bölümlerini atladı. Bu eksikleri tespit edip düzelttik.
+- PROJ-03'te Claude Code ile kod yazılırken tokenleştirme testinde "da" ekinin token olarak kalacağı yanlış varsayıldı (aslında durak kelime olarak atılıyor); test çalıştırılınca fark edilip beklenti düzeltildi.
 
 Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölüm proje boyunca güncellenecek.
 
@@ -307,13 +311,15 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 - PDF metin çıkarımı OCR yapmaz; taranmış belgelerde metin çıkarılamayabilir.
 - Maskeleme dokuz veri kategorisini kapsar; başlıksız isimler ve çok satırlı adresler gözden kaçabilir.
 - Pydantic CV modeli uygulamada dosya yükleme akışına bağlanmamıştır.
-- İlan arama, LLM analizi, uyum skoru ve CV önerileri yoktur.
+- LLM ve RAG modülleri arayüze bağlı değildir; canlı olarak yalnızca tek seferlik API testleri yapılmıştır (canlı uygulama demosu yoktur). Uyum skoru ve CV önerileri yoktur.
+- `openrouter/free` ve `gemini-flash-lite-latest` dinamik modellerdir; sonuçlar birebir tekrarlanabilir değildir.
+- İlan veri kümesi 32 sentetik ilanla sınırlıdır.
 - requirements.txt paket sürümlerini sabitlemez.
 
 ## 14. Gelecek çalışmalar
 
 1. CV çıkarma, maskeleme ve model doğrulamasını Streamlit akışına bağlamak.
-2. Türkçe/İngilizce ilan gereksinimi çıkarımı ve ilan aramasını tasarlamak.
+2. PROJ-03 modüllerini (CV çıkarımı, ilan arama, manuel ilan ve gereksinim çıkarımı) arayüze bağlamak ve ilan indeksini önbelleğe almak (PROJ-05).
 3. Kanıtlı uyum değerlendirmesi ve CV önerilerini doğrulayıcılarla geliştirmek.
 4. Sentetik eval ve red-team kümelerini oluşturup sonuçları ölçmek.
 5. Maliyet, güvenlik, kullanıcı bilgilendirmesi ve yayın koşullarını değerlendirmek.
@@ -338,7 +344,7 @@ PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
 |---|---|---|---|
 | PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Dokümantasyon hazırlandı; 67 birim test başarılı |
 | PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Yerel modüller ve entegrasyon testleri tamamlandı; PR bekleniyor |
-| PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Planlandı |
+| PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Modüller, çevrimdışı testler ve canlı duman testleri tamam; PR bekleniyor |
 | PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Planlandı |
 | PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kısmen hazır; başlangıç ekranı var, tam akış ve yayınlama yok |
 | PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Kısmen hazır; güvenlik/perf değerlendirmesi bekliyor |
@@ -361,3 +367,56 @@ Lisans metni ve koşulları için LICENSE dosyasına bakın.
   uçtan uca uygulama testleri henüz tamamlanmadı.
 - Gerçek CV'ler harici modele gönderilmeden önce ek
   gizlilik kontrolü ve kullanıcı incelemesi gereklidir.
+
+### PROJ-03 — LLM istemcisi, CV çıkarımı ve hibrit RAG
+
+- `core/llm.py`: OpenAI uyumlu uç nokta üzerinden sağlayıcıdan bağımsız istemci. `LLM_PROVIDER=openrouter|gemini` ile sağlayıcı değişir; anahtar `SecretStr` ile tutulur, repr/hata mesajlarında görünmez. `base_url` yalnızca seçilen sağlayıcının alan adına (openrouter.ai, generativelanguage.googleapis.com) giden HTTPS adresi olabilir; kullanıcı bilgisi veya 443 dışı port reddedilir. Yapılandırılmış yanıt Instructor (JSON modu) ve Pydantic ile doğrulanır. SDK hataları içerik taşımayan `LLMHatasi`ya çevrilir.
+- `core/cv_analiz.py`: `cv_onizleme_hazirla` yerelde uzunluk sınırı, maskeleme, isteğe bağlı ek ifade maskeleme (ör. kullanıcının adı) ve artık desen taraması (10+ haneli sayılar, `@` içeren ifadeler) yapar. `cv_bilgilerini_cikar`, maskeli metnin özetiyle eşleşen açık `GozdenGecirmeOnayi` olmadan ve tarama gönderim anında tekrarlanmadan modele istek göndermez. CV istemde `<cv>` sınırlayıcıları içinde güvenilmeyen veri olarak verilir; model çıktısı `cv_yapisi_dogrula` ile yeniden doğrulanır. Ardından kaynak doğrulaması yapılır. Beceri, teknoloji, kurum, pozisyon, dil gibi kısa değerler maskeli CV metninde kelime sınırlarıyla geçmelidir; yalnızca Türkçe eklere izin verilir, bu yüzden "Java" "JavaScript" ile eşleşmez. Beceri, teknoloji, dil ve sertifika olumsuz bağlamda ("bilmiyorum", "deneyimim yok", "henüz kullanmadım") geçiyorsa kabul edilmez; bu sezgisel bir kuraldır. Tarihler yalnızca öğenin kendi satır bağlamında (anahtar değerin bir üst ve iki alt satırı) aranır. Yıl yoksa tarih atılır; ay veya gün yazmıyorsa YYYY-01-01 / YYYY-AA-01 biçimine indirgenir. Özet ve açıklama alanlarının köklerinin %80'i metinde bulunmalıdır. Dayanaksız değerler atılır ve yalnızca alan yolları (değer değil) `dogrulanamayan_alanlar` ile raporlanır. Arama sorgusu ham metinden değil, yalnızca doğrulanmış unvan, beceri, teknoloji, program ve dil alanlarından üretilir.
+- `data/ilanlar.json`: Kurgusal şirketler adına 32 **sentetik** Türkçe iş ilanı; gerçek ilan veya kişisel veri içermez.
+- `core/rag.py`: Bellek içi Qdrant. Seyrek arama yerelde çalışır: Türkçe küçük harf, ilk 5 karakter kök kırpma, hash tabanlı seyrek vektör ve Qdrant IDF ağırlığı. Embedder (varsayılan `gemini-embedding-001`) verilirse dense ve seyrek sonuçlar RRF ile birleştirilir (hibrit). Embedding yanıt indekslerinin benzersiz ve eksiksiz (0..n-1) olduğu (yalnızca Gemini için: canlı yanıtta sıfır indeksi `None` döndüğü gözlemlendiğinden, tam olarak bir `None` varsa ve diğer indeksler 1..n-1 aralığını eksiksiz dolduruyorsa `None` 0 kabul edilir; diğer sağlayıcılarda ve belirsiz durumlarda reddedilir), embedding sayısı, boyut tutarlılığı (sorgu vektörü indeks boyutuyla aynı olmalı), sonlu değerler ve sıfır olmayan vektör denetlenir. Embedding hatasında veya geçersiz vektörde arama seyrek moda düşer ve sonuçta `mod` alanıyla bildirilir. Her sonuç `KaynakAtfi` (ilan kimliği, başlık, şirket, kaynak, skor, ilan metninden alıntı) taşır.
+- İlan gereksinimleri `IlanGereksinimleri` modeliyle çıkarılır. Her maddenin `kanit` alıntısı ilan metninde kelime sınırlarıyla birebir geçmeli, olumsuz olmamalı ("zorunlu değil") ve `ifade` içindeki her kelime alıntıda geçmelidir. Kısmi kök eşleşmesi kullanılmaz; aksi hâlde madde atılır. Yaş, cinsiyet, medeni durum, askerlik, din, etnik köken, uyruk, sağlık durumu, fotoğraf gibi korunan özelliklere dayanan maddeler kod seviyesinde (kelime listesiyle) atılır ve `korunan_ozellik_nedeniyle_atilan` ile sayılır. Deneyim yılı, ilanda birebir geçen ve deneyim/tecrübe şartı bildiren bir `deneyim_kaniti` alıntısına bağlıdır: yıl alıntıda yazmalıdır. "Deneyim şartı aranmamaktadır" yalnızca 0 yılı destekler. Bu koşulu sağlamayan yıl atılır. Kelime listesi tam kapsam garantisi vermez.
+- PROJ-03 öncesinde 97 test vardı; PROJ-03 kapsamında 169 yeni çevrimdışı test eklendi (adres doğrulaması, geçersiz embedding ve Gemini indeks normalizasyonu, gözden geçirme onayı, uydurma beceri/tarih, olumsuz beceri, tarih bağlamı, kanıt-ifade uyumu, deneyim kanıtı, korunan özellikler ve manuel ilan regresyonları dahil). LLM ve embedding çağrıları mock'lanır. Toplam 266 çevrimdışı test başarılıdır (0,97 sn). Canlı API test sonuçları aşağıda ayrı tabloda verilmiştir.
+- **Yapılmayanlar:** Canlı testler tek seferlik manuel duman testleridir; sistematik ve tekrarlı canlı test yapılmadı. Embedding modeli ve arama parametreleri eval ile karşılaştırılmadı. Sadakat, kaynak isabeti, gecikme ve maliyet ölçülmedi. Modüller Streamlit akışına bağlanmadı (PROJ-05).
+- Maskeleme tam anonimleştirme sağlamaz. Başlıksız adlar ve serbest metindeki kişisel bilgiler modele gidebilir; gerçek CV kullanımında kullanıcı onayı ve gözden geçirme gereklidir.
+
+#### PROJ-03 test sonuçları: çevrimdışı ve canlı ayrımı
+
+**Çevrimdışı (otomatik, mock):** `env -u PYTHONPATH .venv/bin/python -m pytest -q` → 266 passed, 0,97 sn (05.12.2026, Python 3.12.16). Sanal ortamdaki 79 paketin bağımlılıkları uyumlu bulundu (ekip kontrolü). Harici API çağrısı yapılmaz; LLM ve embedding yanıtları sahte nesnelerle verilir. GitHub Actions doğrulaması PR ile görülecektir.
+
+**Canlı (manuel, ekip tarafından tek seferlik çalıştırıldı, otomatik testlere dahil değil):**
+
+| Bileşen | Model / yapılandırma | Sonuç |
+|---|---|---|
+| OpenRouter yapılandırılmış yanıt | `openrouter/free` | Başarılı |
+| Gemini yapılandırılmış yanıt | `gemini-flash-lite-latest` | Başarılı |
+| Gemini yapılandırılmış yanıt | `gemini-2.5-flash`, `gemini-2.5-flash-lite` | HTTP 404 (kullanılan uç noktada erişilemedi) |
+| Gemini embedding | `gemini-embedding-001`, tekli ve çoklu girdi | Başarılı, 3072 boyut |
+| Qdrant hibrit arama | 32 sentetik ilan, gerçek embedding | Başarılı; backend sorgusunda ILN-001 ilk sırada |
+| Uçtan uca | Sentetik CV → ad soyad/e-posta maskeleme → onay → OpenRouter CV çıkarımı → SQL/Excel/Power BI kaynak doğrulaması → Gemini embedding → Qdrant hibrit arama | Başarılı; ILN-004 ilk sırada, kaynak alıntısı doğru, doğrulanamayan alan yok |
+| İlan gereksinimi çıkarımı (sentetik) | `openrouter/free`, ILN-001 | Başarılı; kaynak kanıtları doğru döndü |
+| İlan gereksinimi çıkarımı (manuel) | `openrouter/free`, MAN-b36b0524224d | Başarılı; zorunlu: Python, Airflow, SQL · tercih edilen: Docker · minimum deneyim: 2 yıl · cinsiyet şartı sonuca dahil edilmedi · kaynak kanıtları doğru |
+
+- Canlı testte Gemini embedding yanıtında sıfır indeksinin `None` döndüğü görüldü; Gemini'ye özgü dar bir normalizasyon eklendi ve düzeltme canlı olarak doğrulandı.
+- Bu sonuçlar tek seferlik duman testleridir; başarı oranı, sadakat, kaynak isabeti, gecikme, token ve maliyet **ölçülmedi**.
+- **Dinamik model sınırlaması:** `openrouter/free` istekleri o an uygun olan ücretsiz modellere yönlendirir; `gemini-flash-lite-latest` ise Google tarafından değiştirilebilen bir takma addır. Yanıtı üreten model zamanla değişebilir. Bu nedenle sonuçlar birebir tekrarlanabilir değildir; yapılandırılmış çıktı desteği ve kalite değişebilir. Eval ve maliyet ölçümünde (PROJ-06) sabit sürümlü model kullanılmalı ve ölçüm anındaki model adı kaydedilmelidir.
+- Canlı testlerde yalnızca sentetik CV ve sentetik/kurgusal ilan metinleri kullanıldı; gerçek CV kullanılmadı.
+- **Canlı API testi ≠ canlı uygulama demosu:** Yukarıdaki sonuçlar sağlayıcı API'lerinin terminalden çağrıldığı testlerdir. Streamlit kullanıcı arayüzü bu modüllere henüz bağlı değildir ve yayınlanmış bir canlı demo yoktur (PROJ-05).
+
+#### PROJ-04 / PROJ-05 entegrasyon arayüzü (PROJ-03 modülleri)
+
+| Adım | Çağrı | Çıktı / not |
+|---|---|---|
+| CV metni | `core.cv_metin.cv_dosyasindan_metin_cikar(dosya_adi, icerik)` | Ham metin; loglanmaz, saklanmaz |
+| Önizleme | `core.cv_analiz.cv_onizleme_hazirla(metin, ek_hassas_ifadeler=[...])` | `CVOnizleme`; arayüz `maskeli_metin` değerini kullanıcıya göstermeli |
+| Onay | `GozdenGecirmeOnayi(onizleme_ozeti=onizleme.ozet, onaylandi=True)` | Yalnızca kullanıcı onay verdiğinde oluşturulmalı |
+| CV çıkarımı | `cv_bilgilerini_cikar(onizleme, istemci, onay)` | `CVCikarimSonucu(cv: CVYapisi, dogrulanamayan_alanlar)` |
+| İstemci | `LLMIstemcisi(ayarlari_yukle("LLM"))`, embedding için `LLMIstemcisi(ayarlari_yukle("EMBEDDING"))` | Eksik ayarda `LLMYapilandirmaHatasi` |
+| İlan arama | `IlanIndeksi(ilanlari_yukle(), embedder=emb.embed).ara(cv_arama_sorgusu(cv), limit=5)` | `AramaSonucu(mod, sonuclar: list[KaynakAtfi])` |
+| Manuel ilan | `core.rag.manuel_ilan_olustur(metin, baslik=..., sirket=...)` | `Ilan(kaynak="manuel", id="MAN-<12 hex>")`; iletişim bilgileri maskelenir; boş veya 20.000 karakterden uzun metin `ValueError` verir |
+| Gereksinim çıkarımı | `ilan_gereksinimlerini_cikar(ilan, istemci)` | `IlanGereksinimleri`; sentetik ve manuel ilanlarda aynı kanıt, olumsuzluk ve korunan özellik filtreleri uygulanır |
+
+- Arayüzün yakalaması gereken hatalar: `CVGuvenlikHatasi`, `LLMHatasi`, `LLMYapilandirmaHatasi`, `GuvenliCVDogrulamaHatasi`, `ValueError` (manuel ilan). Mesajlar kullanıcıya gösterilebilir; içerik veya anahtar taşımaz.
+- İlan kimlikleri kaynak türüne bağlıdır: sentetik `ILN-001`, manuel `MAN-` ve 12 küçük harf onaltılık karakter. Biçim kaynakla uyuşmazsa veya boşluk içerirse reddedilir.
+- **PROJ-05'e bırakılanlar:** `IlanIndeksi` her oluşturulduğunda tüm ilanların embedding'ini yeniden hesaplar; Streamlit'te indeks önbelleğe alınmalıdır (ör. `st.cache_resource`), aksi hâlde her yeniden çalıştırmada embedding API'si çağrılır. Embedding önbelleği PROJ-03 kapsamında uygulanmadı.
+- Artık veri taramasındaki `@` kuralı, `@` içeren meşru CV metinlerini de reddedebilir; bilinçli olarak temkinli bırakıldı.
+- Manuel ilan gereksinim çıkarımı mock testlerin yanında `openrouter/free` ile tek seferlik canlı API testinde de başarılı oldu (MAN-b36b0524224d).
