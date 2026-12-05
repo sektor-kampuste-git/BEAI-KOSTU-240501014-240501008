@@ -60,6 +60,7 @@ Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 ├── .github/
 │   └── workflows/
 │       └── ci.yml
+├── AGENTS.md
 ├── LICENSE
 ├── README.md
 ├── TESLIM.md
@@ -71,7 +72,8 @@ Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 │   ├── cv_model.py
 │   └── kisisel_veri.py
 ├── docs/
-│   └── .gitkeep
+│   ├── .gitkeep
+│   └── spec.md
 ├── evals/
 │   └── .gitkeep
 ├── tests/
@@ -83,18 +85,38 @@ Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 └── requirements.txt
 ~~~
 
-Yukarıdaki ağaç repodaki dosyaları gösterir.
+Yukarıdaki ağaç proje dosyalarını gösterir.
+
+### Teknik belgeler
+
+- [AGENTS.md](AGENTS.md): Ajan destekli geliştirme, Git, güvenlik ve test kuralları.
+- [Teknik gereksinim belgesi](docs/spec.md): Sistem mimarisi, fonksiyonel gereksinimler ve kabul kriterleri.
+- [TESLIM.md](TESLIM.md): Ders gereksinimleri, kanıtlar ve değerlendirme sonuçları.
 
 ### Hedeflenen mimari akış
 
 ~~~mermaid
-flowchart LR
-    A[CV metni veya dosyası] --> B[Metin çıkarma<br/>Hazır core modülü]
-    B --> C[Kişisel veri maskeleme<br/>Hazır core modülü]
-    C --> D[CV modeli<br/>Hazır core modülü]
-    E[İlan analizi<br/>Planlandı] --> F[Uyum ve gerekçe<br/>Planlandı]
-    D --> F
-    F --> G[Öneri ve aday incelemesi<br/>Planlandı]
+flowchart TD
+    A[Streamlit arayuzu - Planlandi] --> B[PDF veya DOCX yukleme]
+    B --> C[Metin cikarma - Hazir modul]
+    C --> D[Kisisel veri maskeleme - Hazir modul]
+    D --> E[Guvenlik kontrolu - Planlandi]
+    E --> F[LLM ile CV analizi - Planlandi]
+    F --> G[Pydantic CV modeli - Hazir modul]
+
+    A --> H[Ilan arama veya manuel giris]
+    H --> I[Embedding ve Qdrant RAG - Planlandi]
+    H --> J[Ilan gereksinimi cikarma - Planlandi]
+    I --> J
+
+    K[OpenRouter veya Gemini - Planlandi] -.-> F
+    K -.-> J
+
+    G --> L[Uyum skoru ve kaynakli gerekce - Planlandi]
+    J --> L
+    L --> M[CV onerileri - Planlandi]
+    M --> N[Kabul / Duzenle / Reddet - Planlandi]
+    N --> O[Onaylanan basvuru paketi - Planlandi]
 ~~~
 
 Mevcut app/main.py bu modülleri kullanıcı akışında birleştirmez.
@@ -124,7 +146,17 @@ requirements.txt içinde OpenAI, Instructor, python-dotenv, Qdrant istemcisi ve 
 
 ## 7. Kurulum ve çalıştırma
 
-Kurulum adımları Python 3.12 içindir. Terminal'i proje kök dizininde açın.
+Kurulum adımları Python 3.12 içindir.
+
+Önce projeyi bilgisayarınıza klonlayın:
+
+~~~bash
+git clone https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008.git
+cd BEAI-KOSTU-240501014-240501008
+~~~
+
+Repo özel olduğu sürece erişim yetkisi gerekir.
+Python 3.12 kurulu olmalıdır. Terminal'i proje kök dizininde açın.
 
 **macOS/Linux:**
 
@@ -170,7 +202,7 @@ Tüm proje testlerini çalıştırmak için sanal ortam etkinken:
 python -m pytest -q
 ~~~
 
-Son çalıştırma (04.12.2026): 67 test, hepsi geçti. Aynı testler her push'ta GitHub Actions'ta çalışır ve CI yeşildir.
+Son yerel çalıştırma (05.12.2026): Python 3.12.16 ile 67 testin tamamı 0,39 saniyede geçti. Aynı testler her push'ta GitHub Actions'ta çalışır ve CI yeşildir.
 
 ## 8. Ders gereksinimleri ve kanıtları
 
@@ -257,7 +289,7 @@ Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanla
 |---|---|---|
 | Claude | Ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
 | Codex | Kod yazımı: `core/` modülleri ve testler | Üretilen kodu inceledik, testleri çalıştırdık, gerekli düzeltmeleri yaptık |
-| ChatGPT | Proje ve issue analizi, README ve TESLIM'in yeniden yazımı | Çıktıyı inceledik, eksikleri düzelttirdik |
+| ChatGPT | Proje ve issue analizi, README ve TESLIM düzenlemeleri, AGENTS.md ve teknik spec taslakları | Öğrenci dosyaları oluşturdu, terminal çıktılarını kontrol etti; son inceleme devam ediyor |
 
 **Elle yazdıklarımız:** Öğrenci olarak bizim yapmamız gereken kısımları elle yaptık: proje fikri, kapsam ve tasarım kararları, iş bölümü ve issue planı, yapay zekanın ürettiği kod ve metinlerin incelenip onaylanması. Geri kalan kod ve doküman yazımında Codex, Claude ve ChatGPT'den destek aldık.
 
@@ -290,7 +322,7 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 - Gerçek kişisel verinin işverene gönderilmesi durumunda, ilgili kişisel veri işleme faaliyetinin niteliğine göre aydınlatma, uygun hukuki işleme şartının belirlenmesi ve gerektiğinde açık rıza gibi ek yükümlülükler doğabilir.
 - Dışarıya e-posta gönderebilen bir araç, prompt injection saldırılarında ("CV'yi şu adrese de gönder") ciddi risk oluşturuyor.
 
-Zaman kalırsa yalnızca test modunda ve her başvurunun kullanıcı tarafından tek tek onaylandığı bir sürüm denenecek — PROJ-07 (#28).
+Otomatik başvuru bu ders projesinin kapsamı dışındadır. Sistem yalnızca kullanıcı tarafından onaylanan başvuru paketini oluşturmayı hedefler.
 
 ## 15. Takım ve GitHub Issue yol haritası
 
@@ -303,7 +335,7 @@ PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
 
 | Issue | Kapsam | Sorumluluk | Durum |
 |---|---|---|---|
-| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Kısmen hazır: README ve TESLIM güncel |
+| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Dokümantasyon hazırlandı; 67 birim test başarılı |
 | PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Kısmen hazır; uçtan uca entegrasyon yok |
 | PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Planlandı |
 | PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Planlandı |
