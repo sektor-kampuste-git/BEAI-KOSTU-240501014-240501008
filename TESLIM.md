@@ -45,14 +45,19 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | Tipli ve doğrulanmış çıktılar (H3) | Kısmen | core/cv_model.py, tests/test_cv_model.py | 4 doğrulayıcı hazır, 4 planlı |
 | Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Planlandı | .env.example, core/llm.py (planlandı), maliyet_hesapla.py (planlandı) | $/istek: — · 2 sağlayıcı: OpenRouter + Gemini (planlı) |
 | RAG + hibrit arama + değerlendirme (H5) | Planlandı | core/rag.py (planlandı), data/ilanlar.json (planlandı) | sadakat: — · kaynak isabeti: — |
-| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Planlandı | AGENTS.md (planlandı) | 67 test |
-| Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG veya araçlar" diyor, RAG seçildi; otomatik başvuru ajanı gelecek iş |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Belgeler hazırlandı | AGENTS.md, docs/spec.md | 2 teknik belge |
+| Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG veya araçlar" diyor, RAG seçildi; otomatik başvuru kapsam dışı |
 | Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/ (planlandı; şu an boş) | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
 | ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen: README §11 | README §11, docs/kullanim_senaryosu.md (planlandı) | geri ödeme ayı: — |
 
 "(planlandı)" işaretli dosya yolları henüz repoda yoktur ve mevcut kanıt değildir; işaretsiz yollar repoda bulunan dosyalardır.
 
 ## 4. Değerlendirme sonuçları
+
+**Yerel birim test doğrulaması (05.12.2026):**
+Python 3.12.16 ile 67 testin tamamı başarılı (0,39 saniye).
+Streamlit başlangıç ekranı başarıyla açıldı.
+Bu sonuç LLM eval sonucu değildir.
 
 Eval seti ve red team henüz çalıştırılmadı, sonuç alanları ölçüm yapılınca doldurulacak. Hedef: en az 30 vaka (en az 5'i zorlayıcı), kaynak: Faker ile sentetik CV'ler + data/ilanlar.json; red team en az 8 saldırı.
 
@@ -113,7 +118,7 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
   - LinkedIn kullanıcı sözleşmesi bot ile otomatik başvuruyu yasaklıyor.
   - Gerçek kişisel verinin işverene gönderilmesi durumunda, ilgili kişisel veri işleme faaliyetinin niteliğine göre aydınlatma, uygun hukuki işleme şartının belirlenmesi ve gerektiğinde açık rıza gibi ek yükümlülükler doğabilir.
   - Dışarıya e-posta gönderebilen bir araç, prompt injection saldırılarında ("CV'yi şu adrese de gönder") ciddi risk oluşturuyor.
-  Zaman kalırsa yalnızca test modunda ve her başvurunun kullanıcı tarafından tek tek onaylandığı bir sürüm denenecek — PROJ-07 (#28).
+  Otomatik başvuru bu ders projesinin kapsamı dışındadır.
 
 ## 7. AI kullanımı (ders kuralı)
 
@@ -121,7 +126,7 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 |---|---|---|
 | Claude | Ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
 | Codex | Kod yazımı: `core/` modülleri ve testler | Üretilen kodu inceledik, testleri çalıştırdık, gerekli düzeltmeleri yaptık |
-| ChatGPT | Proje ve issue analizi, README ve TESLIM'in yeniden yazımı | Çıktıyı inceledik, eksikleri düzelttirdik |
+| ChatGPT | Proje ve issue analizi, README ve TESLIM düzenlemeleri, AGENTS.md ve teknik spec taslakları | Öğrenci dosyaları oluşturdu, terminal çıktılarını kontrol etti; son inceleme devam ediyor |
 
 **Elle yazdıklarımız:** Öğrenci olarak bizim yapmamız gereken kısımları elle yaptık: proje fikri, kapsam ve tasarım kararları, iş bölümü ve issue planı, yapay zekanın ürettiği kod ve metinlerin incelenip onaylanması. Geri kalan kod ve doküman yazımında Codex, Claude ve ChatGPT'den destek aldık.
 

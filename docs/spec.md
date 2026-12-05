@@ -1,0 +1,247 @@
+# BEAI - Teknik Gereksinim Belgesi
+
+## 1. Proje Tanımı
+
+Proje adı: Yapay Zeka Destekli CV ve İş İlanı Eşleştirme Sistemi
+
+Amaç: Kullanıcıların CV bilgilerini iş ilanı gereksinimleriyle
+karşılaştırarak açıklanabilir uyum değerlendirmesi ve
+kanıta dayalı CV iyileştirme önerileri sunmak.
+
+Hedef kullanıcılar: İş ve staj başvurusu yapmak isteyen adaylar.
+
+Sistem bir karar destek aracıdır. İşe alım kararı vermez
+ve kullanıcı adına otomatik başvuru yapmaz.
+
+## 2. Proje Kapsamı
+
+- PDF ve DOCX formatında CV yükleme
+- CV metninin çıkarılması
+- Kişisel verilerin korunması
+- Yapılandırılmış CV bilgilerinin oluşturulması
+- Yapay zeka destekli CV analizi
+- Türkçe iş ilanlarında RAG tabanlı arama
+- Manuel iş ilanı girişi
+- CV ve ilan uyum değerlendirmesi
+- Kanıta dayalı CV iyileştirme önerileri
+- Kullanıcı onayına dayalı başvuru paketi
+- Web tabanlı kullanıcı arayüzü
+- Test, değerlendirme ve maliyet analizi
+
+## 3. Teknik Mimari
+
+### 3.1 Kullanıcı Arayüzü
+
+- Teknoloji: Streamlit
+- Giriş noktası: app/main.py
+- CV yükleme, ilan arama ve sonuç gösterimi
+- Kullanıcı onayı ve hata yönetimi
+
+### 3.2 CV İşleme Katmanı
+
+Mevcut modüller:
+
+- core/cv_metin.py: PDF ve DOCX metin çıkarımı
+- core/kisisel_veri.py: Kişisel veri maskeleme
+- core/cv_model.py: Yapılandırılmış CV veri modeli
+
+Kişisel veri güvenliği harici model çağrısından
+önce sağlanmalıdır.
+
+### 3.3 Yapay Zeka Katmanı
+
+Planlanan özellikler:
+
+- Sağlayıcıdan bağımsız LLM istemcisi
+- OpenRouter ve Gemini desteği
+- Ortam değişkenleriyle model yapılandırması
+- Pydantic ile yapılandırılmış çıktı doğrulaması
+- Güvenli hata ve zaman aşımı yönetimi
+
+### 3.4 RAG Katmanı
+
+Planlanan özellikler:
+
+- Türkçe iş ilanı veri kümesi
+- Embedding modeli
+- Qdrant vektör veri tabanı
+- Anlamsal arama ve uygun hibrit arama yöntemi
+- İlgili ilanların kaynak bilgileriyle getirilmesi
+- İlan gereksinimlerinin yapılandırılması
+
+Embedding modeli ve arama parametreleri PROJ-03
+kapsamında yapılacak deneylerle belirlenecektir.
+
+### 3.5 Uyum ve Öneri Katmanı
+
+Planlanan özellikler:
+
+- CV ve ilan gereksinimlerinin karşılaştırılması
+- 0-100 aralığında uyum skoru
+- Skorun kanıta dayalı açıklaması
+- Güçlü yönlerin ve eksik becerilerin belirlenmesi
+- Mevcut CV bilgilerine dayalı öneriler
+- Kullanıcı onayına dayalı başvuru paketi
+
+Skor ağırlıkları ve uyum eşiği PROJ-04 kapsamında
+belirlenecek ve test edilecektir.
+
+## 4. Sistem Veri Akışı
+
+1. Kullanıcı CV dosyasını yükler.
+2. PDF veya DOCX dosyasından metin çıkarılır.
+3. Kişisel veriler yerel ortamda işlenir.
+4. Harici model çağrısı öncesinde güvenlik kontrolü yapılır.
+5. CV bilgileri yapılandırılır ve doğrulanır.
+6. RAG ile ilgili ilanlar bulunur veya manuel ilan alınır.
+7. İş ilanı gereksinimleri çıkarılır.
+8. CV ve ilan gereksinimleri karşılaştırılır.
+9. Uyum skoru ve gerekçeler oluşturulur.
+10. Uygun CV iyileştirme önerileri sunulur.
+11. Kullanıcı önerileri kabul eder, düzenler veya reddeder.
+12. Onaylanan içerik başvuru paketi olarak sunulur.
+
+## 5. Fonksiyonel Gereksinimler
+
+| ID | Gereksinim | İlgili görev |
+|---|---|---|
+| FR-01 | PDF ve DOCX dosyalarını işleme | PROJ-02 |
+| FR-02 | Kişisel verileri maskeleme | PROJ-02 |
+| FR-03 | Yapılandırılmış CV veri modeli | PROJ-02 |
+| FR-04 | İki LLM sağlayıcısını destekleme | PROJ-03 |
+| FR-05 | CV bilgilerini yapay zeka ile çıkarma | PROJ-03 |
+| FR-06 | RAG tabanlı iş ilanı arama | PROJ-03 |
+| FR-07 | Kaynak atıfları üretme | PROJ-03 |
+| FR-08 | İlan gereksinimlerini çıkarma | PROJ-03 |
+| FR-09 | Uyum skoru hesaplama | PROJ-04 |
+| FR-10 | Kanıta dayalı öneriler üretme | PROJ-04 |
+| FR-11 | Başvuru paketi oluşturma | PROJ-04 |
+| FR-12 | Web arayüzü sağlama | PROJ-05 |
+| FR-13 | Kullanıcı onayı alma | PROJ-05 |
+| FR-14 | Uygulamayı bulutta yayınlama | PROJ-05 |
+
+## 6. Fonksiyonel Olmayan Gereksinimler
+
+### NFR-01: Güvenlik
+
+- API anahtarları kaynak kodda bulunmamalıdır.
+- Hata mesajları hassas veri içermemelidir.
+- CV ve ilan içerikleri güvenilmeyen veri olarak ele alınmalıdır.
+- Prompt injection saldırılarına karşı kontroller uygulanmalıdır.
+
+### NFR-02: Gizlilik
+
+- Ham CV verileri kalıcı olarak saklanmamalıdır.
+- Ham CV metni loglara aktarılmamalıdır.
+- Gerçek kişisel veriler GitHub deposuna yüklenmemelidir.
+- Maskeleme sınırları açıkça belgelenmelidir.
+- Harici model çağrısı öncesinde veri güvenliği sağlanmalıdır.
+
+### NFR-03: Doğruluk
+
+- CV'de bulunmayan bilgi üretilmemelidir.
+- Öneriler mevcut CV ve ilan bilgilerine dayanmalıdır.
+- Yapılandırılmış model çıktıları doğrulanmalıdır.
+- Yetersiz kanıt durumunda belirsizlik belirtilmelidir.
+
+### NFR-04: Adalet ve İnsan Denetimi
+
+- Korunan kişisel özellikler uyum skoruna dahil edilmemelidir.
+- Kullanıcı önerileri inceleyebilmeli ve değiştirebilmelidir.
+- Nihai karar kullanıcıya ait olmalıdır.
+- Otomatik başvuru yapılmamalıdır.
+
+### NFR-05: Performans ve Maliyet
+
+- Model yanıt süreleri ölçülmelidir.
+- Token kullanımı takip edilmelidir.
+- İstek başına maliyet hesaplanmalıdır.
+- 1000 kullanıcı/ay maliyet tahmini hazırlanmalıdır.
+
+### NFR-06: Sürdürülebilirlik
+
+- Kod modüler ve test edilebilir olmalıdır.
+- Python 3.12 hedef geliştirme ortamıdır.
+- Bağımlılıklar requirements.txt ile yönetilmelidir.
+- GitHub Actions üzerinden otomatik test çalıştırılmalıdır.
+- Geliştirme kuralları AGENTS.md ile tanımlanmalıdır.
+
+## 7. Test ve Değerlendirme Hedefleri
+
+- En az 3 çıktı doğrulama mekanizması
+- En az 2 LLM sağlayıcısının test edilmesi
+- En az 8 çevrimdışı birim testi
+- En az 30 değerlendirme vakası hedefi
+- En az 5 zorlayıcı değerlendirme vakası
+- En az 8 red-team güvenlik senaryosu
+- En az 5 uçtan uca kullanım senaryosu
+- İnsan etiketleriyle hakem model kalibrasyonu
+- Kaynak doğruluğu ve öneri doğruluğu ölçümleri
+- Token, maliyet ve performans ölçümleri
+- Tarihli ve doğrulanabilir değerlendirme sonuçları
+
+Değerlendirme verileri kişisel veri içermemelidir.
+Gerçek anonimleştirilmiş ve sentetik veri kullanımı,
+ders gereksinimleri doğrultusunda netleştirilecektir.
+
+## 8. Teknoloji Yığını
+
+| Bileşen | Teknoloji |
+|---|---|
+| Programlama dili | Python 3.12 |
+| Kullanıcı arayüzü | Streamlit |
+| PDF işleme | pypdf |
+| DOCX işleme | python-docx |
+| Veri doğrulama | Pydantic |
+| LLM istemcisi | OpenAI SDK / Instructor |
+| LLM sağlayıcıları | OpenRouter / Gemini |
+| Vektör veri tabanı | Qdrant |
+| Ortam değişkenleri | python-dotenv |
+| Test | pytest |
+| Sentetik test verisi | Faker |
+| CI | GitHub Actions |
+| Planlanan yayın ortamı | Streamlit Community Cloud |
+
+## 9. Görev Dağılımı
+
+| Görev | Kapsam | Sorumlu |
+|---|---|---|
+| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak |
+| PROJ-02 (#23) | CV işleme ve kişisel veri koruma | Betül |
+| PROJ-03 (#24) | Yapay zeka ve RAG | Elif |
+| PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül |
+| PROJ-05 (#26) | Arayüz ve sistem yayını | Elif |
+| PROJ-06 (#27) | Test, güvenlik, performans ve maliyet | Ortak |
+| PROJ-07 (#28) | Son dokümantasyon, teslim ve sunum | Ortak |
+
+## 10. Proje Sınırları
+
+- Sistem işe kabul garantisi vermez.
+- Uyum skoru bir karar destek göstergesidir.
+- Sistem kullanıcı adına başvuru yapmaz.
+- CV'de bulunmayan deneyimler üretilmez.
+- Model çıktıları hatalı olabilir.
+- İlan arama sonuçları mevcut veri kümesiyle sınırlıdır.
+- Kişisel veri maskeleme tek başına tam anonimlik garantisi vermez.
+
+## 11. Kabul Kriterleri
+
+Projenin tamamlanması için:
+
+- Fonksiyonel gereksinimler karşılanmalıdır.
+- Güvenlik ve gizlilik kontrolleri doğrulanmalıdır.
+- Birim ve entegrasyon testleri başarılı olmalıdır.
+- Değerlendirme sonuçları belgelenmelidir.
+- Canlı uygulama erişilebilir olmalıdır.
+- README.md ve TESLIM.md güncel olmalıdır.
+- Kullanım senaryosu ve model kartı tamamlanmalıdır.
+- Dersin teslim ve sunum gereksinimleri karşılanmalıdır.
+
+## 12. Belge Durumu
+
+Bu belge PROJ-01 kapsamında hazırlanan teknik
+gereksinim taslağıdır.
+
+Planlanan özellikler tamamlanmış işlevler olarak
+değerlendirilmemelidir. Teknik kararlar ilgili
+görevler tamamlandıkça güncellenecektir.
