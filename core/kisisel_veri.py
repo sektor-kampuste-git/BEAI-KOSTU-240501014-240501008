@@ -37,13 +37,80 @@ _DESENLER = [
 ]
 
 
+
+# Alan başlığı bulunan kişisel bilgileri yerel olarak maskeler.
+_ALAN_DESENLERI = [
+    (
+        "AD_SOYAD",
+        re.compile(
+            r"^([ \t]*(?:ad[ \t]*soyad[ıi]?|"
+            r"ad[ıi][ \t]+soyad[ıi]|"
+            r"isim[ \t]+soyisim|full[ \t]+name|"
+            r"ad|soyad|name|surname)[ \t]*:[ \t]*)"
+            r"([^\r\n]+)",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+    ),
+    (
+        "DOGUM_TARIHI",
+        re.compile(
+            r"^([ \t]*(?:doğum[ \t]+tarihi|"
+            r"dogum[ \t]+tarihi|date[ \t]+of[ \t]+birth|"
+            r"birth[ \t]+date)[ \t]*:[ \t]*)"
+            r"([^\r\n]+)",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+    ),
+    (
+        "ADRES",
+        re.compile(
+            r"^([ \t]*(?:açık[ \t]+adres|"
+            r"adres|address|home[ \t]+address)"
+            r"[ \t]*:[ \t]*)([^\r\n]+)",
+            re.IGNORECASE | re.MULTILINE,
+        ),
+    ),
+]
+
+_PROFIL_DESENLERI = [
+    (
+        "LINKEDIN",
+        re.compile(
+            r"(?<![\w./-])(?:https?://)?"
+            r"(?:[\w-]+\.)?linkedin\.com/"
+            r"(?:in|pub)/[^\s<>]+",
+            re.IGNORECASE,
+        ),
+    ),
+    (
+        "GITHUB",
+        re.compile(
+            r"(?<![\w./-])(?:https?://)?"
+            r"(?:www\.)?github\.com/"
+            r"[A-Za-z0-9-]+(?:/[^\s<>]+)?",
+            re.IGNORECASE,
+        ),
+    ),
+]
+
 def kisisel_verileri_maskele(metin: str) -> str:
-    """TCKN, telefon, e-posta ve TR IBAN adaylarını etiketlerle değiştirir."""
+    """Yaygın kişisel veri adaylarını ve etiketli alanları maskeler."""
     if not isinstance(metin, str):
         raise TypeError("Maskeleme için metin türünde bir değer verilmelidir.")
 
     # Bütün eşleşmeleri önce buluyoruz; böylece uzun IBAN gibi değerler
     # içerideki daha kısa sayı eşleşmelerinden önce korunabiliyor.
+    # Başlıklı kişisel alanları önce maskele.
+    for etiket, desen in _ALAN_DESENLERI:
+        metin = desen.sub(
+            lambda m: m.group(1) + f"[{etiket}_MASKELENDI]",
+            metin,
+        )
+
+    # Kimliği açığa çıkarabilecek profil bağlantılarını maskele.
+    for etiket, desen in _PROFIL_DESENLERI:
+        metin = desen.sub(f"[{etiket}_MASKELENDI]", metin)
+
     eslesmeler = []
     for oncelik, (etiket, desen) in enumerate(_DESENLER):
         for eslesme in desen.finditer(metin):

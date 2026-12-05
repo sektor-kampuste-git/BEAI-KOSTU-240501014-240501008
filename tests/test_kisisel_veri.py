@@ -100,3 +100,75 @@ def test_kisisel_veri_olmayan_metni_degistirmez():
 def test_metin_disindaki_girdiye_anlasilir_hata_verir():
     with pytest.raises(TypeError, match="metin türünde"):
         kisisel_verileri_maskele(None)
+
+
+@pytest.mark.parametrize(
+    "metin,beklenen",
+    [
+        (
+            "Ad Soyad: Örnek Aday",
+            "Ad Soyad: [AD_SOYAD_MASKELENDI]",
+        ),
+        (
+            "Adı Soyadı: Örnek Aday",
+            "Adı Soyadı: [AD_SOYAD_MASKELENDI]",
+        ),
+        (
+            "Full Name: Sample Candidate",
+            "Full Name: [AD_SOYAD_MASKELENDI]",
+        ),
+        (
+            "Doğum Tarihi: 01.01.2000",
+            "Doğum Tarihi: [DOGUM_TARIHI_MASKELENDI]",
+        ),
+        (
+            "Date of Birth: 2000-01-01",
+            "Date of Birth: [DOGUM_TARIHI_MASKELENDI]",
+        ),
+        (
+            "Adres: Örnek Mahallesi, Örnek Sokak",
+            "Adres: [ADRES_MASKELENDI]",
+        ),
+        (
+            "Address: Sample Street",
+            "Address: [ADRES_MASKELENDI]",
+        ),
+        (
+            "https://www.linkedin.com/in/ornek-aday",
+            "[LINKEDIN_MASKELENDI]",
+        ),
+        (
+            "https://github.com/ornek-aday",
+            "[GITHUB_MASKELENDI]",
+        ),
+    ],
+)
+def test_yeni_kisisel_veri_turleri_maskelenir(metin, beklenen):
+    assert kisisel_verileri_maskele(metin) == beklenen
+
+
+def test_mesleki_bilgiler_ve_tarihler_korunur():
+    metin = (
+        "Beceriler: Python, SQL\n"
+        "Eğitim: Bilgisayar Mühendisliği\n"
+        "Başlangıç Tarihi: 01.09.2022\n"
+        "Bitiş Tarihi: 15.06.2026\n"
+        "Kurum: Örnek Teknoloji"
+    )
+
+    assert kisisel_verileri_maskele(metin) == metin
+
+
+def test_maskeleme_tekrarlandiginda_sonuc_degismez():
+    metin = (
+        "Ad Soyad: Örnek Aday\n"
+        "Doğum Tarihi: 01.01.2000\n"
+        "Adres: Örnek Sokak\n"
+        "E-posta: aday@example.test\n"
+        "Telefon: 0555 000 00 00\n"
+        "https://github.com/ornek-aday"
+    )
+
+    sonuc = kisisel_verileri_maskele(metin)
+
+    assert kisisel_verileri_maskele(sonuc) == sonuc

@@ -149,7 +149,12 @@ class GuvenliCVDogrulamaHatasi(ValueError):
     def __init__(self, hatalar: list[dict[str, Any]]) -> None:
         self._hatalar = tuple(
             {
-                "loc": tuple(hata["loc"]),
+                "loc": (
+                    (*hata["loc"][:-1], "[BILINMEYEN_ALAN]")
+                    if hata["type"] == "extra_forbidden"
+                    and hata["loc"]
+                    else tuple(hata["loc"])
+                ),
                 "type": hata["type"],
                 "msg": kisisel_verileri_maskele(hata["msg"]),
             }
