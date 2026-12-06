@@ -3,9 +3,10 @@
 from collections.abc import Mapping
 from datetime import date
 import json
-from typing import Any, Self, TypeVar
+import re
+from typing import Annotated, Any, Self, TypeVar
 
-from pydantic import BaseModel, ConfigDict, Field, ValidationError, model_validator
+from pydantic import BaseModel, BeforeValidator, ConfigDict, Field, ValidationError, model_validator
 
 from core.kisisel_veri import kisisel_verileri_maskele
 
@@ -37,6 +38,23 @@ def _hassas_veri_var_mi(deger: Any) -> bool:
         return any(_hassas_veri_var_mi(eleman) for eleman in deger)
 
     return False
+
+
+def _iso_tarihi_cevir(deger: Any) -> Any:
+    """Yalnızca YYYY-AA-GG metnini tarihe çevirir; gerisini Pydantic'in kendi denetimine bırakır.
+
+    instructor yanıtı katı modda doğrular. Önceki doğrulayıcılar JSON'u Python nesnesine
+    çevirdiği için katı mod, JSON'da zorunlu olarak metin yazılan tarihi de reddeder.
+    """
+    if isinstance(deger, str) and re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}", deger.strip()):
+        try:
+            return date.fromisoformat(deger.strip())
+        except ValueError:
+            return deger
+    return deger
+
+
+IsoTarih = Annotated[date | None, BeforeValidator(_iso_tarihi_cevir)]
 
 
 class CVAltModel(BaseModel):
@@ -94,16 +112,16 @@ class EgitimBilgisi(CVAltModel):
     kurum: str | None = None
     program: str | None = None
     derece: str | None = None
-    baslangic_tarihi: date | None = None
-    bitis_tarihi: date | None = None
+    baslangic_tarihi: IsoTarih = None
+    bitis_tarihi: IsoTarih = None
 
 
 class IsDeneyimi(CVAltModel):
     kurum: str | None = None
     pozisyon: str | None = None
     aciklama: str | None = None
-    baslangic_tarihi: date | None = None
-    bitis_tarihi: date | None = None
+    baslangic_tarihi: IsoTarih = None
+    bitis_tarihi: IsoTarih = None
 
 
 class TeknikBeceri(CVAltModel):
@@ -115,15 +133,15 @@ class Proje(CVAltModel):
     ad: str | None = None
     aciklama: str | None = None
     teknolojiler: list[str] = Field(default_factory=list)
-    baslangic_tarihi: date | None = None
-    bitis_tarihi: date | None = None
+    baslangic_tarihi: IsoTarih = None
+    bitis_tarihi: IsoTarih = None
 
 
 class Sertifika(CVAltModel):
     ad: str | None = None
     veren_kurum: str | None = None
-    verilis_tarihi: date | None = None
-    gecerlilik_tarihi: date | None = None
+    verilis_tarihi: IsoTarih = None
+    gecerlilik_tarihi: IsoTarih = None
 
 
 class YabanciDil(CVAltModel):

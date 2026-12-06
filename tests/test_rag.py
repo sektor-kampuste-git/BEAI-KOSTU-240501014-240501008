@@ -506,3 +506,269 @@ def test_manuel_ilan_indekste_aranabilir(ilanlar):
     manuel = manuel_ilan_olustur(MANUEL_METIN, baslik="Veri Mühendisi")
     sonuc = IlanIndeksi([*ilanlar, manuel]).ara("Airflow veri hattı", limit=1)
     assert sonuc.sonuclar[0].ilan_id == manuel.id and sonuc.sonuclar[0].kaynak == "manuel"
+
+
+# --- Ortak doğrulama katmanı: olumsuzluk, korunan özellik, ana dil (PROJ-04 öncesi) ---
+
+from core.rag import ifade_geciyor, olumsuz_ifade_iceriyor  # noqa: E402
+
+
+def _dogrula(satirlar, **alanlar):
+    ilan = manuel_ilan_olustur("\n".join(f"- {s}." for s in satirlar), baslik="Örnek ilan")
+    return kanitlari_dogrula(ilan, IlanGereksinimleri(**alanlar))
+
+
+def _madde(ifade, kanit=None):
+    return Gereksinim(ifade=ifade, kanit=kanit or ifade)
+
+
+@pytest.mark.parametrize(
+    "kanit, beklenen",
+    [
+        ("Staj hariç en az 3 yıl deneyim", 3),
+        ("En az 3 yıl deneyim (stajlar hariç)", 3),
+        ("Staj dışında en az 3 yıl deneyim", 3),
+        ("En az 3 yıl deneyim, staj deneyimi sayılmaz", 3),
+        ("En az 3 yıl deneyim, stajlar dahil değildir", 3),
+        ("Yarı zamanlı çalışmalar hariç en az 3 yıl deneyim", 3),
+        ("En az 3 yıl deneyim, Java bilmek şart değildir", 3),
+        ("En az 3 yıl deneyim şartı aranmamaktadır", None),
+        ("En az 3 yıl deneyim şart değildir", None),
+        ("3 yıl deneyim gerekmiyor", None),
+        ("3 years experience is not required", None),
+        ("En az 3 yıl deneyimli erkek", None),
+    ],
+)
+def test_deneyim_sartinda_kapsam_disi_birakma_olumsuzluk_degildir(kanit, beklenen):
+    sonuc = _dogrula([kanit], min_deneyim_yili=3, deneyim_kaniti=kanit)
+    assert sonuc.min_deneyim_yili == beklenen
+    assert sonuc.deneyim_kaniti == (kanit if beklenen else None)
+
+
+def test_kirpilmis_deneyim_kaniti_kaynaktaki_olumsuzluktan_kacamaz():
+    sonuc = _dogrula(
+        ["En az 3 yıl deneyim şart değildir"], min_deneyim_yili=3, deneyim_kaniti="En az 3 yıl deneyim"
+    )
+    assert sonuc.min_deneyim_yili is None and sonuc.atilan_madde_sayisi == 1
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "Sadece Docker değil, Kubernetes de biliyorum",
+        "Yalnızca Docker değil Kubernetes de kullandım",
+        "Not only Docker but also Kubernetes",
+        "Docker biliyorum, Java bilmiyorum",
+        "No experience with Java but strong Docker",
+        "Docker\nJava bilmiyorum",
+        "Docker kullanmaktayım",
+        "Docker çalışmalarım var",
+    ],
+)
+def test_olumlu_ifade_ortak_katmanda_elenmez(metin):
+    assert ifade_geciyor("Docker", metin, olumsuzu_reddet=True)
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        "Docker'a hakim değilim",
+        "Docker’a hakim değilim",
+        "Docker bilgim yoktur",
+        "Docker tecrübem bulunmamaktadır",
+        "Docker bilmemekteyim",
+        "Docker konusunda deneyimsizim",
+        "Docker öğrenmeyi hedefliyorum",
+        "Docker\nbilmiyorum",
+        "No experience with Kubernetes, Docker",
+        "I have never used Docker",
+        "I don't know Docker",
+        "Docker is not required",
+        "Sadece Docker bilmiyorum",
+    ],
+)
+def test_olumsuz_ifade_ortak_katmanda_elenir(metin):
+    assert not ifade_geciyor("Docker", metin, olumsuzu_reddet=True)
+    assert ifade_geciyor("Docker", metin.replace("’", "'"))  # bağlamsız arama değişmedi
+
+
+def test_olumsuz_ifade_iceriyor_ortak_kurallari_kullanir():
+    assert olumsuz_ifade_iceriyor("Docker şart değildir")
+    assert olumsuz_ifade_iceriyor("Docker is not required")
+    assert not olumsuz_ifade_iceriyor("Sadece Docker değil, Kubernetes de")
+    assert not olumsuz_ifade_iceriyor("Staj hariç en az 3 yıl deneyim")
+
+
+@pytest.mark.parametrize("kanit", ["Docker", "Docker bilgisi beklenmemektedir"])
+def test_ilanda_olumsuz_sart_kirpilmis_kanitla_da_atilir(kanit):
+    sonuc = _dogrula(
+        ["Python", "Docker bilgisi beklenmemektedir"],
+        zorunlu_beceriler=[_madde("Python"), _madde("Docker", kanit)],
+    )
+    assert [m.ifade for m in sonuc.zorunlu_beceriler] == ["Python"]
+    assert sonuc.atilan_madde_sayisi == 1
+
+
+def test_olumsuzluk_ayni_kanittaki_olumlu_sarti_dusurmez():
+    kanit = "Python zorunludur, Docker şart değildir"
+    sonuc = _dogrula([kanit], zorunlu_beceriler=[_madde("Python", kanit), _madde("Docker", kanit)])
+    assert [m.ifade for m in sonuc.zorunlu_beceriler] == ["Python"]
+
+
+@pytest.mark.parametrize(
+    "metin, beklenen",
+    [
+        ("Müslüman adaylar", True), ("Prezentabl", True), ("Dış görünüşüne özen gösteren", True),
+        ("Türk asıllı", True), ("Çocuk sahibi olmayan", True), ("1995 sonrası doğumlu", True),
+        ("Female candidates", True), ("Başörtülü olmayan", True), ("T.C. vatandaşlığı", True),
+        ("35 yaşından küçük", True), ("Hamileyim", True), ("Cinsel yönelim", True),
+        ("Native English speaker", True), ("Ana dili İngilizce olan", True), ("Anadili Türkçe", True),
+        ("İngilizce (ana dil)", True), ("Mother tongue Turkish", True),
+        ("Ana dili düzeyinde İngilizce", False), ("Anadil seviyesinde İngilizce", False),
+        ("Native-level English", False), ("Near-native English", False), ("İngilizceyi ana dili gibi konuşan", False),
+        ("React Native", False), ("Cloud native mimari", False), ("Native mobil uygulama", False),
+        ("Akıcı İngilizce", False), ("Hasta bakımı", False), ("Transformer modelleri", False),
+        ("Çocuk gelişimi", False), ("Görüntü işleme", False), ("Email yönetimi", False),
+    ],
+)  # fmt: skip
+def test_korunan_ozellik_ve_mesleki_sart_ayrimi(metin, beklenen):
+    assert korunan_ozellik_iceriyor(metin) is beklenen
+
+
+@pytest.mark.parametrize("ifade", ["İngilizce", "Ana dili İngilizce"])
+def test_ana_dil_sarti_nasil_cikarilirsa_cikarilsin_atilir(ifade):
+    sonuc = _dogrula(["Ana dili İngilizce olan"], diller=[_madde(ifade, "Ana dili İngilizce olan")])
+    assert sonuc.diller == [] and sonuc.korunan_ozellik_nedeniyle_atilan == 1
+    if ifade == "İngilizce":  # kanıt kırpılsa da kaynak satır denetlenir
+        assert _dogrula(["Ana dili İngilizce olan"], diller=[_madde(ifade)]).diller == []
+
+
+def test_ayni_kanittaki_mesleki_sart_korunur_ve_kanit_daraltilir():
+    kanit = "Müslüman, Python bilen"
+    sonuc = _dogrula([kanit], zorunlu_beceriler=[_madde("Python", kanit), _madde("Müslüman", kanit)])
+    assert [(m.ifade, m.kanit) for m in sonuc.zorunlu_beceriler] == [("Python", "Python bilen")]
+    assert sonuc.korunan_ozellik_nedeniyle_atilan == 1
+    dil = "Ana dili İngilizce olan veya C1 düzeyinde İngilizce bilen"
+    sonuc = _dogrula([dil], diller=[_madde("İngilizce", dil)])
+    assert [m.kanit for m in sonuc.diller] == ["C1 düzeyinde İngilizce bilen"]
+
+
+def test_dogrulama_tekrarlandiginda_sonuc_degismez():
+    satirlar = ["Müslüman, Python bilen", "Staj hariç en az 3 yıl deneyim", "Docker şart değildir"]
+    ilan = manuel_ilan_olustur("\n".join(f"- {s}." for s in satirlar))
+    ham = IlanGereksinimleri(
+        zorunlu_beceriler=[_madde("Python", satirlar[0]), _madde("Docker")],
+        min_deneyim_yili=3,
+        deneyim_kaniti=satirlar[1],
+    )
+    bir = kanitlari_dogrula(ilan, ham)
+    iki = kanitlari_dogrula(ilan, bir)
+    assert iki.atilan_madde_sayisi == 0
+    assert iki.model_copy(update={"atilan_madde_sayisi": bir.atilan_madde_sayisi}) == bir
+
+
+@pytest.mark.parametrize(
+    "metin", ["Native performance", "Native interface geliştirme", "Cloud native service", "Anadil öğretmenliği",
+              "Ana dilde eğitim materyali"]
+)  # fmt: skip
+def test_teknik_native_ve_ana_dil_egitimi_korunan_sayilmaz(metin):
+    assert not korunan_ozellik_iceriyor(metin)
+
+
+def test_baslik_ve_madde_isareti_alttaki_olumsuz_maddeyle_birlesmez():
+    assert ifade_geciyor("Aranan", "Aranan nitelikler:\n- Deneyim şartı aranmamaktadır.", True)
+    assert ifade_geciyor("Docker", "- Docker\n- Deneyim aranmaz", True)
+    assert ifade_geciyor("Docker", "Docker kullandım.\nBilgim yok", True)
+
+
+# --- Harici embedding sağlayıcısına giden sorgu ---
+
+
+def _kayitli_indeks(ilanlar):
+    giden = []
+
+    def embedder(metinler):
+        giden.append(metinler)
+        return [[1.0, 0.5] for _ in metinler]
+
+    indeks = IlanIndeksi(ilanlar, embedder=embedder)
+    giden.clear()  # ilan metinlerinin indekslenmesi
+    return indeks, giden
+
+
+@pytest.mark.parametrize(
+    "sorgu",
+    ["Python aday@example.test", "Python 0555 000 00 00", "Python 12345678901", "Python Hamileyim",
+     "Python Müslüman", "Python 35 yaşındayım", "Python ayse @ example", "Zzyra Qwert", "[ADRES_MASKELENDI]"],
+)  # fmt: skip
+def test_guvenli_oldugu_dogrulanamayan_sorgu_disari_gonderilmez(ilanlar, sorgu):
+    indeks, giden = _kayitli_indeks(ilanlar)
+    sonuc = indeks.ara(sorgu)
+    assert giden == [] and sonuc.mod == "seyrek"
+
+
+@pytest.mark.parametrize("ad", ["Ayşe Yılmaz", "Zzyra Qwert", "AYŞE"])
+def test_sorgudaki_taninmayan_kelimeler_disari_gonderilmez(ilanlar, ad):
+    indeks, giden = _kayitli_indeks(ilanlar)
+    assert indeks.ara(f"{ad} Python Django").mod == "hibrit"
+    assert giden == [["Python Django"]]
+
+
+def test_manuel_ilandaki_ad_sorgu_sozlugune_girmez(ilanlar):
+    indeks, giden = _kayitli_indeks([*ilanlar, manuel_ilan_olustur("Python. Yetkili: Zzyra Qwert")])
+    indeks.ara("Zzyra Qwert Python")
+    assert giden == [["Python"]]
+
+
+@pytest.mark.parametrize(
+    "sorgu", ["Backend Geliştirici Python", "C++ C# .NET Node.js", "Kubernetes Terraform", "Veri Analisti SQL Power BI İngilizce",
+              "React Native TypeScript", "TensorFlow Airflow Kafka"]
+)  # fmt: skip
+def test_mesleki_sorgu_eksiksiz_gonderilir(ilanlar, sorgu):
+    indeks, giden = _kayitli_indeks(ilanlar)
+    assert indeks.ara(sorgu).mod == "hibrit" and giden == [[sorgu]]
+
+
+@pytest.mark.parametrize(
+    "metin, beklenen",
+    [
+        ("Hijab", True), ("No hijab", True), ("Headscarf not allowed", True), ("Hijablı olmayan", True),
+        ("Gender", True), ("Gender-neutral, female only", True), ("Cinsiyet: kadın", True), ("Yaşlı olmayan", True),
+        ("Fotoğraflı özgeçmiş", True), ("Engelli olmayan", True),
+        ("Gender-neutral", False), ("Gender neutral tasarım dili", False), ("Gender equality eğitimi", False),
+        ("Cinsiyet eşitliği projeleri", False), ("Regardless of gender, age and religion", False),
+        ("Yaş, cinsiyet ve din ayrımı gözetmeksizin", False), ("Hijab moda tasarımı", False),
+        ("Yaşlı bakımı", False), ("Fotoğraf düzenleme", False),
+    ],
+)  # fmt: skip
+def test_korunan_ozellik_baglama_gore_degerlendirilir(metin, beklenen):
+    assert korunan_ozellik_iceriyor(metin) is beklenen
+
+
+# --- Birinci kişi biçimindeki korunan özellikler ---
+
+
+@pytest.mark.parametrize(
+    "metin",
+    ["Evliyim", "EVLİYİM", "Evliyiz", "Bekarım", "Bekârım", "Erkeğim", "Kadınım", "KADINIM", "Bayanım", "Gencim",
+     "Yaşlıyım", "Boşandım", "Dulum", "Evlendim", "Askerliğimi yaptım", "1990'da doğdum", "İki çocuğum var",
+     "Çocuklarım var", "İki çocuk annesiyim", "Aleviyim", "Kürdüm", "Göçmenim", "T.C. vatandaşıyım",
+     "Sağlık sorunum yok", "Kronik hastalığım var", "Erkegim", "Kadinim",
+     "I am married", "I'm single", "I’m single", "I am a woman", "I'm a man", "I am gay", "I am disabled",
+     "I am 35 years old", "I'm 35", "I was born in 1990", "My husband works", "Mother of two", "I am Christian"],
+)  # fmt: skip
+def test_birinci_kisi_korunan_ozellik_yakalanir(metin):
+    assert korunan_ozellik_iceriyor(metin)
+    assert korunan_ozellik_iceriyor(f"Python geliştirdim, {metin}")
+
+
+@pytest.mark.parametrize(
+    "metin",
+    ["Evliya Çelebi projesi", "Verimliyim", "Gencay Yazılım", "Kadın doğum hemşireliği", "Dulkadiroğlu Belediyesi",
+     "Single page application geliştirdim", "I am single-handedly responsible for Python", "Single sign-on",
+     "I am managing Python projects", "I am 100% focused", "I am a manager", "I'm 20 percent faster",
+     "Master data management", "Çocuk gelişimi uzmanıyım", "Türkü derleme arşivi", "Sağlık yazılımları geliştirdim",
+     "Doğrudan satış", "Babylon.js", "Mother board tasarımı", "My manager", "Erkek giyim satış danışmanı"],
+)  # fmt: skip
+def test_birinci_kisi_kurallari_mesleki_ifadeyi_engellemez(metin):
+    assert not korunan_ozellik_iceriyor(metin)

@@ -21,20 +21,15 @@ from pydantic import BaseModel, ConfigDict, StrictBool, StrictStr
 
 from core.cv_metin import MAX_METIN_UZUNLUGU
 from core.cv_model import CVYapisi, cv_yapisi_dogrula
-from core.kisisel_veri import kisisel_verileri_maskele
+from core.kisisel_veri import kisisel_veri_kalmis, kisisel_verileri_maskele
 from core.llm import LLMIstemcisi
-from core.rag import ifade_geciyor, satirli_normalize, tokenlestir
+from core.rag import guvenli_mesleki_ifade, ifade_geciyor, satirli_normalize, tokenlestir
 
 
 class CVGuvenlikHatasi(ValueError):
     """CV metni harici modele gönderilemez; mesaj CV içeriği taşımaz."""
 
 
-# Maskeleme desenlerinin kaçırabileceği biçimler için ek, temkinli tarama.
-_ARTIK_DESENLER = (
-    re.compile(r"(?<!\d)\d{10,}(?!\d)"),  # uzun sayı dizileri (kimlik/telefon/hesap)
-    re.compile(r"\S@\S"),  # biçimi bozuk e-posta adayları
-)
 _SINIRLAYICI = re.compile(r"</?\s*cv\s*>", re.IGNORECASE)
 
 CV_CIKARIM_SISTEM_ISTEMI = """Sen bir CV bilgi çıkarım aracısın.
@@ -86,9 +81,7 @@ def _guvenlik_taramasi(metin: str) -> None:
         raise CVGuvenlikHatasi("CV metni boş.")
     if len(metin) > MAX_METIN_UZUNLUGU:
         raise CVGuvenlikHatasi("CV metni izin verilen uzunluğu aşıyor.")
-    if kisisel_verileri_maskele(metin) != metin or any(
-        desen.search(metin) for desen in _ARTIK_DESENLER
-    ):
+    if kisisel_veri_kalmis(metin):
         raise CVGuvenlikHatasi(
             "Maskeleme sonrası olası kişisel veri kaldı; CV modele gönderilmedi."
         )
@@ -297,7 +290,11 @@ def cv_kaynak_dogrula(cv: CVYapisi, kaynak_metin: str) -> CVCikarimSonucu:
 
 
 def cv_arama_sorgusu(cv: CVYapisi) -> str:
-    """Yalnızca doğrulanmış unvan, beceri, teknoloji ve dillerden arama sorgusu üretir."""
+    """Yalnızca doğrulanmış unvan, beceri, teknoloji ve dillerden arama sorgusu üretir.
+
+    Modelin bu alanlara yanlışlıkla yazdığı kişisel ve hassas bilgiler sorguya alınmaz.
+    Harici sağlayıcıya gidecek kelimeler ayrıca `IlanIndeksi.ara` içinde denetlenir.
+    """
     parcalar = [cv.kisisel_bilgiler.profesyonel_unvan]
     parcalar += [d.pozisyon for d in cv.is_deneyimleri]
     parcalar += [b.ad for b in cv.teknik_beceriler]
@@ -307,7 +304,7 @@ def cv_arama_sorgusu(cv: CVYapisi) -> str:
 
     gorulen: set[str] = set()
     sonuc = []
-    for parca in parcalar:
+    for parca in (guvenli_mesleki_ifade(p) for p in parcalar if p):
         if parca and "MASKELENDI" not in parca and parca.casefold() not in gorulen:
             gorulen.add(parca.casefold())
             sonuc.append(parca)

@@ -14,7 +14,7 @@ from core.cv_analiz import (
     cv_kaynak_dogrula,
     cv_onizleme_hazirla,
 )
-from core.cv_model import CVYapisi, GuvenliCVDogrulamaHatasi
+from core.cv_model import CVYapisi, TeknikBeceri, GuvenliCVDogrulamaHatasi
 from core.llm import LLMHatasi
 
 SENTETIK_CV = (
@@ -345,3 +345,59 @@ def test_indirgeme_sirayi_bozarsa_bitis_atilir():
     deneyim = sonuc.cv.is_deneyimleri[0]
     assert deneyim.baslangic_tarihi == date(2021, 6, 1)
     assert deneyim.bitis_tarihi is None
+
+
+@pytest.mark.parametrize(
+    "metin, kalan",
+    [
+        ("Sadece Docker değil, Kubernetes de biliyorum", ["Docker", "Kubernetes"]),
+        ("Docker'a hakim değilim. Kubernetes biliyorum", ["Kubernetes"]),
+        ("No experience with Docker but strong Kubernetes", ["Kubernetes"]),
+    ],
+)
+def test_cv_dogrulamasi_ortak_olumsuzluk_kurallarini_kullanir(metin, kalan):
+    cv = CVYapisi(teknik_beceriler=[{"ad": "Docker"}, {"ad": "Kubernetes"}])
+    assert [b.ad for b in cv_kaynak_dogrula(cv, metin).cv.teknik_beceriler] == kalan
+
+
+# --- Arama sorgusunda kişisel ve hassas veri ---
+
+
+@pytest.mark.parametrize(
+    "hassas",
+    ["Ayşe Yılmaz", "AYŞE YILMAZ", "Ayşe", "Hamileyim", "Müslüman", "35 yaşındayım", "Kanser hastası",
+     "Doğum tarihi 1990", "Ana dili Türkçe"],
+)  # fmt: skip
+@pytest.mark.parametrize("alan", ["unvan", "pozisyon", "beceri", "teknoloji", "program", "dil"])
+def test_arama_sorgusu_yanlis_alandaki_kisisel_veriyi_almaz(hassas, alan):
+    ek = {
+        "unvan": {"kisisel_bilgiler": {"profesyonel_unvan": hassas}},
+        "pozisyon": {"is_deneyimleri": [{"pozisyon": hassas}]},
+        "beceri": {"teknik_beceriler": [{"ad": "Python"}, {"ad": hassas}]},
+        "teknoloji": {"projeler": [{"ad": "P", "teknolojiler": [hassas]}]},
+        "program": {"egitim_bilgileri": [{"program": hassas}]},
+        "dil": {"yabanci_diller": [{"dil": hassas}]},
+    }[alan]
+    sorgu = cv_arama_sorgusu(CVYapisi(**({"teknik_beceriler": [{"ad": "Python"}]} | ek)))
+    assert sorgu == "Python"
+
+
+def test_arama_sorgusu_unvanla_birlesik_adi_ayiklar_ve_maskesiz_modeli_almaz():
+    cv = CVYapisi(is_deneyimleri=[{"pozisyon": "Ayşe Yılmaz Backend Geliştirici"}])
+    assert cv_arama_sorgusu(cv) == "Backend Geliştirici"
+    # model_construct doğrulamayı atlar; maskeleme sorguda yeniden uygulanmalıdır.
+    beceri = TeknikBeceri.model_construct(ad="aday@example.test", seviye=None)
+    cv = CVYapisi.model_construct(
+        **(CVYapisi().__dict__ | {"teknik_beceriler": [beceri, TeknikBeceri(ad="SQL")]})
+    )
+    assert cv_arama_sorgusu(cv) == "SQL"
+
+
+@pytest.mark.parametrize(
+    "beceri",
+    ["C++", "C#", ".NET", "Node.js", "Power BI", "Apache Airflow", "Adobe Photoshop", "Metin yazarlığı",
+     "Metin madenciliği", "Deniz taşımacılığı", "Yaşlı bakımı", "Fotoğraf düzenleme", "React Native",
+     "Transformer modelleri", "Önceliklendirme", "Zabbix"],
+)  # fmt: skip
+def test_arama_sorgusu_gecerli_beceriyi_korur(beceri):
+    assert cv_arama_sorgusu(CVYapisi(teknik_beceriler=[{"ad": beceri}])) == beceri

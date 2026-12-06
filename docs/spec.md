@@ -58,7 +58,8 @@ PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrim
 - OpenRouter ve Gemini desteği
 - Ortam değişkenleriyle model yapılandırması
 - Pydantic ile yapılandırılmış çıktı doğrulaması
-- Güvenli hata ve zaman aşımı yönetimi
+- Güvenli hata ve zaman aşımı yönetimi: `<ONEK>_TIMEOUT` (varsayılan 60 sn) tek ağ adımını, `<ONEK>_TOTAL_TIMEOUT` (varsayılan 120 sn) SDK ve Instructor tekrarları dahil bütün işlemi sınırlar; süre dolunca istek iptal edilir. `<ONEK>`: `LLM` veya `EMBEDDING`.
+- Instructor katı doğrulaması korunur; yalnızca CV tarih alanları `YYYY-AA-GG` metnini kabul eder.
 
 ### 3.4 RAG Katmanı
 
@@ -83,7 +84,9 @@ karşılaştırılmadı; ölçümler PROJ-06 kapsamında yapılacaktır.
 
 ### 3.5 Uyum ve Öneri Katmanı
 
-Planlanan özellikler:
+PROJ-04 kapsamında uygulanan modüller: core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py. Modüller arayüze bağlı değildir (PROJ-05).
+
+Özellikler:
 
 - CV ve ilan gereksinimlerinin karşılaştırılması
 - 0-100 aralığında uyum skoru
@@ -92,8 +95,29 @@ Planlanan özellikler:
 - Mevcut CV bilgilerine dayalı öneriler
 - Kullanıcı onayına dayalı başvuru paketi
 
-Skor ağırlıkları ve uyum eşiği PROJ-04 kapsamında
-belirlenecek ve test edilecektir.
+Skor LLM ile değil, kurallarla hesaplanır. Temel ağırlıklar:
+
+| Kategori | Ağırlık |
+|---|---|
+| Zorunlu beceriler | 50 |
+| Deneyim | 20 |
+| Tercih edilen beceriler | 15 |
+| Eğitim | 10 |
+| Dil | 5 |
+
+- İlanda bulunmayan kategoriler çıkarılır, kalan ağırlıklar 100'e tamamlanır.
+- Belirsiz gereksinim puan almaz. Geçerli gereksinim veya doğrulanmış CV bilgisi yoksa skor üretilmez.
+- Şartın türü (beceri, deneyim, eğitim, dil) modelin seçtiği listeden değil, ilandaki ifadeden belirlenir; aynı şart bir kez puanlanır.
+- Hesaplanan her skor, yalnızca çıkarılan ve doğrulanan gereksinimlere dayandığını ve modelin bazı şartları atlamış olabileceğini bildiren bir uyarı taşır. Skor uyarıları başvuru paketinde korunur ve onaylanan özete dahildir.
+- Model yalnızca karşılanan gereksinimlerin CV ifadesini düzenleyebilir. Her ifade tek bir CV alıntısına dayanmalıdır; dayanmayanlar, güvensiz olanlar ve tekrarlar nedeniyle birlikte reddedilir.
+- Başvuru paketi yalnızca kabul edilen içerikten oluşur ve gösterilen taslağın SHA-256 özetine bağlı açık onay ister. Paket başvuru göndermez.
+
+**Uyum eşiği (70) geçicidir.** İnsan etiketleriyle kalibre edilmemiştir; uygunluk veya işe kabul ölçütü değildir. Eşik altında aday elenmez, yalnızca ek onay istenir. Ağırlıklar ve eşik PROJ-06'da değerlendirilecektir.
+
+Devredilen sorumluluklar:
+
+- PROJ-05: modüllerin arayüze bağlanması; maskeli CV, öneri ve paket onay ekranları; kararların sunucu oturumunda tutulması; kullanıcı beyanlarının kanıtlı metinlerden ayrı gösterilmesi; skor uyarılarının ve çıkarılan ilan gereksinimlerinin kullanıcıya gösterilmesi.
+- PROJ-06: eşik ve ağırlık kalibrasyonu; gereksinim çıkarımının eksiksizliği ve öneri kalitesi ölçümü; sabit sürümlü modelle eval, red team, gecikme ve maliyet ölçümü.
 
 ## 4. Sistem Veri Akışı
 
@@ -242,6 +266,8 @@ ders gereksinimleri doğrultusunda netleştirilecektir.
 - Sistem kullanıcı adına başvuru yapmaz.
 - CV'de bulunmayan deneyimler üretilmez.
 - Model çıktıları hatalı olabilir.
+- Modelin ilandan hiç çıkarmadığı gereksinim skora girmez; skor bu durumda olduğundan yüksek veya düşük çıkabilir.
+- Kanıt doğrulaması uydurma içeriği sınırlar; ifadenin anlamlı veya dil bilgisi açısından doğru olmasını garanti etmez.
 - İlan arama sonuçları mevcut veri kümesiyle sınırlıdır.
 - Kişisel veri maskeleme tek başına tam anonimlik garantisi vermez.
 
@@ -260,8 +286,8 @@ Projenin tamamlanması için:
 
 ## 12. Belge Durumu
 
-Bu belge PROJ-01 kapsamında hazırlanan teknik
-gereksinim taslağıdır.
+Bu belge PROJ-01 kapsamında hazırlanmış, PROJ-04
+sonrasında (06.12.2026) güncellenmiştir.
 
 Planlanan özellikler tamamlanmış işlevler olarak
 değerlendirilmemelidir. Teknik kararlar ilgili

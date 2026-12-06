@@ -17,7 +17,7 @@ PROJ-01 (#22), PROJ-06 (#27) ve PROJ-07 (#28) ortak sorumluluk alanlarıdır.
 - **Durum:** Geliştirme aşamasında; prototip kısmen hazır.
 - **Canlı demo:** —
 - **2 dakikadan kısa video:** —
-- **CI:** GitHub Actions, Python 3.12 ile otomatik pytest çalıştırır; PROJ-02 CI doğrulaması bekleniyor.
+- **CI:** GitHub Actions, Python 3.12 ile otomatik pytest çalıştırır; main üzerinde son çalışma (PROJ-03, 5b7800f) başarılı, PROJ-04 PR ile doğrulanacak.
 - **Kullanım senaryosu özeti:** docs/kullanim_senaryosu.md (planlandı — PROJ-07 (#28))
 - **Model kartı:** docs/model_karti.md (planlandı — PROJ-07 (#28))
 
@@ -35,14 +35,14 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | Kişisel veri maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Dokuz kişisel veri kategorisi için desen tabanlı maskeleme |
 | LLM ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, core/rag.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel); kanıt alıntısı ilanda birebir geçmeyen madde atılır |
 | RAG/ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, tests/test_rag.py | 32 sentetik ilan, hibrit (RRF) arama, kaynak atıfı; eval yok |
-| Uyum skoru ve CV önerileri | Planlandı | — | Uçtan uca özellik yok |
-| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; PROJ-02 CI doğrulaması bekleniyor |
+| Uyum skoru, CV önerileri ve başvuru paketi | Hazır modül; tek seferlik canlı testte başarılı | core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri | Arayüze bağlı değil; eval yok, 70 puanlık eşik kalibre edilmedi |
+| Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; main üzerinde son çalışma (PROJ-03, 5b7800f) başarılı, PROJ-04 PR ile doğrulanacak |
 
 ### Hoca şablonundaki beceriler (H3–H9)
 
 | Beceri | Kullanıldı mı | Kanıt (dosya yolu) | Sayı |
 |---|---|---|---|
-| Tipli ve doğrulanmış çıktılar (H3) | Kısmen | core/cv_model.py, tests/test_cv_model.py | 4 doğrulayıcı hazır, 4 planlı |
+| Tipli ve doğrulanmış çıktılar (H3) | Evet | core/cv_model.py, core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri | CV modelinde 4 doğrulayıcı; uyum, öneri ve paket katmanında ek doğrulayıcılar |
 | Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Kısmen: istemci hazır | .env.example, core/llm.py, tests/test_llm.py, maliyet_hesapla.py (planlandı) | $/istek: — (ölçülmedi) · 2 sağlayıcı: OpenRouter (`openrouter/free`) + Gemini (`gemini-flash-lite-latest`), canlı duman testi başarılı |
 | RAG + hibrit arama + değerlendirme (H5) | Kısmen: RAG hazır, eval yok | core/rag.py, data/ilanlar.json, tests/test_rag.py | sadakat: — · kaynak isabeti: — (ölçülmedi) |
 | Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Belgeler hazırlandı | AGENTS.md, docs/spec.md | 2 teknik belge |
@@ -54,12 +54,16 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 
 ## 4. Değerlendirme sonuçları
 
-**Yerel birim ve entegrasyon test doğrulaması (05.12.2026):**
+**Yerel birim ve entegrasyon test doğrulaması:**
 PROJ-01 başlangıç sonucu: 67 test başarılı (0,39 saniye).
 
-PROJ-02 güncel sonucu: Python 3.12.16 ile 97 test başarılı (0,23 saniye).
+PROJ-02 sonucu: Python 3.12.16 ile 97 test başarılı (0,23 saniye).
+
+PROJ-03 sonucu: 266 test başarılı (0,97 saniye).
+
+PROJ-04 güncel sonucu (06.12.2026): Python 3.12.16 ile 1149 test başarılı.
 Streamlit başlangıç ekranı başarıyla açıldı.
-Bu sonuç LLM eval sonucu değildir.
+Bu sonuçlar LLM eval sonucu değildir.
 
 Eval seti ve red team henüz çalıştırılmadı, sonuç alanları ölçüm yapılınca doldurulacak. Hedef: en az 30 vaka (en az 5'i zorlayıcı), kaynak: Faker ile sentetik CV'ler + data/ilanlar.json; red team en az 8 saldırı.
 
@@ -96,7 +100,7 @@ Bu tablo planlanan senaryoları gösterir; çalıştırılmış test veya başar
 
 ## 5. Maliyet
 
-Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
+Sistematik maliyet ölçümü yapılmadı. PROJ-04 canlı testindeki ücretsiz modellerin bildirdiği maliyet 0'dır; bu bir maliyet tahmini değildir.
 
 | Ölçüm | Değer |
 |---|---|
@@ -107,7 +111,7 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 ## 6. Güvenlik ve yönetişim
 
 - **EU AI Act risk sınıfı:** İşe alım ve istihdamla ilgili yapay zeka sistemleri AI Act Ek III'te yüksek riskli sayılır. Digital Omnibus düzenlemesi (AB Resmî Gazetesi, 24 Temmuz 2026) Ek III yükümlülüklerinin başlangıcını 2 Ağustos 2026'dan 2 Aralık 2027'ye erteledi. BEAI aday tarafında çalışır, kimseyi elemez ve işverene karar vermez. Yine de İK alanında olduğumuz için yüksek riskli sistem önlemlerini (insan onayı, kayıt, şeffaflık, ayrımcılık testi) gönüllü uygulamayı hedefliyoruz.
-- **İnsan onayı noktası:** Sistem yalnızca öneri üretir, karar kullanıcıdadır. Her CV önerisi kullanıcı tarafından tek tek *kabul / düzelt / reddet* ile onaylanır; başvuru paketi yalnızca onaylanan önerilerle oluşur ve başvuruyu kullanıcı kendisi yapar. (Onay ekranı planlandı — PROJ-05 (#26).)
+- **İnsan onayı noktası:** Sistem yalnızca öneri üretir, karar kullanıcıdadır. Her CV önerisi kullanıcı tarafından tek tek *kabul / düzelt / reddet* ile onaylanır; başvuru paketi yalnızca onaylanan önerilerle oluşur ve başvuruyu kullanıcı kendisi yapar. (Karar ve onay mantığı modül düzeyinde hazır; onay ekranı planlandı — PROJ-05 (#26).)
 - **KVKK ve kişisel veri koruma:**
   - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Desteklenen kurallarla tespit edilen maskelenmemiş kişisel veriler CV modelinde reddedilir (`core/cv_model.py`).
   - Mevcut maskeleme kapsamı: TCKN, Türkiye telefon numarası, e-posta, TR IBAN, başlıklı ad-soyad, doğum tarihi ve adres alanları ile LinkedIn ve GitHub bağlantıları. Başlıksız isimler, çok satırlı adresler ve farklı veri biçimleri gözden kaçabilir. Desen eşleşmesi resmi doğrulama veya tam anonimleştirme garantisi değildir.
@@ -126,7 +130,7 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 
 | Araç | Kullanıldığı iş | Bizim yaptığımız |
 |---|---|---|
-| Claude (Claude Code dahil) | PROJ-03 modüllerinin ve testlerinin yazımı; ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
+| Claude (Claude Code dahil) | PROJ-03 modüllerinin ve testlerinin yazımı; PROJ-04 canlı doğrulaması, bulunan dört hatanın düzeltilmesi, regresyon testleri ve belge güncellemesi; ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
 | Codex | Kod yazımı: `core/` modülleri ve testler | Üretilen kodu inceledik, testleri çalıştırdık, gerekli düzeltmeleri yaptık |
 | ChatGPT | Proje ve issue analizi, README ve TESLIM düzenlemeleri, AGENTS.md ve teknik spec taslakları | Öğrenci dosyaları oluşturdu, terminal çıktılarını kontrol etti; son inceleme devam ediyor |
 
@@ -137,14 +141,16 @@ Mevcut uygulamada LLM çağrısı ve maliyet ölçümü yoktur.
 - Issue numaralarını dönüştüren betik bazı yerlerde "PROJ-05 — PROJ-05" gibi tekrar üretti; push öncesi fark edilip düzeltildi.
 - Dokümanları yeniden yazan araç "AI kullanımı" bölümünü boş bıraktı, yeşil olan CI için "doğrulanmadı" yazdı ve EU AI Act / insan onayı bölümlerini atladı. Bu eksikleri tespit edip düzelttik.
 - PROJ-03'te Claude Code ile kod yazılırken tokenleştirme testinde "da" ekinin token olarak kalacağı yanlış varsayıldı (aslında durak kelime olarak atılıyor); test çalıştırılınca fark edilip beklenti düzeltildi.
+- PROJ-04'te Claude Code'un ilk sınıflandırma düzeltmesi "4 yıllık üniversite mezunu" ifadesini deneyim süresi sandı ve "İktisadi ve İdari Bilimler" bölümünü ikiye ayırdı; ek denemeler ve 32 ilanda eski/yeni karşılaştırmasıyla bulunup düzeltildi.
 
 Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölüm proje boyunca güncellenecek.
 
 ## 8. Bilinen eksikler ve sonraki adım
 
-1. LLM/RAG modülleri hazır ve canlı duman testinden geçti; eval, maliyet/gecikme ölçümü ve Streamlit kullanıcı akışı henüz tamamlanmadı. Kullanılan dinamik modeller (`openrouter/free`, `gemini-flash-lite-latest`) nedeniyle sonuçlar birebir tekrarlanabilir değildir.
+1. LLM/RAG, uyum skoru, öneri ve başvuru paketi modülleri hazır ve tek seferlik canlı testlerden geçti; eval, maliyet/gecikme ölçümü ve Streamlit kullanıcı akışı henüz tamamlanmadı. Kullanılan dinamik modeller (`openrouter/free`, `gemini-flash-lite-latest`) nedeniyle sonuçlar birebir tekrarlanabilir değildir.
 2. Eval, red-team ve maliyet ölçümleri henüz yapılmadı.
 3. Başlıksız isimler ve çok satırlı adresler maskelenmeyebilir; yanlış pozitif ve yanlış negatif riski bulunuyor.
+4. 70 puanlık uyum eşiği geçicidir ve kalibre edilmemiştir; ayrıntılar ve devredilen işler aşağıdaki PROJ-04 bölümündedir.
 
 
 ### PROJ-02 — CV işleme ve güvenlik doğrulaması
@@ -227,3 +233,62 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 - **PROJ-05'e bırakılanlar:** `IlanIndeksi` her oluşturulduğunda tüm ilanların embedding'ini yeniden hesaplar; Streamlit'te indeks önbelleğe alınmalıdır (ör. `st.cache_resource`), aksi hâlde her yeniden çalıştırmada embedding API'si çağrılır. Embedding önbelleği PROJ-03 kapsamında uygulanmadı.
 - Artık veri taramasındaki `@` kuralı, `@` içeren meşru CV metinlerini de reddedebilir; bilinçli olarak temkinli bırakıldı.
 - Manuel ilan gereksinim çıkarımı mock testlerin yanında `openrouter/free` ile tek seferlik canlı API testinde de başarılı oldu (MAN-b36b0524224d).
+
+### PROJ-04 — Uyum skoru, CV önerileri ve başvuru paketi
+
+**Uygulananlar**
+
+- `core/uyum_skoru.py`: Skoru LLM kullanmadan, kurallarla hesaplar. Ağırlıklar: zorunlu beceri 50, deneyim 20, tercih edilen beceri 15, eğitim 10, dil 5. İlanda olmayan kategoriler çıkarılıp ağırlıklar normalize edilir. Her değerlendirme ilan alıntısı, puan alanlar ayrıca CV kanıtı taşır; belirsiz gereksinim puan almaz. Şartın türü modelin seçtiği listeden değil ilandaki ifadeden belirlenir.
+- `core/cv_oneri.py`: Karşılanan, belirsiz ve eksik gereksinimlerden öneri üretir. Model yalnızca karşılanan gereksinimlerin CV ifadesini düzenler; ifade tek bir CV alıntısına dayanmıyorsa reddedilir. Ret nedenleri ayrı tutulur: tekrar, kanıtsız, güvensiz, eşleşmeyen. Sağlayıcı hatasında kural tabanlı öneriler döner.
+- `core/basvuru_paketi.py`: Yalnızca kabul edilen içerikten paket hazırlar. Onay, gösterilen taslağın SHA-256 özetine bağlıdır. Kanıtlanamayan kullanıcı düzenlemeleri ayrı "beyan" olarak tutulur ve dışa aktarılan CV metinlerine girmez. Modül başvuru veya e-posta göndermez.
+- `core/llm.py`: Tekrarlar dahil bütün işlem `LLM_TOTAL_TIMEOUT` / `EMBEDDING_TOTAL_TIMEOUT` ile sınırlanır (varsayılan 120 sn).
+
+**Canlı testte bulunup düzeltilen hatalar**
+
+| Hata | Düzeltme |
+|---|---|
+| Katı doğrulama ISO tarihli CV yanıtlarını reddediyordu | Yalnızca CV tarih alanları `YYYY-AA-GG` metnini kabul eder; diğer alanlarda katı doğrulama sürer |
+| Beceri listesine yazılan deneyim ve eğitim şartı "eksik" sayılıyordu (67,5 yerine 92,5 olmalıydı) | Şart türü ifadeden belirlenir, tekrarlar bir kez puanlanır |
+| 60 sn'lik sınır 353,9 sn süren çağrıyı kesmedi | Toplam süre sınırı eklendi |
+| Tekrarlanan öneriler "kanıtsız" diye bildiriliyordu | Ret nedenleri ayrıldı |
+
+**Çevrimdışı test (06.12.2026, Python 3.12.16):** 1149 test başarılı. Gerçek API çağrısı yoktur; `tests/test_llm_yerel_sunucu.py` gerçek SDK ve Instructor yolunu yerel HTTP sunucusuyla sınar.
+
+**Son canlı test (06.12.2026):** `openrouter/free`, sentetik CV ve ilan, toplam 3 HTTP isteği, tekrar yok, kod veya doğrulama gevşetmesi yok.
+
+| Adım | Yanıtlayan model | Süre | Token (girdi + çıktı) | Bildirilen maliyet | Sonuç |
+|---|---|---|---|---|---|
+| Tarihli CV analizi | `nvidia/nemotron-3.5-lightning:free` | 46,6 sn | 2.747 + 7.548 | 0 | Başarılı; tarihler doğru, atılan alan yok |
+| İlan gereksinimi | `particle-ai/particle-1:free` | 7,0 sn | 1.289 + 523 | 0 | Geçerli yanıt, ancak Django ve PostgreSQL şartları atlandı |
+| CV önerileri | `nvidia/nemotron-3-nano-omni-30b-a3b-reasoning:free` | 37,2 sn | 766 + 4.813 | 0 | 4 ifadeden 2'si kabul, 2'si ret (1 kanıtsız, 1 tekrar) |
+
+Skor 85,0 çıktı ve onaylı paket oluşturulup doğrulandı. Skor eksik gereksinim listesine dayanır; kullanıcı kararları test betiğiyle verildi. Bu sonuç tek örnektir, eval değildir.
+
+**Bilinen sınırlamalar**
+
+- **Uyum eşiği (70) geçicidir ve insan etiketleriyle kalibre edilmemiştir.** Uygunluk veya işe kabul ölçütü değildir; eşik altında yalnızca ek onay istenir. Ağırlıklar da ölçümle doğrulanmadı.
+- Çıkarılan şartların kanıtı denetlenir, ancak modelin atladığı şart fark edilmez ve skora girmez. Kullanıcı bu konuda skor sonucunda ve başvuru paketinde uyarılır.
+- Kanıt denetimi dil ve anlam kalitesini ölçmez. Son canlı testte "Ocak 2022 Kasım 2026" (yalnızca tarih) ve "Docker servislerin kurulumunu hazırladım" ("ile" düşmüş) kabul edildi.
+- CV alıntısındaki kelimelerden oluşan bir ifade, ilandaki gereksinim adını taşımıyorsa da "kanıtsız" sayılır.
+- "Lisans mezunu veya 5 yıl deneyim" gibi farklı türden seçenekler tek maddede gelirse puanlanmaz ve uyarı verilir; model bunları ayrı maddelere bölerse ikisi de şart sayılabilir.
+- Şart sınıflandırması ağırlıklı olarak Türkçe kalıplara dayanır.
+- 120 sn'lik varsayılan sınır yavaş ücretsiz modellerde işlemi kesebilir. Takılan DNS sorgusu sınırı bir miktar aşabilir.
+
+**Devredilen sorumluluklar**
+
+| Görev | Sorumluluk |
+|---|---|
+| PROJ-05 (#26) | Modülleri Streamlit'e bağlamak; maskeli CV, öneri ve paket onay ekranları; karar ve onayları sunucu oturumunda tutmak; çıkarılan ilan gereksinimlerini, skor uyarılarını ve eşiğin geçici olduğunu göstermek; kullanıcı beyanlarını kanıtlı metinlerden ayırmak; bekleme ve zaman aşımı mesajları |
+| PROJ-06 (#27) | İnsan etiketleriyle eşik ve ağırlık kalibrasyonu; gereksinim çıkarımının eksiksizliği, öneri doğruluğu ve dil kalitesi ölçümü; sabit sürümlü modelle eval; red team; gecikme, token ve maliyet ölçümü |
+
+**PROJ-05 için çağrı sırası**
+
+| Adım | Çağrı |
+|---|---|
+| Skor | `uyum_skoru_hesapla(cv, onizleme.maskeli_metin, ilan, gereksinimler, referans_tarihi=...)` |
+| Öneriler | `cv_onerileri_uret(cv, onizleme, ilan, gereksinimler, uyum, referans_tarihi=..., istemci=..., onay=...)`; `istemci` verilmezse dışarı veri gitmez |
+| Karar | `oneri_karari_ver(sonuc, oneri_id, "kabul" / "red", duzenlenen_metin=None)` |
+| Taslak | `paket_taslagi_hazirla(cv, onizleme, ilan, gereksinimler, uyum, oneriler, referans_tarihi=...)` |
+| Paket | `basvuru_paketi_olustur(..., oneriler, PaketOnayi(taslak_ozeti=taslak.ozet, onaylandi=True), referans_tarihi=...)`; eşik altında `dusuk_uyum_onayi=True` da gerekir |
+
+Aynı akışta `referans_tarihi` değişmemelidir. Ek olarak `PaketHatasi` yakalanmalıdır.

@@ -26,26 +26,26 @@ Proje işveren adına aday eleme, otomatik karar verme veya otomatik başvuru ya
 
 ## 3. Çözüm ve örnek kullanıcı akışı
 
-**Planlanan akış:**
+**Hedef kullanıcı akışı (çekirdek modüller hazır, arayüz PROJ-05'te):**
 
 1. Aday CV metnini veya desteklenen dosyasını sağlar.
 2. Sistem desteklenen kişisel veri desenlerini işler ve CV bilgisini yapılandırır.
-3. Aday bir ilan metni sağlar veya ileride ilan derleminde arama yapar.
-4. Sistem eşleşmeleri ve eksikleri kanıtlarıyla açıklamayı hedefler.
+3. Aday bir ilan metni sağlar veya ilan derleminde arama yapar.
+4. Sistem eşleşmeleri ve eksikleri kanıtlarıyla açıklar.
 5. Aday önerileri inceler, düzenler veya reddeder; başvuru kararını kendisi verir.
 
-**Sentetik örnek:** Örnek Aday, “Örnek Veri Analisti İlanı” için CV'sinde Python ve SQL deneyiminin hangi bölümlerde geçtiğini görmek ister. Gelecekteki sistem bu kanıtları ve ilanda bulunup CV'de görünmeyen gereksinimleri gösterebilir. Bu akış henüz uygulamaya bağlanmamıştır; skor veya sonuç örneği verilmemektedir.
+**Sentetik örnek:** Örnek Aday, “Örnek Veri Analisti İlanı” için CV'sinde Python ve SQL deneyiminin hangi bölümlerde geçtiğini görmek ister. Çekirdek modüller bu kanıtları ve CV'de görünmeyen gereksinimleri üretir. Akış henüz Streamlit arayüzüne bağlanmamıştır.
 
 ## 4. Farklılaştırıcı özellikler ve ölçüm yöntemleri
 
-Aşağıdakiler ürün hedefleridir; mevcut uygulama davranışı veya ölçüm sonucu olarak yorumlanmamalıdır.
+Durum sütunu modüllerin geliştirme durumunu gösterir; ölçülmüş başarı oranı değildir.
 
 | Hedeflenen özellik | Planlanan yaklaşım | Ölçüm yöntemi | Durum |
 |---|---|---|---|
-| Gerekçeli eşleşme | CV ve ilan içindeki dayanakları ilişkilendirmek | Kaynak doğruluğu değerlendirmesi | Planlandı |
-| CV'de olmayan bilgi eklememe | Önerileri CV'de bulunan bilgilere dayandırmak | Uydurma beceri/deneyim oranı | Planlandı |
+| Gerekçeli eşleşme | CV ve ilan içindeki dayanakları ilişkilendirmek | Kaynak doğruluğu değerlendirmesi | Hazır modül (core/uyum_skoru.py); ölçülmedi |
+| CV'de olmayan bilgi eklememe | Önerileri CV'de bulunan bilgilere dayandırmak | Uydurma beceri/deneyim oranı | Hazır modül (core/cv_oneri.py); ölçülmedi |
 | Kişisel veri koruması | Desteklenen desenleri işlem öncesi maskelemek | Sentetik vakalarda maskeleme başarısı | Yerel modüller hazır; model öncesi güvenlik kontrolü (core/cv_analiz.py) mock testlerle ve sentetik CV ile canlı API testinde doğrulandı; ölçülmüş başarı oranı yok |
-| Aday kontrolü | Önerileri kullanıcı incelemesine bırakmak | Kabul/düzenle/reddet akışının işlev testi | Planlandı |
+| Aday kontrolü | Önerileri kullanıcı incelemesine bırakmak | Kabul/düzenle/reddet akışının işlev testi | Hazır modül (core/cv_oneri.py, core/basvuru_paketi.py); onay ekranı PROJ-05'te |
 
 Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 
@@ -68,9 +68,17 @@ Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 │   └── main.py
 ├── core/
 │   ├── __init__.py
+│   ├── basvuru_paketi.py
+│   ├── cv_analiz.py
 │   ├── cv_metin.py
 │   ├── cv_model.py
-│   └── kisisel_veri.py
+│   ├── cv_oneri.py
+│   ├── kisisel_veri.py
+│   ├── llm.py
+│   ├── rag.py
+│   └── uyum_skoru.py
+├── data/
+│   └── ilanlar.json
 ├── docs/
 │   ├── .gitkeep
 │   └── spec.md
@@ -78,11 +86,19 @@ Bu ölçümlere ait sonuçlar henüz paylaşılmadı.
 │   └── .gitkeep
 ├── tests/
 │   ├── __init__.py
+│   ├── test_basvuru_paketi.py
+│   ├── test_cv_analiz.py
 │   ├── test_cv_entegrasyon.py
 │   ├── test_cv_metin.py
 │   ├── test_cv_model.py
+│   ├── test_cv_oneri.py
 │   ├── test_iskelet.py
-│   └── test_kisisel_veri.py
+│   ├── test_kisisel_veri.py
+│   ├── test_llm.py
+│   ├── test_llm_yerel_sunucu.py
+│   ├── test_rag.py
+│   ├── test_uyum_entegrasyon.py
+│   └── test_uyum_skoru.py
 └── requirements.txt
 ~~~
 
@@ -113,11 +129,11 @@ flowchart TD
     K[OpenRouter veya Gemini - Canli duman testi yapildi] -.-> F
     K -.-> J
 
-    G --> L[Uyum skoru ve kaynakli gerekce - Planlandi]
+    G --> L[Uyum skoru ve kaynakli gerekce - Hazir modul]
     J --> L
-    L --> M[CV onerileri - Planlandi]
-    M --> N[Kabul / Duzenle / Reddet - Planlandi]
-    N --> O[Onaylanan basvuru paketi - Planlandi]
+    L --> M[CV onerileri - Hazir modul]
+    M --> N[Kabul / Duzenle / Reddet - Hazir modul, ekran planlandi]
+    N --> O[Onaylanan basvuru paketi - Hazir modul]
 ~~~
 
 Mevcut app/main.py bu modülleri kullanıcı akışında birleştirmez.
@@ -179,7 +195,7 @@ python -m pip install -r requirements.txt
 copy .env.example .env
 ~~~
 
-`.env.example`, yapılandırma şablonudur. Mevcut prototipi ve testleri çalıştırmak için API anahtarı gerekmez. LLM modülleri (PROJ-03 (#24)) aşağıdaki değişkenleri kullanır:
+`.env.example`, yapılandırma şablonudur. Mevcut prototipi ve testleri çalıştırmak için API anahtarı gerekmez. LLM modülleri aşağıdaki değişkenleri kullanır:
 
 | Değişken | Açıklama | Örnek |
 |---|---|---|
@@ -189,6 +205,8 @@ copy .env.example .env
 | `LLM_MODEL` | Model adı, zorunlu, varsayılanı yok (OpenRouter'da `sağlayıcı/model` biçiminde) | — |
 | `EMBEDDING_API_KEY` | Embedding anahtarı; yoksa arama yalnızca seyrek modda çalışır | — |
 | `EMBEDDING_PROVIDER` / `EMBEDDING_MODEL` | İsteğe bağlı; varsayılan `gemini` / `gemini-embedding-001` | — |
+| `LLM_TIMEOUT` / `EMBEDDING_TIMEOUT` | İsteğe bağlı; tek ağ adımında bekleme süresi (sn), toplam süreyi sınırlamaz | `60` (varsayılan) |
+| `LLM_TOTAL_TIMEOUT` / `EMBEDDING_TOTAL_TIMEOUT` | İsteğe bağlı; tekrarlar dahil bütün işlemin üst sınırı (sn) | `120` (varsayılan) |
 
 Sağlayıcı değiştirmek için kodu değil yalnızca `.env` dosyasını değiştirmek yeterlidir. `.env` `.gitignore` içindedir; Streamlit Cloud'da anahtarlar Secrets kısmına yazılır.
 
@@ -206,7 +224,7 @@ Tüm proje testlerini çalıştırmak için sanal ortam etkinken:
 python -m pytest -q
 ~~~
 
-Son yerel çalıştırma (05.12.2026, PROJ-03 branch'i): Python 3.12.16 ile 266 testin tamamı 0,97 saniyede geçti; harici API çağrısı yapılmadı. PROJ-03 için GitHub Actions doğrulaması bekleniyor.
+Son yerel çalıştırma (06.12.2026, PROJ-04 branch'i): Python 3.12.16 ile 1149 testin tamamı geçti; gerçek API çağrısı yapılmadı. PROJ-04 için GitHub Actions doğrulaması PR ile görülecektir.
 
 ## 8. Ders gereksinimleri ve kanıtları
 
@@ -217,14 +235,15 @@ Son yerel çalıştırma (05.12.2026, PROJ-03 branch'i): Python 3.12.16 ile 266 
 | PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte okur; dosya güvenlik sınırları mevcut; PDF için OCR yok |
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Dokuz kişisel veri kategorisi için desen tabanlı maskeleme |
 | RAG ve ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, tests/test_rag.py | 32 sentetik ilan; hibrit arama ve kaynak atıfı; eval yapılmadı |
-| LLM ile CV ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, tests/test_llm.py, tests/test_cv_analiz.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel); CV önerileri PROJ-04 kapsamında |
-| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; PROJ-02 CI doğrulaması bekleniyor |
+| LLM ile CV ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, tests/test_llm.py, tests/test_cv_analiz.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel) |
+| Uyum skoru, CV önerileri ve başvuru paketi | Hazır modül; tek seferlik canlı testte başarılı | core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri | Arayüze bağlı değil; eval yapılmadı, 70 puanlık eşik kalibre edilmedi |
+| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; main üzerinde son çalışma (PROJ-03, 5b7800f) başarılı, PROJ-04 PR ile doğrulanacak |
 
 ### Ödevdeki 8 zorunlu bileşen
 
 | # | Zorunlu bileşen (PROJE_ODEVI.md §3) | Durum | Kanıt / planlanan dosya |
 |---|---|---|---|
-| 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | Kısmen hazır: CV modelinde 4 doğrulayıcı | core/cv_model.py, tests/test_cv_model.py |
+| 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | Hazır: CV modelinde 4, uyum/öneri/paket katmanında ek doğrulayıcılar | core/cv_model.py, core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri |
 | 2 | Türkçe derlem üzerinde RAG, kaynak atıflı | Hazır modül; eval yok — PROJ-03 (#24) | core/rag.py, data/ilanlar.json, tests/test_rag.py |
 | 3 | Sıfır maliyetli deploy, gizli bilgiler ortam değişkenlerinde | Planlandı — PROJ-05 (#26) | Streamlit Community Cloud URL, .env.example |
 | 4 | Eval (≥ 15, hedef 30 vaka, en az 5'i zorlayıcı) + red team (≥ 8) + izler + CI | Kısmen hazır: CI var, eval yok — PROJ-06 (#27) | evals/, .github/workflows/ci.yml |
@@ -233,7 +252,7 @@ Son yerel çalıştırma (05.12.2026, PROJ-03 branch'i): Python 3.12.16 ile 266 
 | 7 | Sağlayıcıdan bağımsız kod, en az iki sağlayıcı | Hazır modül; iki sağlayıcı canlı duman testinde başarılı | .env.example, core/llm.py, tests/test_llm.py |
 | 8 | README "AI kullanımı" bölümü | Hazır | §12 |
 
-Hazır doğrulayıcılar (core/cv_model.py): desteklenen maskelenmemiş kişisel veri desenlerinin reddi · tarih yılı 1900–2100 · bitiş tarihi başlangıçtan önce olamaz · tanımsız alan reddi. Planlananlar — PROJ-04 (#25): skor 0–100 · gerekçedeki alıntı ilanda birebir geçmeli · öneri CV'de olmayan beceri eklememeli · gerekçe yaş/cinsiyet/medeni durum/fotoğraf/uyruğa dayanmamalı.
+Hazır doğrulayıcılar (core/cv_model.py): desteklenen maskelenmemiş kişisel veri desenlerinin reddi · tarih yılı 1900–2100 · bitiş tarihi başlangıçtan önce olamaz · tanımsız alan reddi. PROJ-04 ile eklenenler: skor 0–100 ve yeniden hesaplanabilir · ilan alıntısı ilanda birebir geçmeli · önerilen CV metni tek bir CV alıntısına dayanmalı · bilinen korunan özelliklere dayanan şartlar atılır · paket onayı gösterilen taslağa ait olmalı.
 
 ## 9. Değerlendirme
 
@@ -266,7 +285,7 @@ Red-team çalışmasının yürütüldüğüne dair kayıt bulunmuyor. Bu tablo 
 
 ## 10. Maliyet
 
-Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanlar ölçüm yapılınca doldurulacaktır.
+LLM modülleri hazırdır, ancak sistematik maliyet ölçümü yapılmadı. Tek seferlik canlı testlerde kullanılan ücretsiz modellerin bildirdiği maliyet 0'dır; bu bir maliyet tahmini değildir. Aşağıdaki alanlar ölçüm yapılınca doldurulacaktır.
 
 | Ölçüm | Değer |
 |---|---|
@@ -291,7 +310,7 @@ Uygulamada LLM çağrısı ve maliyet ölçümü bulunmuyor. Aşağıdaki alanla
 
 | Araç | Kullanıldığı iş | Bizim yaptığımız |
 |---|---|---|
-| Claude | Ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
+| Claude (Claude Code dahil) | PROJ-03 modülleri ve testleri; PROJ-04 canlı doğrulaması, bulunan dört hatanın düzeltilmesi, regresyon testleri ve belge güncellemesi; ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
 | Codex | Kod yazımı: `core/` modülleri ve testler | Üretilen kodu inceledik, testleri çalıştırdık, gerekli düzeltmeleri yaptık |
 | ChatGPT | Proje ve issue analizi, README ve TESLIM düzenlemeleri, AGENTS.md ve teknik spec taslakları | Öğrenci dosyaları oluşturdu, terminal çıktılarını kontrol etti; son inceleme devam ediyor |
 
@@ -311,7 +330,9 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 - PDF metin çıkarımı OCR yapmaz; taranmış belgelerde metin çıkarılamayabilir.
 - Maskeleme dokuz veri kategorisini kapsar; başlıksız isimler ve çok satırlı adresler gözden kaçabilir.
 - Pydantic CV modeli uygulamada dosya yükleme akışına bağlanmamıştır.
-- LLM ve RAG modülleri arayüze bağlı değildir; canlı olarak yalnızca tek seferlik API testleri yapılmıştır (canlı uygulama demosu yoktur). Uyum skoru ve CV önerileri yoktur.
+- LLM ve RAG modülleri arayüze bağlı değildir; canlı olarak yalnızca tek seferlik API testleri yapılmıştır (canlı uygulama demosu yoktur).
+- Uyum skoru, CV önerileri ve başvuru paketi de yalnızca modül düzeyindedir. **70 puanlık uyum eşiği geçicidir ve kalibre edilmemiştir**; eşik altı ret anlamına gelmez, yalnızca ek onay ister.
+- Modelin ilandan çıkarmadığı şart skora girmez. Son canlı testte model iki zorunlu beceriyi atladı; bu sınırlama artık skor sonucunda ve başvuru paketinde uyarı olarak yer alır. Kanıta dayanan bir öneri de anlamsız veya bozuk cümle olabilir. Ayrıntılar: [TESLIM.md, PROJ-04](TESLIM.md#proj-04--uyum-skoru-cv-önerileri-ve-başvuru-paketi).
 - `openrouter/free` ve `gemini-flash-lite-latest` dinamik modellerdir; sonuçlar birebir tekrarlanabilir değildir.
 - İlan veri kümesi 32 sentetik ilanla sınırlıdır.
 - requirements.txt paket sürümlerini sabitlemez.
@@ -320,8 +341,8 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 
 1. CV çıkarma, maskeleme ve model doğrulamasını Streamlit akışına bağlamak.
 2. PROJ-03 modüllerini (CV çıkarımı, ilan arama, manuel ilan ve gereksinim çıkarımı) arayüze bağlamak ve ilan indeksini önbelleğe almak (PROJ-05).
-3. Kanıtlı uyum değerlendirmesi ve CV önerilerini doğrulayıcılarla geliştirmek.
-4. Sentetik eval ve red-team kümelerini oluşturup sonuçları ölçmek.
+3. PROJ-04 modüllerini öneri ve paket onay ekranlarına bağlamak (PROJ-05).
+4. Sentetik eval ve red-team kümelerini oluşturmak; uyum eşiğini, ağırlıkları, gereksinim çıkarımını ve öneri kalitesini ölçmek (PROJ-06).
 5. Maliyet, güvenlik, kullanıcı bilgilendirmesi ve yayın koşullarını değerlendirmek.
 
 **Otomatik başvuru neden yok?** Projenin ilk fikri, uyumu yüksek ilanlara sistemin kullanıcı adına başvurmasıydı. Bu özelliği kapsam dışı bıraktık:
@@ -343,9 +364,9 @@ PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
 | Issue | Kapsam | Sorumluluk | Durum |
 |---|---|---|---|
 | PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Dokümantasyon hazırlandı; 67 birim test başarılı |
-| PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Yerel modüller ve entegrasyon testleri tamamlandı; PR bekleniyor |
-| PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Modüller, çevrimdışı testler ve canlı duman testleri tamam; PR bekleniyor |
-| PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Planlandı |
+| PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Tamamlandı; main'e birleştirildi (PR #33) |
+| PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Tamamlandı; main'e birleştirildi (PR #34) |
+| PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Modüller ve testler hazır; bağımsız denetim ve PR bekleniyor |
 | PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kısmen hazır; başlangıç ekranı var, tam akış ve yayınlama yok |
 | PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Kısmen hazır; güvenlik/perf değerlendirmesi bekliyor |
 | PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Planlandı |
