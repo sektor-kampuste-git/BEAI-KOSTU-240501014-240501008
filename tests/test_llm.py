@@ -321,3 +321,27 @@ def test_gemini_normalizasyonu_vektor_kontrollerini_atlamaz():
     sdk.embeddings.create(model="m", input=[]).data[1].embedding[0] = float("nan")
     with pytest.raises(LLMHatasi):
         _gemini_istemci(sdk).embed(["a", "b"])
+
+
+# --- LLM_MAX_TOKENS ---
+
+_TOKEN_ORTAMI = {"LLM_PROVIDER": "openrouter", "LLM_API_KEY": SAHTE_ANAHTAR, "LLM_MODEL": "m"}
+
+
+@pytest.mark.parametrize("saglayici", ["openrouter", "gemini"])
+@pytest.mark.parametrize("deger, beklenen", [(None, None), ("", None), ("  ", None), (" 2048 ", 2048), ("999999", 999999)])
+def test_max_tokens_ayari(saglayici, deger, beklenen):
+    ortam = _TOKEN_ORTAMI | {"LLM_PROVIDER": saglayici} | ({} if deger is None else {"LLM_MAX_TOKENS": deger})
+    assert ayarlari_yukle(ortam=ortam).max_tokens == beklenen
+
+
+@pytest.mark.parametrize("deger", ["0", "-5", "1.5", "abc", "1e3", "1000000", "9" * 5000, "٣"])
+def test_gecersiz_max_tokens_anlasilir_hata_verir(deger):
+    with pytest.raises(LLMYapilandirmaHatasi, match="LLM_MAX_TOKENS") as hata:
+        ayarlari_yukle(ortam=_TOKEN_ORTAMI | {"LLM_MAX_TOKENS": deger})
+    assert SAHTE_ANAHTAR not in str(hata.value)
+
+
+def test_max_tokens_embedding_ayarini_etkilemez():
+    ortam = {"EMBEDDING_API_KEY": SAHTE_ANAHTAR, "LLM_MAX_TOKENS": "abc", "EMBEDDING_MAX_TOKENS": "abc"}
+    assert ayarlari_yukle("EMBEDDING", ortam=ortam).max_tokens is None

@@ -233,3 +233,38 @@ def test_toplam_sure_ayari():
         for deger in ("0", "-1", "inf", "nan", "abc"):
             with pytest.raises(LLMYapilandirmaHatasi):
                 ayarlari_yukle(ortam=ortam | {ad: deger})
+
+
+# --- Token sınırı ---
+
+
+@pytest.mark.parametrize("max_tokens", [None, 256])
+def test_max_tokens_yalnizca_tanimliysa_gonderilir(sunucu, monkeypatch, max_tokens):
+    istekler = []
+    sunucu.yanit = json_yanit({"deger": 3})
+    istemci = sunucu.istemci()
+    istemci.ayarlar = istemci.ayarlar.model_copy(update={"max_tokens": max_tokens})
+    ozgun = istemci._sinirli_calistir
+
+    def kaydet(islem):
+        async def kaydeden(sdk):
+            async def istek_kancasi(istek):
+                istekler.append(json.loads(istek.content))
+
+            sdk._client.event_hooks["request"].append(istek_kancasi)
+            return await islem(sdk)
+
+        return ozgun(kaydeden)
+
+    monkeypatch.setattr(istemci, "_sinirli_calistir", kaydet)
+    assert istemci.yapilandirilmis_yanit(Cikti, "s", "k").deger == 3
+    (istek,) = istekler
+    assert istek.get("max_tokens") == max_tokens and ("max_tokens" in istek) == (max_tokens is not None)
+
+
+def test_token_sinirinda_kesilen_yanit_anlasilir_hata_verir(sunucu):
+    yanit = json.loads(govde({}))
+    yanit["choices"][0] |= {"finish_reason": "length", "message": {"role": "assistant", "content": '{"deger":'}}
+    sunucu.yanit = json_yanit(json.dumps(yanit).encode())
+    _, mesaj = hata_suresi(lambda: sunucu.istemci().yapilandirilmis_yanit(Cikti, "s", "k"))
+    assert "token sınırında kesildi" in mesaj and sunucu.istek == 1

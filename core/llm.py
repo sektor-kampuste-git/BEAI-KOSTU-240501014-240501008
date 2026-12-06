@@ -8,6 +8,7 @@ hata mesajlarına eklenmez.
 import asyncio
 import math
 import os
+import re
 from collections.abc import Awaitable, Callable, Mapping
 from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal, Self, TypeVar
@@ -41,6 +42,7 @@ VARSAYILAN_EMBEDDING_MODELI = "gemini-embedding-001"
 VARSAYILAN_ZAMAN_ASIMI = 60.0
 # Bir işlemin SDK ve instructor tekrarları ile aradaki beklemeler dahil üst sınırı.
 VARSAYILAN_TOPLAM_SURE = 120.0
+AZAMI_MAX_TOKENS = 999_999
 
 
 class LLMHatasi(RuntimeError):
@@ -62,6 +64,8 @@ class LLMAyarlari(BaseModel):
     model: str = Field(min_length=1)
     zaman_asimi: float = Field(default=VARSAYILAN_ZAMAN_ASIMI, gt=0, allow_inf_nan=False)
     toplam_sure: float = Field(default=VARSAYILAN_TOPLAM_SURE, gt=0, allow_inf_nan=False)
+    # Tek yanıtın token üst sınırı; None ise istekte gönderilmez ve sağlayıcının varsayılanı geçerlidir.
+    max_tokens: int | None = Field(default=None, ge=1, le=AZAMI_MAX_TOKENS)
 
     @model_validator(mode="after")
     def adresi_dogrula(self) -> Self:
@@ -132,6 +136,7 @@ def ayarlari_yukle(
 ) -> LLMAyarlari:
     """`<ONEK>_PROVIDER`, `<ONEK>_API_KEY`, `<ONEK>_MODEL` ve isteğe bağlı
     `<ONEK>_BASE_URL`, `<ONEK>_TIMEOUT`, `<ONEK>_TOTAL_TIMEOUT` değişkenlerinden ayar üretir.
+    İsteğe bağlı `LLM_MAX_TOKENS` yalnızca sohbet modeli için okunur.
 
     `ortam` verilmezse .env dosyası (varsa) yüklenir ve os.environ okunur.
     EMBEDDING için sağlayıcı varsayılanı gemini, model varsayılanı
@@ -171,6 +176,12 @@ def ayarlari_yukle(
     if not model:
         raise LLMYapilandirmaHatasi(f"{onek}_MODEL tanımlı değil.")
 
+    max_tokens = oku("MAX_TOKENS") if onek == "LLM" else ""
+    if max_tokens and not re.fullmatch(r"[1-9][0-9]{0,5}", max_tokens):
+        raise LLMYapilandirmaHatasi(
+            f"LLM_MAX_TOKENS 1 ile {AZAMI_MAX_TOKENS} arasında bir tam sayı olmalıdır."
+        )
+
     zaman_asimi = oku("TIMEOUT") or VARSAYILAN_ZAMAN_ASIMI
     try:
         return LLMAyarlari(
@@ -180,6 +191,7 @@ def ayarlari_yukle(
             model=model,
             zaman_asimi=zaman_asimi,
             toplam_sure=oku("TOTAL_TIMEOUT") or VARSAYILAN_TOPLAM_SURE,
+            max_tokens=int(max_tokens) if max_tokens else None,
         )
     except ValidationError:
         raise LLMYapilandirmaHatasi(
@@ -261,6 +273,8 @@ class LLMIstemcisi:
                 {"role": "user", "content": kullanici},
             ],
         }
+        if self.ayarlar.max_tokens is not None:
+            istek["max_tokens"] = self.ayarlar.max_tokens
 
         def asenkron(sdk: Any) -> Awaitable[ModelT]:
             import instructor
@@ -277,6 +291,8 @@ class LLMIstemcisi:
         except Exception as hata:
             # Özgün mesaj istem, yanıt veya hassas veri içerebilir; taşımıyoruz.
             tur = type(hata).__name__
+            if tur == "IncompleteOutputException":
+                tur = "yanıt token sınırında kesildi"
         raise LLMHatasi(
             f"{self.ayarlar.saglayici} yapılandırılmış yanıt üretemedi ({tur})."
         ) from None

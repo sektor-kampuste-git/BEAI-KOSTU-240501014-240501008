@@ -1,0 +1,329 @@
+"""Kullanıcı oturumu, paylaşılan ilan indeksi ve kullanım sınırları.
+
+Kullanıcıya ait her şey yalnızca `st.session_state` içindeki `Oturum` nesnesinde durur; ham CV
+metni hiç saklanmaz. `st.cache_resource` bütün kullanıcılar arasında paylaşılır. Bu yüzden
+önbellekteki işlevler kullanıcı verisi parametresi almaz: yalnızca sentetik ilanlar ve onların
+indeksi paylaşılır. Günlük sayaçlar modül düzeyindedir ve yalnızca gün ile adet tutar.
+"""
+
+import os
+import re
+from collections.abc import Callable, Mapping
+from dataclasses import dataclass, field
+from datetime import UTC, date, datetime
+from threading import Lock, RLock
+from typing import Any
+
+import streamlit as st
+
+from core.basvuru_paketi import BasvuruPaketi, PaketAyarlari, basvuru_paketi_dogrula
+from core.cv_analiz import CVCikarimSonucu, CVOnizleme, GozdenGecirmeOnayi
+from core.cv_oneri import OneriSonucu
+from core.llm import LLMAyarlari, LLMHatasi, LLMIstemcisi, LLMYapilandirmaHatasi, ayarlari_yukle
+from core.rag import Ilan, IlanGereksinimleri, IlanIndeksi, ilanlari_yukle
+from core.uyum_skoru import UyumSonucu
+
+_OTURUM_ANAHTARI = "beai_oturum"
+VARSAYILAN_OTURUM_SINIRI = 15
+VARSAYILAN_GUNLUK_SINIR = 200
+# Embedding servisi geçici olarak kapalıysa indeks yerel aramayla kurulur; süre dolunca yeniden denenir.
+_INDEKS_OMRU_SN = 3600
+
+
+class OturumHatasi(ValueError):
+    """Adım sırası veya onay geçersiz; mesaj CV ya da ilan içeriği taşımaz."""
+
+
+class KullanimSiniriHatasi(LLMHatasi):
+    """Kullanım sınırı doldu; istek sağlayıcıya gönderilmedi."""
+
+
+# --- Oturum verisi ---
+
+
+@dataclass(repr=False)  # repr CV içeriğini loglara taşıyabilir.
+class Oturum:
+    """Tek kullanıcının akışı. Alanlar yalnızca aşağıdaki metotlarla değiştirilmelidir.
+
+    Bir adım değişince ona dayanan bütün sonuçlar ve onaylar silinir:
+    CV önizlemesi → CV onayı → CV çıkarımı ┐
+                        ilan → gereksinimler ┴→ uyum → öneriler → onaylı paket
+
+    Streamlit yeni etkileşimde eski betiğin bitmesini beklemez; aynı oturumda iki iş parçacığı
+    çalışabilir. Bu yüzden sonuçlar üretildikleri girdiyle birlikte kaydedilir ve girdi artık
+    güncel değilse reddedilir. Çağıran, girdiyi işlem başlamadan önce değişkene almalıdır.
+    """
+
+    onizleme: CVOnizleme | None = None
+    cv_onayi: GozdenGecirmeOnayi | None = None
+    cikarim: CVCikarimSonucu | None = None
+    ilan: Ilan | None = None
+    gereksinimler: IlanGereksinimleri | None = None
+    uyum: UyumSonucu | None = None
+    referans_tarihi: date | None = None
+    oneriler: OneriSonucu | None = None
+    paket: BasvuruPaketi | None = None
+    kullanilan_istek: int = 0
+    # Denetim ile yazmayı birleştirir. Kilit altında model çağrısı veya uzun hesaplama yapılmaz.
+    _kilit: Any = field(default_factory=RLock, init=False, compare=False)
+
+    def cv_ayarla(self, onizleme: CVOnizleme | None) -> None:
+        """Yeni CV'de eski onay ve sonuçları siler; aynı CV yeniden verilirse hiçbir şey değişmez."""
+        with self._kilit:
+            if onizleme == self.onizleme:
+                return
+            self.cv_onayini_geri_al()
+            self.onizleme = onizleme
+
+    def cv_onayla(self, gosterilen_ozet: str) -> None:
+        """Onayı, kullanıcının ekranda gördüğü maskeli metnin özetine bağlar."""
+        with self._kilit:
+            if self.onizleme is None or gosterilen_ozet != self.onizleme.ozet:
+                raise OturumHatasi("Onaylanan metin güncel CV'ye ait değil. Lütfen yeniden inceleyin.")
+            self.cv_onayi = GozdenGecirmeOnayi(onizleme_ozeti=gosterilen_ozet, onaylandi=True)
+
+    def cv_onayini_geri_al(self) -> None:
+        with self._kilit:
+            self.cv_onayi = self.cikarim = None
+            self._uyumu_sil()
+
+    def cikarim_kaydet(self, cikarim: CVCikarimSonucu, onizleme_ozeti: str) -> None:
+        """`onizleme_ozeti`, çıkarımın yapıldığı maskeli metnin özetidir."""
+        with self._kilit:
+            if self.cv_onayi is None:
+                raise OturumHatasi("Önce maskeli CV metnini onaylayın.")
+            if onizleme_ozeti != self.cv_onayi.onizleme_ozeti:
+                raise OturumHatasi("Analiz önceki CV'ye ait olduğu için kaydedilmedi.")
+            self._uyumu_sil()
+            self.cikarim = cikarim
+
+    def ilan_ayarla(self, ilan: Ilan | None) -> None:
+        """Yeni ilanda gereksinimleri ve sonuçları siler; CV, onayı ve çıkarımı korunur."""
+        with self._kilit:
+            if ilan == self.ilan:
+                return
+            self._uyumu_sil()
+            self.gereksinimler = None
+            self.ilan = ilan
+
+    def gereksinimleri_kaydet(self, gereksinimler: IlanGereksinimleri) -> None:
+        with self._kilit:
+            self._ilan_denetle(gereksinimler.ilan_id)
+            self._uyumu_sil()
+            self.gereksinimler = gereksinimler
+
+    def uyum_kaydet(
+        self,
+        uyum: UyumSonucu,
+        referans_tarihi: date,
+        *,
+        onizleme_ozeti: str,
+        cikarim: CVCikarimSonucu,
+        gereksinimler: IlanGereksinimleri,
+    ) -> None:
+        """Skoru, hesaplandığı CV metni ve nesneler hâlâ güncelse kaydeder.
+
+        `onizleme_ozeti`, skor hesabına verilen maskeli metnin özetidir.
+        Sonraki adımlar aynı sonucu doğrulayabilsin diye hesaplama tarihi de saklanır.
+        """
+        with self._kilit:
+            if self.cikarim is None or self.gereksinimler is None:
+                raise OturumHatasi("Önce CV ve ilan analizini tamamlayın.")
+            self._ilan_denetle(uyum.ilan_id)
+            if self.cv_onayi is None or onizleme_ozeti != self.cv_onayi.onizleme_ozeti:
+                raise OturumHatasi("Skor önceki CV metnine ait olduğu için kaydedilmedi.")
+            if cikarim is not self.cikarim or gereksinimler is not self.gereksinimler:
+                raise OturumHatasi("Skor önceki CV veya ilan analizine ait olduğu için kaydedilmedi.")
+            self._uyumu_sil()
+            self.uyum, self.referans_tarihi = uyum, referans_tarihi
+
+    def onerileri_kaydet(self, oneriler: OneriSonucu, *, uyum: UyumSonucu) -> None:
+        """Önerileri, üretildikleri `uyum` nesnesi hâlâ oturumdaysa kaydeder.
+
+        Öneriler veya kararları değişince eski paket onayı geçersiz olur.
+        """
+        with self._kilit:
+            if self.uyum is None:
+                raise OturumHatasi("Önce uyum skorunu hesaplayın.")
+            self._ilan_denetle(oneriler.ilan_id)
+            # Eşit görünen iki skor farklı CV'lerden gelebilir; bu yüzden nesne kimliği aranır.
+            if uyum is not self.uyum:
+                raise OturumHatasi("Öneriler önceki skora ait olduğu için kaydedilmedi.")
+            if oneriler != self.oneriler:
+                self.paket = None
+                self.oneriler = oneriler
+
+    def paket_kaydet(self, paket: BasvuruPaketi, *, ayarlar: PaketAyarlari | None = None) -> None:
+        """Paketi güncel girdilerden yeniden doğrular; `ayarlar` paketi oluşturanla aynı olmalıdır."""
+        girdiler = self._paket_girdileri()
+        if any(girdi is None for girdi in girdiler):
+            raise OturumHatasi("Önce önerileri inceleyin.")
+        cikarim, *digerleri, referans_tarihi = girdiler
+        try:
+            # Yeniden hesaplama kilit dışında yapılır; diğer işlemler beklemez.
+            basvuru_paketi_dogrula(
+                paket, cikarim.cv, *digerleri, referans_tarihi=referans_tarihi, ayarlar=ayarlar
+            )
+            gecerli = True
+        except ValueError:
+            gecerli = False
+        with self._kilit:
+            # Doğrulama sürerken girdilerden biri değiştiyse sonuç artık geçerli değildir.
+            guncel = all(a is b for a, b in zip(girdiler, self._paket_girdileri(), strict=True))
+            if not gecerli or not guncel:
+                raise OturumHatasi("Paket güncel CV, ilan ve kararlarla uyuşmuyor. Lütfen yeniden oluşturun.")
+            self.paket = paket
+
+    def istek_hakki_al(self, sinirlar: "KullanimSinirlari", sayac: "GunlukSayac") -> None:
+        """Oturum ve günlük hakkı tek adımda denetleyip düşer; hak yoksa KullanimSiniriHatasi verir.
+
+        Kilit sırası her zaman oturum → sayaçtır; sayaç oturum kilidini hiç almaz.
+        """
+        with self._kilit:
+            if self.kullanilan_istek >= sinirlar.oturum:
+                raise KullanimSiniriHatasi("Bu oturumdaki yapay zekâ kullanım sınırına ulaştınız.")
+            if not sayac.hak_al(sinirlar.gunluk):
+                raise KullanimSiniriHatasi(
+                    "Uygulamanın günlük yapay zekâ kullanım sınırı doldu. Lütfen yarın yeniden deneyin."
+                )
+            self.kullanilan_istek += 1
+
+    def verileri_temizle(self) -> None:
+        """Bütün kullanıcı verisini siler; kullanım sayacı sınır aşılamasın diye korunur."""
+        with self._kilit:
+            self.cv_ayarla(None)
+            self.ilan_ayarla(None)
+
+    def _paket_girdileri(self) -> tuple[Any, ...]:
+        with self._kilit:
+            return (
+                self.cikarim, self.onizleme, self.ilan, self.gereksinimler,
+                self.uyum, self.oneriler, self.referans_tarihi,
+            )  # fmt: skip
+
+    def _uyumu_sil(self) -> None:
+        self.uyum = self.referans_tarihi = self.oneriler = self.paket = None
+
+    def _ilan_denetle(self, ilan_id: str) -> None:
+        if self.ilan is None or ilan_id != self.ilan.id:
+            raise OturumHatasi("Sonuç seçili ilana ait değil.")
+
+
+def oturum_al() -> Oturum:
+    """Bu tarayıcı oturumuna ait veriyi döndürür; yoksa boş oluşturur."""
+    if _OTURUM_ANAHTARI not in st.session_state:
+        st.session_state[_OTURUM_ANAHTARI] = Oturum()
+    return st.session_state[_OTURUM_ANAHTARI]
+
+
+# --- Kullanım sınırları ---
+
+
+@dataclass(frozen=True)
+class KullanimSinirlari:
+    oturum: int = VARSAYILAN_OTURUM_SINIRI
+    gunluk: int = VARSAYILAN_GUNLUK_SINIR
+
+
+def sinirlari_yukle(ortam: Mapping[str, str] | None = None) -> KullanimSinirlari:
+    """`OTURUM_ISTEK_SINIRI` ve `GUNLUK_ISTEK_SINIRI` değişkenlerini okur."""
+    if ortam is None:
+        from dotenv import load_dotenv
+
+        load_dotenv(override=False)
+        ortam = os.environ
+
+    def oku(ad: str, varsayilan: int) -> int:
+        deger = (ortam.get(ad) or "").strip()
+        if not deger:
+            return varsayilan
+        if not re.fullmatch(r"[1-9][0-9]{0,5}", deger):
+            raise LLMYapilandirmaHatasi(f"{ad} 1 ile 999999 arasında bir tam sayı olmalıdır.")
+        return int(deger)
+
+    return KullanimSinirlari(
+        oturum=oku("OTURUM_ISTEK_SINIRI", VARSAYILAN_OTURUM_SINIRI),
+        gunluk=oku("GUNLUK_ISTEK_SINIRI", VARSAYILAN_GUNLUK_SINIR),
+    )
+
+
+class GunlukSayac:
+    """Bütün oturumların günlük istek sayısı; kullanıcıya ait hiçbir bilgi tutmaz."""
+
+    def __init__(self, bugun: Callable[[], date] = lambda: datetime.now(UTC).date()) -> None:
+        self._bugun = bugun
+        self._kilit = Lock()
+        self._gun = bugun()
+        self._adet = 0
+
+    def hak_al(self, sinir: int) -> bool:
+        with self._kilit:
+            gun = self._bugun()
+            if gun != self._gun:
+                self._gun, self._adet = gun, 0
+            if self._adet >= sinir:
+                return False
+            self._adet += 1
+            return True
+
+
+# Önbellekte tutulmaz: Streamlit'in önbellek temizleme isteğini her ziyaretçi gönderebilir.
+_LLM_SAYACI = GunlukSayac()
+_EMBEDDING_SAYACI = GunlukSayac()
+
+
+class SinirliIstemci(LLMIstemcisi):
+    """Her `yapilandirilmis_yanit` çağrısından önce oturumun ve uygulamanın kalan hakkını denetler.
+
+    Devralınan `embed` bu sınıfta denetlenmez; ilan aramasının embedding istekleri `ilan_indeksi`
+    içinde ayrı günlük sayaçla sınırlanır. Başarısız işlem de sağlayıcı kotasını harcayabildiğinden
+    hak geri verilmez.
+    """
+
+    def __init__(
+        self,
+        ayarlar: LLMAyarlari,
+        oturum: Oturum,
+        sinirlar: KullanimSinirlari,
+        sayac: GunlukSayac,
+        sdk_istemcisi: Any = None,
+    ) -> None:
+        super().__init__(ayarlar, sdk_istemcisi)
+        self._oturum, self._sinirlar, self._sayac = oturum, sinirlar, sayac
+
+    def yapilandirilmis_yanit(self, *args: Any, **kwargs: Any) -> Any:
+        self._oturum.istek_hakki_al(self._sinirlar, self._sayac)
+        return super().yapilandirilmis_yanit(*args, **kwargs)
+
+
+def istemci_olustur(oturum: Oturum) -> SinirliIstemci:
+    """Ekranların kullanacağı tek LLM istemcisi. Eksik ayarda LLMYapilandirmaHatasi verir."""
+    return SinirliIstemci(ayarlari_yukle("LLM"), oturum, sinirlari_yukle(), _LLM_SAYACI)
+
+
+# --- Paylaşılan sentetik ilan verisi ---
+
+
+@st.cache_resource(show_spinner=False)
+def sentetik_ilanlar() -> tuple[Ilan, ...]:
+    return tuple(ilanlari_yukle())
+
+
+@st.cache_resource(ttl=_INDEKS_OMRU_SN, show_spinner=False)
+def ilan_indeksi() -> IlanIndeksi:
+    """Yalnızca sentetik ilanların indeksi; manuel ilanlar kullanıcıya aittir ve buraya girmez.
+
+    Embedding ayarı yoksa, servis hata verirse veya günlük sınır dolarsa yerel arama kullanılır.
+    """
+    try:
+        istemci = LLMIstemcisi(ayarlari_yukle("EMBEDDING"))
+        sinir = sinirlari_yukle().gunluk
+    except LLMYapilandirmaHatasi:
+        return IlanIndeksi(list(sentetik_ilanlar()))
+
+    def embed(metinler: list[str]) -> list[list[float]]:
+        if not _EMBEDDING_SAYACI.hak_al(sinir):
+            raise KullanimSiniriHatasi("Günlük embedding sınırı doldu.")
+        return istemci.embed(metinler)
+
+    return IlanIndeksi(list(sentetik_ilanlar()), embedder=embed)
