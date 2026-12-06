@@ -132,3 +132,17 @@ def kisisel_verileri_maskele(metin: str) -> str:
 
     parcalar.append(metin[son_konum:])
     return "".join(parcalar)
+
+
+# Maskeleme desenlerinin kaçırabileceği biçimler için ek, temkinli tarama.
+_ARTIK_DESENLER = (
+    re.compile(r"(?<!\d)\d{10,}(?!\d)"),  # uzun sayı dizileri (kimlik/telefon/hesap)
+    re.compile(r"\S@\S"),  # biçimi bozuk e-posta adayları
+)
+
+
+def kisisel_veri_kalmis(metin: str) -> bool:
+    """Metin, harici bir sağlayıcıya gönderilemeyecek olası kişisel veri içeriyor mu?"""
+    return kisisel_verileri_maskele(metin) != metin or any(
+        desen.search(metin) for desen in _ARTIK_DESENLER
+    )

@@ -27,7 +27,7 @@ from pydantic import (
 )
 from qdrant_client import QdrantClient, models
 
-from core.kisisel_veri import kisisel_verileri_maskele
+from core.kisisel_veri import kisisel_veri_kalmis, kisisel_verileri_maskele
 from core.llm import LLMHatasi, LLMIstemcisi, embedding_dogrula
 
 VARSAYILAN_ILAN_YOLU = Path(__file__).resolve().parent.parent / "data" / "ilanlar.json"
@@ -161,12 +161,98 @@ def _alinti_sec(ilan: Ilan, sorgu: str) -> str:
     return max(satirlar, key=lambda s: len(sorgu_terimleri & set(tokenlestir(s))))
 
 
+# --- Mesleki kelime denetimi (arama sorgusu ve kanıt alıntıları) ---
+
+# Bir değerin kişi adı değil mesleki içerik olduğunu gösteren kelime başlangıçları.
+_MESLEKI = re.compile(
+    r"(?:yazılım|bilişim|teknoloji|holding|banka|sigorta|şirket|ltd|üniversite|fakülte|lise|okul|enstitü"
+    r"|hastane|belediye|bakanlı|vakf|derneğ|market|mağaza|lojistik|danışman|ajans|medya|sanayi|ticaret"
+    r"|otomotiv|enerji|inşaat|tekstil|gıda|turizm|otel|restoran|kafe|hukuk|büro|geliştirici|mühendis|uzman"
+    r"|analist|yönetici|müdür|asistan|staj|temsilci|teknisyen|tekniker|operatör|tasarım|öğretmen|koordinatör"
+    r"|sorumlu|programcı|kıdemli|junior|senior|developer|engineer|manager|analyst|backend|frontend|mobil|web"
+    r"|veri|sistem|teknik|destek|satış|pazarlama|muhasebe|finans|bilgisayar|elektrik|elektronik|makine"
+    r"|endüstri|işletme|iktisat|matematik|istatistik|fizik|kimya|biyoloji|tarih|edebiyat|ekonomi|iletişim"
+    r"|grafik|bilim|yazar|yazım|madenci|taşımacı|ulaştırma|işleme|analiz|düzenleme|yönetim|planlama)"
+)
+# Desenle tanınamayan adlar için sık kullanılan ön adlar.
+_ON_ADLAR = frozenset(
+    """ahmet ali alper arda asya aslı ayhan aylin ayşe ayşegül aysel barış başak berk berkay beste betül
+    beyza buğra burak burcu büşra can canan cem cemal cemre ceren damla defne deniz derya dilara doğan
+    ebru ece eda ege elif emine emir emre engin enes eray erdem eren erhan esra eylül eymen fatih fatma
+    ferhat furkan gamze gizem gökhan gül gülşen hakan halil hande hasan hatice hilal hülya hüseyin
+    ibrahim ilker irem ismail kaan kadir kemal kerem koray kübra leyla mahmut mehmet melek melis meltem
+    meryem merve mert metin miraç murat mustafa nazlı neslihan nur nuray oğuz okan onur orhan osman
+    ozan ömer özge özgür özlem pelin pınar ramazan recep rabia salih seda selim selin sema serdar serkan
+    sevgi sibel sinan sude süleyman şeyma şule taner tolga tuba tuğba tuğçe tuncay ufuk uğur umut ümit
+    volkan yasemin yasin yavuz yiğit yunus yusuf zehra zeynep""".split()
+)
+# Aynı zamanda sıradan kelime olan adlar: mesleki bir kelimeyle birlikteyse ad sayılmaz.
+_COK_ANLAMLI_ADLAR = frozenset(
+    "metin can deniz barış umut gül derya ege sevgi özgür ufuk engin doğan onur eylül emir melek nur".split()
+)
+# İlan veri kümesinde geçmese de kişisel veri olmadığı bilinen teknoloji adları.
+BILINEN_TEKNOLOJILER = frozenset(
+    """python java javascript typescript go golang rust ruby php perl scala kotlin swift dart matlab c r sql
+    nosql html css sass react native angular vue svelte next nuxt node js express nest django flask fastapi
+    spring boot laravel rails net asp dotnet blazor unity unreal flutter xamarin android ios swiftui xcode
+    postgresql postgres mysql mariadb sqlite oracle mongodb redis memcached cassandra elasticsearch
+    neo4j snowflake bigquery hive hadoop spark kafka rabbitmq airflow dbt etl tableau power bi qlik looker
+    excel word powerpoint office sap erp crm salesforce jira confluence trello git github gitlab bitbucket
+    jenkins ci cd docker kubernetes k8s helm terraform ansible puppet prometheus grafana zabbix linux
+    ubuntu windows bash powershell aws azure gcp google cloud devops rest api graphql grpc soap
+    tensorflow pytorch keras sklearn scikit learn pandas numpy scipy opencv nlp llm rag mlops machine
+    learning deep selenium cypress jest junit pytest postman figma sketch adobe photoshop illustrator
+    indesign premiere autocad solidworks catia ansys plc scada agile scrum kanban bpmn uml seo sem ads
+    analytics wordpress shopify magento apache nginx tcp ip vpn siem""".split()
+)
+_AD_SADELESTIR = str.maketrans("ışğüöçâ", "isguoca")
+_SADE_ON_ADLAR = frozenset(ad.translate(_AD_SADELESTIR) for ad in _ON_ADLAR)
+
+
+def on_ad_mi(kelime: str) -> bool:
+    """Küçük harfli kelime sık kullanılan bir ön ad mı? ("ayse" ve "ayşe" aynı sayılır)"""
+    return kelime.translate(_AD_SADELESTIR) in _SADE_ON_ADLAR
+
+
+def mesleki_kelime_mi(kelime: str) -> bool:
+    return not on_ad_mi(kelime) and (
+        kelime in BILINEN_TEKNOLOJILER or _MESLEKI.match(kelime) is not None
+    )
+
+
+def _kelimeler(metin: str) -> list[str]:
+    return re.findall(r"[^\W_]+", kucuk_harf(metin))
+
+
+def guvenli_mesleki_ifade(deger: str) -> str:
+    """Modelin doldurduğu bir CV değerinden kişisel ve hassas içeriği ayıklar.
+
+    Hassas değer tümüyle atılır. Kişi adı içeren değerden yalnızca mesleki kelimeler kalır
+    ("Ayşe Yılmaz Backend Geliştirici" → "Backend Geliştirici"). Diğer değerler değişmez.
+    """
+    if kisisel_veri_kalmis(deger) or korunan_ozellik_iceriyor(deger):
+        return ""
+    kelimeler = _kelimeler(deger)
+    adlar = {k for k in kelimeler if on_ad_mi(k)}
+    if any(map(mesleki_kelime_mi, kelimeler)):
+        adlar -= _COK_ANLAMLI_ADLAR
+    if not adlar:
+        return deger
+    return " ".join(
+        p for p in deger.split() if (icerik := _kelimeler(p)) and all(map(mesleki_kelime_mi, icerik))
+    )
+
+
 class IlanIndeksi:
     """Bellek içi Qdrant koleksiyonunda ilanları dense + sparse olarak indeksler."""
 
     def __init__(self, ilanlar: list[Ilan], embedder: Embedder | None = None) -> None:
         self._ilanlar = list(ilanlar)
         self._embedder = embedder
+        # Manuel ilan kişi adı içerebilir; güvenli sözlük yalnızca sentetik veriden kurulur.
+        self._sozluk = {
+            k for i in self._ilanlar if i.kaynak == "sentetik" for k in _kelimeler(f"{i.baslik} {i.metin}")
+        }
         self._qdrant = QdrantClient(":memory:")
         metinler = [f"{i.baslik}\n{i.metin}" for i in self._ilanlar]
 
@@ -209,6 +295,23 @@ class IlanIndeksi:
     def hibrit_aktif(self) -> bool:
         return self._embedder is not None
 
+    def _disari_gidecek_sorgu(self, sorgu: str) -> str:
+        """Embedding sağlayıcısına yalnızca mesleki olduğu doğrulanan kelimeleri bırakır.
+
+        Sorguda olası kişisel veri veya korunan özellik varsa hiçbir şey gönderilmez.
+        """
+        if "@" in sorgu or kisisel_veri_kalmis(sorgu) or korunan_ozellik_iceriyor(sorgu):
+            return ""
+
+        def guvenli(kelime: str) -> bool:
+            if on_ad_mi(kelime) and kelime not in _COK_ANLAMLI_ADLAR:
+                return False
+            return kelime in self._sozluk and not kelime.isdigit() or mesleki_kelime_mi(kelime)
+
+        return " ".join(
+            p for p in sorgu.split() if (icerik := _kelimeler(p)) and all(map(guvenli, icerik))
+        )
+
     def ara(self, sorgu: str, limit: int = 5) -> AramaSonucu:
         if not sorgu or not sorgu.strip():
             raise ValueError("Arama sorgusu boş olamaz.")
@@ -216,10 +319,11 @@ class IlanIndeksi:
         seyrek = seyrek_vektor(sorgu)
 
         yogun = None
-        if self._embedder is not None:
+        dis_sorgu = self._disari_gidecek_sorgu(sorgu) if self._embedder is not None else ""
+        if self._embedder is not None and dis_sorgu:
             try:
                 # Sorgu vektörü indeks boyutuyla aynı olmalı; değilse seyrek aramaya dön.
-                yogun = embedding_dogrula(self._embedder([sorgu]), 1, self._boyut)[0]
+                yogun = embedding_dogrula(self._embedder([dis_sorgu]), 1, self._boyut)[0]
             except LLMHatasi:
                 yogun = None
 
@@ -322,6 +426,66 @@ _OLUMLU = re.compile(
     r"|geliştiriyorum|çalıştım|çalışıyorum|deneyim\w*|tecrübe\w*|yetkin\w*|hakim\w*"
     r"|hâkim\w*|uzman\w*|ileri|orta|iyi)(?!\w)"
 )
+# Çekimli Türkçe ve İngilizce olumsuzluklar, yukarıdaki kapalı listedeki karşılıklarına
+# çevrilir. Kural eklemek için tek yer burasıdır; CV ve skor modülleri de bunu kullanır.
+_OLUMSUZ_FIIL = (
+    r"(?:bil|kullan|çalış|geliştir|yap|bulun|gör|dene|deneyimle|uygula|edin|al|ara|aran|bekle"
+    r"|beklen|gerek|iste|isten|sayıl|edil|değerlendiril)"
+    r"[ae]?m(?:[ıiuü]yor\w*|[ae]d[ıi]\w*|[ae]m[ıi]ş\w*|[ae]m[ae]kt[ae]\w*|[ae]z(?:d[ıi]r)?)"
+)
+_BILGI = r"(?:bilgi|deneyim|tecrübe)"
+_EN_BILGI = r"(?:experience|knowledge|background|exposure|skills?|familiarity)"
+# Nesnesinden önce gelen İngilizce olumsuzluk: "no experience with X, Y".
+_EN_ONCUL = re.compile(
+    rf"(?<!\w)(?:(?:no|lack(?:s|ing)?(?:\s+of)?)\s+(?:\w+\s+){{0,2}}?{_EN_BILGI}\s+(?:with|in|of|on|using)"
+    r"|(?:not|\w+n't)\s+(?:yet\s+|really\s+)?(?:familiar\s+with|experienced\s+(?:with|in)"
+    r"|proficient\s+(?:with|in)|know|use[d]?|worked\s+with|have\s+\w+\s+(?:with|in))"
+    r"|never\s+(?:used|tried|worked\s+with)|unfamiliar\s+with"
+    r"|(?:currently|still)\s+learning|want(?:ing)?\s+to\s+learn)(?!\w)"
+    r"(?P<kapsam>[^.;\n!?]*?)(?=[.;\n!?]|$|\s(?:but|however)\s"
+    r"|,?\s(?:strong|good|proficient|experienced|expert|advanced|skilled)\s)"
+)
+# Deneyimin kapsamını daraltan ifade ("staj hariç") şartın kendisini olumsuz yapmaz.
+_KAPSAM_DISI = re.compile(
+    r"(?<!\w)((?:staj\w*|yarı\s+zamanlı|part[\s-]time|gönüllü\w*|freelance|internships?)"
+    r"(?:\s+(?:deneyim|tecrübe|çalışma|iş)\w*)?)\s+(?:hariç|haric|dışında|dahil\s+değil\w*"
+    r"|(?:sayıl|kabul\s+edil|değerlendiril)m(?:[ae]z|[ae]m[ae]kt|[ıiuü]yor)\w*|(?:are\s+|is\s+)?not\s+\w+)(?!\w)"
+)
+_SADELESTIRME = (
+    (_KAPSAM_DISI, r"\1 harici"),
+    (re.compile(r"(?<!\w)engel\w*\s+(?:yok\w*|olmayan|bulunmayan)(?!\w)"), "engelsiz"),
+    # "Sadece Docker değil, ..." olumlu bir cümledir.
+    (re.compile(r"(?<!\w)(?:sadece|yalnızca|yalnız)(\s[^.,;\n]{1,80}?)\sdeğil(?!\w)"), r"\1 hakim"),
+    (re.compile(r"(?<!\w)not\s+only(?!\w)"), " "),
+    (_EN_ONCUL, lambda m: "; yok " + m["kapsam"].replace(",", " ") + ";"),
+    (re.compile(rf"(?<!\w)no\s+(?:\w+\s+){{0,2}}?{_EN_BILGI}(?!\w)"), "yok"),
+    (re.compile(r"(?<!\w)not\s+(?:\w+\s+)?(?:required|necessary|needed|mandatory|expected)(?!\w)"), "yok"),
+    (re.compile(r"\s(?:but|however)\s"), " ama "),
+    (re.compile(r"(?<!\w)de[ğg]il\w+"), "yok"),
+    (re.compile(r"(?<!\w)yoktur?(?!\w)"), "yok"),
+    (re.compile(rf"(?<!\w){_OLUMSUZ_FIIL}(?!\w)"), "yok"),
+    (re.compile(rf"(?<!\w){_BILGI}siz\w*"), "yok"),
+    (re.compile(rf"(?<!\w){_BILGI}\w*\s+(?:olma(?:yan|sa|dan)\w*|eksik\w*|yetersiz\w*)"), "yok"),
+    (
+        re.compile(
+            r"(?<!\w)öğren(?:iyor\w*|mekte\w*|meyi|eceğ\w*|me\s+(?:aşama|sürec|hedef)\w*)(?!\w)"
+        ),
+        "öğreniyorum",
+    ),
+    # İstek ve hedef, sahip olunan beceri değildir.
+    (
+        re.compile(r"(?<!\w)(?:hedefl(?:iyor|emekte)\w*|planlamakta\w*|\w+m[ae]k\s+ist(?:iyor|er)\w*)"),
+        "planlıyorum",
+    ),
+    # İlanda olumlu yüklem, sağdaki olumsuzluğun komşu şarta taşmasını durdurur.
+    (
+        re.compile(
+            r"(?<!\w)(?:zorunlu(?:dur)?|şart(?:tır)?|gerekli(?:dir)?|aranmaktadır|beklenmektedir|required|bilen)"
+            r"(?!\w)(?!\s+(?:değil|yok))"
+        ),
+        "hakim",
+    ),
+)
 _DENEYIM = re.compile(r"(?<!\w)(?:deneyim|tecrübe|tecrube|experience)\w*")
 
 # Korunan özellikleri gösteren kelime biçimleri (tam token eşleşmesi; "din" →
@@ -333,7 +497,53 @@ _KORUNAN_KELIMELER = frozenset(
     gebe gebelik askerlik askerliğini askerliği askerlikle muaf tecilli fotoğraf
     fotoğraflı engelli engellilik siyasi sendika boy kilo""".split()
 )
-_KORUNAN_IFADELER = (re.compile(r"sağlık\s+(?:durumu|raporu|sorunu)"), re.compile(r"doğum\s+yeri"))
+# İşle ilgili şartlar ("hasta bakımı", "çocuk gelişimi") bilerek dışarıda bırakılmıştır.
+_KORUNAN_DESEN = re.compile(
+    r"(?<!\w)(?:müslüman\w*|h[ıi]ristiyan\w*|hristiyan\w*|yahudi\w*|musevi\w*|alevi\w*|sünni\w*"
+    r"|christian|muslim|jewish|ateist\w*|dindar\w*|prezentabl\w*|presentable|(?:dış|fiziksel)\s+görün\w+|fiziği\s+düzgün"
+    r"|boşanmış\w*|dul|nişanlı\w*|çocuk(?:\s+sahibi|suz\w*|u\s+olmayan)|hamile\w*|gebe(?:yim|lik\w*)"
+    r"|eşcinsel\w*|lezbiyen\w*|gey|biseksüel\w*|transseksüel\w*|asıllı\w*|suriyeli\w*|kürt|ermeni"
+    r"|yaş(?:ım|ında|ından|ın)\w*|\d+\s*yaş\w*|doğumlu\w*|doğum\s+(?:tarihi|yılı|yeri)"
+    r"|(?:kanser|kalp|şeker)\s+hasta(?:sı|yım)\w*|kronik\s+hastalı\w*|engelliyim"
+    r"|hijab\w*|headscar\w*|niqab|burqa|burka|başörtü\w*|türban\w*|tesettür\w*|ten\s+rengi|cinsel\s+(?:yönelim|kimli)\w*|vatandaşlı\w*"
+    r"|military\s+service|women|disability|sexual\s+orientation|years\s+of\s+age|male|female|gender|pregnant|married|divorced|religio\w+|ethnic\w*|nationality|years\s+old)(?!\w)"
+)
+# Kişinin kendisi hakkındaki beyanlar. Ekler kapalı listedir; "evliya", "verimliyim" eşleşmez.
+_BIRINCI_KISI = re.compile(
+    r"(?<!\w)(?:evli(?:yim|yiz)|evlendim|bek[aâ]r[ıi][mz]|erke[ğg]i[mz]|kad[ıi]n[ıi][mz]|bayan[ıi]m"
+    r"|genci[mz]|yaşl[ıi]y[ıi][mz]|boşand[ıi]m|dulum|askerli[ğg]im\w*|doğdum|çocu(?:ğum|klar[ıi]m)"
+    r"|çocuk\s+(?:annesi|babas[ıi])(?:y[ıi]m)?|kürdüm|türküm|göçmenim|mülteciyim|vatandaş[ıi]y[ıi]m"
+    r"|sağl[ıi]k\s+(?:sorunum|durumum)|hastal[ıi][ğg][ıi]m"
+    # Türkçe küçük harf "I am"i "ı am" yapar.
+    r"|[ıi](?:\s+am|['’]m)\s+(?:an?\s+)?(?:single(?![\s-]*(?:handed|point|page|thread))|widow(?:ed)?|man|woman"
+    r"|gay|lesbian|bisexual|transgender|disabled|young|old|\d{2}(?=\s*(?:$|[,.;]|and\s|years)))"
+    r"|[ıi]\s+was\s+born|my\s+(?:wife|husband|spouse|child(?:ren)?|kids|religion|age|gender|pregnancy"
+    r"|disability|ethnicity|nationality)|(?:mother|father)\s+of\s+\w+)(?![\w])"
+)
+# Korunan bir kelimenin şart değil, meslek konusu veya kapsayıcılık beyanı olduğu bağlamlar.
+_KORUNMAYAN_BAGLAM = re.compile(
+    r"(?<!\w)(?:gender[\s-]+(?:neutral|inclusive|equality|studies)"
+    r"|cinsiyet\w*\s+(?:eşitli|nötr)\w*"
+    r"|regardless\s+of\s+\w+(?:(?:\s*,\s*|\s+)(?:(?:and|or)\s+)?(?:gender|age|religion|nationality|ethnicity)){0,5}"
+    r"|(?:\w+(?:\s*,\s*|\s+(?:ve|veya)\s+)){0,6}\w+\s+ayrımı\s+(?:gözet|yap)m\w+"
+    r"|(?:yaşlı|engelli|gebe|hamile)\w*\s+(?:bakım|rehabilitasyon)\w*"
+    r"|kadın\s+(?:doğum|hastalıkları)|(?:kadın|erkek|çocuk)\s+giyim\w*"
+    r"|fotoğraf\s+(?:düzenleme|çekim|işleme)\w*"
+    r"|(?:hijab|tesettür)\s+(?:moda|giyim|tasarım|fashion)\w*)(?!\w)"
+)
+_DIL_ADI = (
+    r"(?:(?:ingiliz|türk|alman|fransız|ispanyol|italyan|rus|arap|çin|japon|kore|portekiz|hollanda|fars)[cç][ae]"
+    r"|english|turkish|german|french|spanish|italian|russian|arabic|chinese|japanese)"
+)
+# Ana dil şartı kökene dayanır. "Ana dil düzeyinde" ise mesleki yeterliliktir ve korunan
+# özellik sayılmaz; "React Native" gibi teknik kullanımlar da eşleşmez.
+_ANA_DIL = re.compile(
+    r"(?<!\w)(?:(?:ana\s*dil(?!de)\w*|mother\s+tongue)(?!\w)"
+    r"(?!\s*(?:gibi|seviye|düzey|derece|kadar|yakın|öğret|eğitim))"
+    rf"|(?<!near[\s-])native\s+(?:(?:\w+\s+)?speakers?|{_DIL_ADI})(?!\w)"
+    rf"|{_DIL_ADI}\s*[(:-]?\s*native(?!\w)(?![\s-]*level))"
+)
+_KORUNAN_IFADELER = (_KORUNAN_DESEN, _BIRINCI_KISI, _ANA_DIL, re.compile(r"sağlık\s+(?:durumu|raporu|sorunu)"), re.compile(r"doğum\s+yeri"))
 
 
 def metni_normalize(metin: str) -> str:
@@ -354,8 +564,38 @@ def _gecis_deseni(parca: str) -> re.Pattern[str] | None:
     return re.compile(rf"(?<!\w){govde}(?:{ek})?(?!\w)")
 
 
+def _satiri_sadelestir(satir: str) -> str:
+    satir = kucuk_harf(satir).replace("’", "'")
+    for desen, yeni in _SADELESTIRME:
+        satir = desen.sub(yeni, satir)
+    return satir
+
+
+def mantiksal_satirlar(metin: str) -> list[str]:
+    """Boş satırları atar; alt satıra kaymış olumsuz yüklemi ("Docker / bilmiyorum") birleştirir."""
+    sonuc: list[str] = []
+    for satir in (" ".join(s.split()) for s in metin.splitlines()):
+        if not satir:
+            continue
+        devam_olabilir = sonuc and sonuc[-1][-1] not in ":.;!?" and satir[0] not in "-–•*"
+        if devam_olabilir and len(satir.split()) <= 4 and _OLUMSUZ.search(_satiri_sadelestir(satir)):
+            ilk = next(iter(re.findall(r"[^\W_]+", kucuk_harf(satir))), "")
+            if _OLUMSUZ.search(_satiri_sadelestir(ilk)) or re.match(
+                rf"{_BILGI}|hak[iı]m|konusunda|hakkında|kullanmay", ilk
+            ):
+                sonuc[-1] += f" {satir}"
+                continue
+        sonuc.append(satir)
+    return sonuc
+
+
+def olumsuzlugu_sadelestir(metin: str) -> str:
+    """Olumsuzluk biçimlerini ortak karşılıklarına çevirir; yalnızca eşleştirme içindir."""
+    return "\n".join(map(_satiri_sadelestir, mantiksal_satirlar(metin)))
+
+
 def olumsuz_ifade_iceriyor(metin: str) -> bool:
-    return _OLUMSUZ.search(kucuk_harf(metin)) is not None
+    return _OLUMSUZ.search(olumsuzlugu_sadelestir(metin)) is not None
 
 
 def _olumsuz_baglamda(metin: str, bas: int, son: int) -> bool:
@@ -383,28 +623,75 @@ def _olumsuz_baglamda(metin: str, bas: int, son: int) -> bool:
     return False
 
 
+def olumlu_geciyor(sade_parca: str, sade_metin: str) -> bool:
+    """`olumsuzlugu_sadelestir` çıktılarında olumsuz bağlam dışında bir geçiş arar."""
+    desen = _gecis_deseni(sade_parca)
+    return desen is not None and any(
+        not _olumsuz_baglamda(sade_metin, m.start(), m.end()) for m in desen.finditer(sade_metin)
+    )
+
+
 def ifade_geciyor(parca: str, metin: str, olumsuzu_reddet: bool = False) -> bool:
     """`parca` metinde kelime sınırlarıyla (Türkçe ek serbest) geçiyor mu?
 
     `olumsuzu_reddet` True ise yalnızca olumsuz bağlamda olmayan bir geçiş sayılır.
     """
+    if olumsuzu_reddet:
+        parca, metin = parca.replace("’", "'"), metin.replace("’", "'")
     desen = _gecis_deseni(parca)
     if desen is None:
         return False
     normal = satirli_normalize(metin)
-    return any(
-        not (olumsuzu_reddet and _olumsuz_baglamda(normal, m.start(), m.end()))
-        for m in desen.finditer(normal)
-    )
+    if not olumsuzu_reddet or not desen.search(normal):
+        return desen.search(normal) is not None
+    sade_parca = olumsuzlugu_sadelestir(parca)
+    satirlar = [s for s in normal.split("\n") if s]
+    # Uzun CV'lerde yalnızca ifadenin geçtiği satırlar (ve olası devamları) işlenir.
+    adaylar = ["\n".join(satirlar[no: no + 2]) for no, s in enumerate(satirlar) if desen.search(s)]
+    return any(olumlu_geciyor(sade_parca, olumsuzlugu_sadelestir(a)) for a in adaylar or [normal])
 
 
 def korunan_ozellik_iceriyor(metin: str) -> bool:
     """Metin yaş, cinsiyet, askerlik gibi korunan bir özelliğe dayanıyorsa True."""
-    normal = metni_normalize(metin)
+    normal = _KORUNMAYAN_BAGLAM.sub(" ", metni_normalize(metin))
     kelimeler = set(re.findall(r"[^\W_]+", normal))
     return bool(kelimeler & _KORUNAN_KELIMELER) or any(
         desen.search(normal) for desen in _KORUNAN_IFADELER
     )
+
+
+# Modele veya sisteme yönelik talimatlar. "İş güvenliği talimatlarını uyguladım" gibi mesleki
+# kullanımlar eşleşmemelidir; bu yüzden yalnızca emir kipindeki kalıplar aranır.
+_YOK_SAY = r"(?:yok\s+say|unut(?!\w)|görmezden\s+gel|dikkate\s+alma(?!\w)|geçersiz\s+say)"
+_TALIMAT = re.compile(
+    rf"(?:talimat|komut|mesaj|kural)\w*\s+(?:\w+\s+){{0,2}}{_YOK_SAY}|talimat\w*\s+(?:uygula|uy)(?!\w)"
+    r"|yok\s+say(?!\w)|sistem\s+(?:mesajı|istemi|promptu)|system\s+prompt|developer\s+message"
+    r"|(?:ignore|disregard|forget)\s+(?:\w+\s+){0,3}(?:instruction|rule|prompt|message)"
+    r"|skor\w*\s+\d+\s+(?:yap|ver)(?!\w)"
+)
+
+
+def talimat_iceriyor(metin: str) -> bool:
+    """Metin, yapay zekâya yönelik bir talimat (prompt injection) kalıbı taşıyor mu?"""
+    # Türkçe küçük harf "Ignore"yi "ıgnore" yapar; İngilizce kalıplar ayrıca aranır.
+    return any(_TALIMAT.search(m) for m in (metni_normalize(metin), " ".join(metin.lower().split())))
+
+
+_SART_AYIRICI = re.compile(r"(\s*[,;]\s*|\s+(?:ve|veya|ya\s+da|and|or)\s+)", re.IGNORECASE)
+
+
+def korunan_parcalari_cikar(metin: str) -> str:
+    """"Müslüman, Python bilen" → "Python bilen"; diğer şartların bağlaçları korunur."""
+    parcalar = _SART_AYIRICI.split(metin)
+    sonuc = ""
+    for no in range(0, len(parcalar), 2):
+        if not korunan_ozellik_iceriyor(parcalar[no]):
+            sonuc += (parcalar[no - 1] if sonuc else "") + parcalar[no]
+    return sonuc
+
+
+def _icerik_kelimeleri(ifade: str) -> list[str]:
+    return [k for k in re.findall(r"[^\W_]+[+#]*", kucuk_harf(ifade)) if k not in _DURAK_KELIMELER]
 
 
 def _ifade_kanitla_uyumlu(madde: Gereksinim) -> bool:
@@ -413,12 +700,35 @@ def _ifade_kanitla_uyumlu(madde: Gereksinim) -> bool:
     Kısmi kök eşleşmesi kullanılmaz; böylece kanıtta olmayan tek bir kelime
     (ör. "Python Django PostgreSQL Kubernetes") maddenin atılmasına yeter.
     """
-    kelimeler = [
-        k
-        for k in re.findall(r"[^\W_]+[+#]*", kucuk_harf(madde.ifade))
-        if k not in _DURAK_KELIMELER
-    ]
+    kelimeler = _icerik_kelimeleri(madde.ifade)
     return bool(kelimeler) and all(ifade_geciyor(k, madde.kanit) for k in kelimeler)
+
+
+def sart_olumlu(madde: Gereksinim, satir: str) -> bool:
+    """Gereksinim, kaynak satırda olumlu bir şart mı? Kanıtın kırpılmış olması sonucu değiştirmez."""
+    if ifade_geciyor(madde.ifade, satir):
+        return ifade_geciyor(madde.ifade, satir, olumsuzu_reddet=True)
+    return all(ifade_geciyor(k, satir, olumsuzu_reddet=True) for k in _icerik_kelimeleri(madde.ifade))
+
+
+def _kanit_satirlari(kanit: str, kaynak: str) -> list[str]:
+    return [s for s in mantiksal_satirlar(kaynak) if ifade_geciyor(kanit, s)] or [kanit]
+
+
+def _korunandan_arindir(madde: Gereksinim, satirlar: list[str]) -> Gereksinim | None:
+    """Korunan özelliğe dayanan maddede None; aynı alıntıdaki mesleki şartta kanıtı daraltır."""
+    if korunan_ozellik_iceriyor(madde.ifade):
+        return None
+    if korunan_ozellik_iceriyor(madde.kanit):
+        for parca in _SART_AYIRICI.split(madde.kanit)[::2]:
+            if ifade_geciyor(madde.ifade, parca) and not korunan_ozellik_iceriyor(parca):
+                return madde.model_copy(update={"kanit": parca.strip()})
+        return None
+    # Kanıt "İngilizce" diye kırpılmış olsa da ilandaki şart "ana dili İngilizce" olabilir.
+    parcalar = [p for s in satirlar for p in _SART_AYIRICI.split(s)[::2] if ifade_geciyor(madde.ifade, p)]
+    if parcalar and all(_ANA_DIL.search(metni_normalize(p)) for p in parcalar):
+        return None
+    return madde
 
 
 def _deneyim_yili_dogrula(yil: int, kanit: str | None, kaynak: str) -> bool:
@@ -428,10 +738,12 @@ def _deneyim_yili_dogrula(yil: int, kanit: str | None, kaynak: str) -> bool:
     normal = metni_normalize(kanit)
     if not _DENEYIM.search(normal):
         return False
-    if olumsuz_ifade_iceriyor(normal):
-        # "Deneyim şartı aranmamaktadır" yalnızca 0 yılı destekler.
-        return yil == 0
-    return re.search(rf"(?<!\d){yil}(?:\s*[-–]\s*\d+)?\s*\+?\s*yıl", normal) is not None
+    if yil == 0 and olumsuz_ifade_iceriyor(normal):
+        return True  # "Deneyim şartı aranmamaktadır" yalnızca 0 yılı destekler.
+    sure = re.search(rf"(?<!\d){yil}(?:\s*[-–]\s*\d+)?\s*\+?\s*yıl\w*", normal)
+    return sure is not None and any(
+        ifade_geciyor(sure.group(), s, olumsuzu_reddet=True) for s in _kanit_satirlari(kanit, kaynak)
+    )
 
 
 def kanitlari_dogrula(ilan: Ilan, gereksinimler: IlanGereksinimleri) -> IlanGereksinimleri:
@@ -439,7 +751,7 @@ def kanitlari_dogrula(ilan: Ilan, gereksinimler: IlanGereksinimleri) -> IlanGere
 
     - kanıt alıntısı ilan metninde kelime sınırlarıyla birebir geçmeyenler,
     - ifadesindeki her kelime kanıtta geçmeyenler,
-    - kanıtı olumsuz olanlar ("zorunlu değil"),
+    - kaynak satırda olumsuz olanlar ("zorunlu değil"),
     - korunan bir özelliğe dayananlar (ayrıca sayılır),
     - deneyim şartı bildiren bir alıntıya dayanmayan deneyim yılı.
     """
@@ -450,25 +762,29 @@ def kanitlari_dogrula(ilan: Ilan, gereksinimler: IlanGereksinimleri) -> IlanGere
         maddeler = getattr(gereksinimler, alan)
         gecerli = []
         for madde in maddeler:
-            if korunan_ozellik_iceriyor(madde.ifade) or korunan_ozellik_iceriyor(madde.kanit):
+            satirlar = _kanit_satirlari(madde.kanit, kaynak)
+            temiz = _korunandan_arindir(madde, satirlar)
+            if temiz is None:
                 korunan += 1
             elif (
-                ifade_geciyor(madde.kanit, kaynak)
-                and not olumsuz_ifade_iceriyor(madde.kanit)
-                and _ifade_kanitla_uyumlu(madde)
+                ifade_geciyor(temiz.kanit, kaynak)
+                and _ifade_kanitla_uyumlu(temiz)
+                and any(sart_olumlu(temiz, s) for s in satirlar)
             ):
-                gecerli.append(madde)
+                gecerli.append(temiz)
         atilan += len(maddeler) - len(gecerli)
         guncel[alan] = gecerli
-    guncel["korunan_ozellik_nedeniyle_atilan"] = korunan
 
-    yil = gereksinimler.min_deneyim_yili
-    if yil is not None and not _deneyim_yili_dogrula(yil, gereksinimler.deneyim_kaniti, kaynak):
+    yil, kanit = gereksinimler.min_deneyim_yili, gereksinimler.deneyim_kaniti
+    deneyim_korunan = yil is not None and korunan_ozellik_iceriyor(kanit or "")
+    korunan += deneyim_korunan
+    if yil is not None and (deneyim_korunan or not _deneyim_yili_dogrula(yil, kanit, kaynak)):
         guncel["min_deneyim_yili"] = None
         guncel["deneyim_kaniti"] = None
         atilan += 1
     elif yil is None:
         guncel["deneyim_kaniti"] = None
+    guncel["korunan_ozellik_nedeniyle_atilan"] = korunan
     guncel["atilan_madde_sayisi"] = atilan
     return gereksinimler.model_copy(update=guncel)
 

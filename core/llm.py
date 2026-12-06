@@ -5,9 +5,11 @@ ortam değişkenleriyle değişir. Anahtarlar kodda tutulmaz, loglanmaz ve
 hata mesajlarına eklenmez.
 """
 
+import asyncio
 import math
 import os
-from collections.abc import Mapping
+from collections.abc import Awaitable, Callable, Mapping
+from concurrent.futures import ThreadPoolExecutor
 from typing import Any, Literal, Self, TypeVar
 from urllib.parse import urlsplit
 
@@ -34,7 +36,11 @@ SAGLAYICI_ALAN_ADLARI: dict[str, str] = {
     "gemini": "generativelanguage.googleapis.com",
 }
 VARSAYILAN_EMBEDDING_MODELI = "gemini-embedding-001"
+# Tek bir ağ adımında (bağlanma, sonraki veri parçasını bekleme) izin verilen süre. Sağlayıcı
+# bağlantıyı boş veriyle canlı tutarsa hiç dolmayabilir; işlemi TOPLAM_SURE sınırlar.
 VARSAYILAN_ZAMAN_ASIMI = 60.0
+# Bir işlemin SDK ve instructor tekrarları ile aradaki beklemeler dahil üst sınırı.
+VARSAYILAN_TOPLAM_SURE = 120.0
 
 
 class LLMHatasi(RuntimeError):
@@ -54,7 +60,8 @@ class LLMAyarlari(BaseModel):
     base_url: str
     api_key: SecretStr
     model: str = Field(min_length=1)
-    zaman_asimi: float = Field(default=VARSAYILAN_ZAMAN_ASIMI, gt=0)
+    zaman_asimi: float = Field(default=VARSAYILAN_ZAMAN_ASIMI, gt=0, allow_inf_nan=False)
+    toplam_sure: float = Field(default=VARSAYILAN_TOPLAM_SURE, gt=0, allow_inf_nan=False)
 
     @model_validator(mode="after")
     def adresi_dogrula(self) -> Self:
@@ -124,7 +131,7 @@ def ayarlari_yukle(
     ortam: Mapping[str, str] | None = None,
 ) -> LLMAyarlari:
     """`<ONEK>_PROVIDER`, `<ONEK>_API_KEY`, `<ONEK>_MODEL` ve isteğe bağlı
-    `<ONEK>_BASE_URL` değişkenlerinden ayar üretir.
+    `<ONEK>_BASE_URL`, `<ONEK>_TIMEOUT`, `<ONEK>_TOTAL_TIMEOUT` değişkenlerinden ayar üretir.
 
     `ortam` verilmezse .env dosyası (varsa) yüklenir ve os.environ okunur.
     EMBEDDING için sağlayıcı varsayılanı gemini, model varsayılanı
@@ -172,6 +179,7 @@ def ayarlari_yukle(
             api_key=SecretStr(anahtar),
             model=model,
             zaman_asimi=zaman_asimi,
+            toplam_sure=oku("TOTAL_TIMEOUT") or VARSAYILAN_TOPLAM_SURE,
         )
     except ValidationError:
         raise LLMYapilandirmaHatasi(
@@ -180,14 +188,20 @@ def ayarlari_yukle(
 
 
 class LLMIstemcisi:
-    """Yapılandırılmış yanıt ve embedding için ortak istemci."""
+    """Yapılandırılmış yanıt ve embedding için ortak istemci.
+
+    Metotlar eşzamanlıdır; istekler içeride asenkron SDK ile yapılır. Böylece `toplam_sure`
+    dolunca süren istek gerçekten iptal edilir ve bağlantısı kapanır. Dışarıdan verilen
+    `sdk_istemcisi` eşzamanlı kullanılır ve süre sınırı onu verenin sorumluluğundadır.
+    """
 
     def __init__(self, ayarlar: LLMAyarlari, sdk_istemcisi: Any = None) -> None:
         self.ayarlar = ayarlar
+        self._sureli = sdk_istemcisi is None
         if sdk_istemcisi is None:
-            from openai import OpenAI
+            from openai import AsyncOpenAI
 
-            sdk_istemcisi = OpenAI(
+            sdk_istemcisi = AsyncOpenAI(
                 base_url=ayarlar.base_url,
                 api_key=ayarlar.api_key.get_secret_value(),
                 timeout=ayarlar.zaman_asimi,
@@ -201,6 +215,24 @@ class LLMIstemcisi:
             f"LLMIstemcisi(saglayici={self.ayarlar.saglayici!r}, "
             f"model={self.ayarlar.model!r})"
         )
+
+    def _sinirli_calistir(self, islem: Callable[[Any], Awaitable[Any]]) -> Any:
+        """İşlemi toplam süre sınırıyla çalıştırır; süre dolarsa TimeoutError yükseltir."""
+        from openai import DefaultAsyncHttpxClient
+
+        async def calistir() -> Any:
+            async with asyncio.timeout(self.ayarlar.toplam_sure):
+                # Bağlantı havuzu olay döngüsüne bağlıdır; her işlem kendi havuzunu açıp kapatır.
+                async with DefaultAsyncHttpxClient(timeout=self.ayarlar.zaman_asimi) as http:
+                    return await islem(self._sdk.with_options(http_client=http))
+
+        try:
+            asyncio.get_running_loop()
+        except RuntimeError:
+            return asyncio.run(calistir())
+        # Çağıran zaten bir olay döngüsündeyse ayrı iş parçacığında çalıştırılır ve beklenir.
+        with ThreadPoolExecutor(max_workers=1) as havuz:
+            return havuz.submit(asyncio.run, calistir()).result()
 
     def _instructor(self) -> Any:
         if self._yapilandirilmis is None:
@@ -219,17 +251,29 @@ class LLMIstemcisi:
         deneme: int = 2,
     ) -> ModelT:
         """Yanıtı Pydantic modeline göre doğrulanmış olarak döndürür."""
+        istek = {
+            "model": self.ayarlar.model,
+            "response_model": model_tipi,
+            "max_retries": deneme,
+            "temperature": 0,
+            "messages": [
+                {"role": "system", "content": sistem},
+                {"role": "user", "content": kullanici},
+            ],
+        }
+
+        def asenkron(sdk: Any) -> Awaitable[ModelT]:
+            import instructor
+
+            sarili = instructor.from_openai(sdk, mode=instructor.Mode.JSON)
+            return sarili.chat.completions.create(**istek)
+
         try:
-            return self._instructor().chat.completions.create(
-                model=self.ayarlar.model,
-                response_model=model_tipi,
-                max_retries=deneme,
-                temperature=0,
-                messages=[
-                    {"role": "system", "content": sistem},
-                    {"role": "user", "content": kullanici},
-                ],
-            )
+            if self._sureli:
+                return self._sinirli_calistir(asenkron)
+            return self._instructor().chat.completions.create(**istek)
+        except TimeoutError:
+            tur = "toplam süre sınırı aşıldı"
         except Exception as hata:
             # Özgün mesaj istem, yanıt veya hassas veri içerebilir; taşımıyoruz.
             tur = type(hata).__name__
@@ -239,12 +283,16 @@ class LLMIstemcisi:
 
     def embed(self, metinler: list[str]) -> list[list[float]]:
         """Metinlerin embedding vektörlerini girdi sırasıyla döndürür."""
+        istek = {"model": self.ayarlar.model, "input": metinler}
         try:
-            yanit = self._sdk.embeddings.create(
-                model=self.ayarlar.model, input=metinler
-            )
+            if self._sureli:
+                yanit = self._sinirli_calistir(lambda sdk: sdk.embeddings.create(**istek))
+            else:
+                yanit = self._sdk.embeddings.create(**istek)
             kayitlar = list(yanit.data)
             indeksler = [kayit.index for kayit in kayitlar]
+        except TimeoutError:
+            tur = "toplam süre sınırı aşıldı"
         except Exception as hata:
             tur = type(hata).__name__
         else:
