@@ -2,6 +2,16 @@
 
 import streamlit as st
 
+from app.bilesenler import (
+    adim_listesi,
+    alt_bilgi,
+    bilgi_kutusu,
+    bos_durum,
+    durum_etiketi,
+    kart,
+    kart_izgarasi,
+    sayfa_basligi,
+)
 from app.oturum import oturum_al
 
 GUVENLIK_MADDELERI = (
@@ -23,17 +33,19 @@ _KARSILAMA = """
 </section>
 """
 
-_ADIMLAR = """
-<section class="beai-adimlar">
-  <h2>Nasıl Çalışır?</h2>
-  <ol>
-    <li><b>1</b><strong>CV’nizi Yükleyin.</strong><p>Dosyanızı güvenle aktarın.</p></li>
-    <li><b>2</b><strong>Analiz Edin.</strong><p>Yapay zekâ ile detaylı bir değerlendirme alın.</p></li>
-    <li><b>3</b><strong>Geliştirin.</strong><p>Kişiselleştirilmiş önerilerle CV’nizi güçlendirin.</p></li>
-  </ol>
-</section>
-<footer class="beai-alt">BEAI geliştirme aşamasındadır. Sonuçlar yapay zekâ tarafından üretilir; son karar size aittir.</footer>
-"""
+_ADIMLAR = (
+    ("CV’nizi Yükleyin.", "Dosyanızı güvenle aktarın."),
+    ("Analiz Edin.", "Yapay zekâ ile detaylı bir değerlendirme alın."),
+    ("Geliştirin.", "Kişiselleştirilmiş önerilerle CV’nizi güçlendirin."),
+)
+_ARACLAR = (
+    ("İş Eşleştirme", "CV’nizi ilanlarla karşılaştırıp size uygun olanları bulun.", "canta"),
+    ("Rol Uyum Skoru", "Seçtiğiniz ilanın gereksinimlerini CV’nizle karşılaştırın.", "hedef"),
+    ("CV Önerileri", "CV’niz için önerileri tek tek kabul edin, düzeltin veya reddedin.", "grafik"),
+)
+_GELISTIRME_NOTU = (
+    "BEAI geliştirme aşamasındadır. Sonuçlar yapay zekâ tarafından üretilir; son karar size aittir."
+)
 
 
 def ana_sayfa() -> None:
@@ -52,39 +64,47 @@ def ana_sayfa() -> None:
         with sag:
             maddeler = "".join(f"<li>{madde}</li>" for madde in GUVENLIK_MADDELERI)
             st.html(f'<div class="beai-guvenlik"><h2>Verileriniz Güvende</h2><ul>{maddeler}</ul></div>')
-    st.html(_ADIMLAR)
+    st.html(adim_listesi("Nasıl Çalışır?", _ADIMLAR) + alt_bilgi(_GELISTIRME_NOTU))
 
 
 def analizler() -> None:
     with st.container(key="sayfa"):
-        st.title("Analizler")
-        st.write("Henüz analiz yok. CV yükleme açıldığında sonuçlarınız burada görünecek.")
+        sayfa_basligi("Analizler", "Bu oturumda yüklediğiniz CV’nin analiz sonucu.")
+        st.html(
+            bos_durum("Henüz analiz yok", "CV yükleme açıldığında sonuçlarınız burada görünecek.", simge="belge")
+        )
 
 
 def kariyer_araclari() -> None:
     with st.container(key="sayfa"):
-        st.title("Kariyer Araçları")
-        st.write("İlan eşleştirme, uyum skoru ve CV önerileri hazırlanıyor. Bu araçlar henüz kullanılamaz.")
+        sayfa_basligi("Kariyer Araçları", "Bu araçlar hazırlanıyor ve henüz kullanılamaz.")
+        etiket = durum_etiketi("Hazırlanıyor", "vurgu")
+        st.html(kart_izgarasi(kart(ad, metin, simge=simge, etiket=etiket) for ad, metin, simge in _ARACLAR))
 
 
 def hakkimizda() -> None:
     with st.container(key="sayfa"):
-        st.title("Hakkımızda")
+        sayfa_basligi("Hakkımızda", "BEAI’nin amacı, yapay zekâ kullanımı ve verileriniz.")
         st.write(
             "BEAI, adayların Türkçe CV’lerini iş ilanlarıyla karşılaştırmasına yardımcı olmayı hedefleyen "
             "bir öğrenci projesidir. İşe alım kararı vermez ve sizin adınıza başvuru yapmaz."
         )
         st.subheader("Yapay zekâ ve verileriniz")
         st.markdown("\n".join(f"- {madde}" for madde in GUVENLIK_MADDELERI))
-        st.write(
-            "Otomatik maskeleme bütün kişisel bilgileri yakalamaz; ad ve açık adres gibi bilgiler metinde "
-            "kalabilir. Yapay zekâ hata yapabilir; son karar size aittir."
+        st.html(
+            bilgi_kutusu(
+                "Otomatik maskeleme bütün kişisel bilgileri yakalamaz; ad ve açık adres gibi bilgiler metinde "
+                "kalabilir. Yapay zekâ hata yapabilir; son karar size aittir."
+            )
         )
 
 
 def oturumum() -> None:
     with st.container(key="sayfa"):
-        st.title("Oturumum")
-        st.write("BEAI’de kullanıcı hesabı yoktur. Bu sayfa yalnızca açık olan tarayıcı oturumunuza aittir.")
+        sayfa_basligi(
+            "Oturumum", "BEAI’de kullanıcı hesabı yoktur. Bu sayfa yalnızca açık olan tarayıcı oturumunuza aittir."
+        )
         yuklu = oturum_al().onizleme is not None
-        st.write("Bu oturumda yüklü bir CV var." if yuklu else "Bu oturumda yüklü CV yok.")
+        metin = "Bu oturumda yüklü bir CV var." if yuklu else "Bu oturumda yüklü CV yok."
+        etiket = durum_etiketi("CV yüklü", "vurgu") if yuklu else durum_etiketi("CV yok")
+        st.html(kart_izgarasi([kart("CV Durumu", metin, simge="belge", etiket=etiket)]))

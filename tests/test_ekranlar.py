@@ -78,20 +78,35 @@ def test_dosya_siniri_arayuz_ayar_ve_backendde_aynidir(at):
 
 
 def test_sayfa_degisince_oturum_korunur(at):
-    assert "yüklü CV yok" in " ".join(m.value for m in ac(at, "Oturumum").markdown)
+    assert "yüklü CV yok" in html(ac(at, "Oturumum"))
     oturum = at.session_state["beai_oturum"]
     oturum.cv_ayarla(cv_onizleme_hazirla("Beceriler: Python"))
     ac(at, "Ana Sayfa")
-    metin = " ".join(m.value for m in ac(at, "Oturumum").markdown)
+    metin = html(ac(at, "Oturumum"))
     assert at.session_state["beai_oturum"] is oturum
     assert "yüklü bir CV var" in metin and "Python" not in metin
 
 
+def test_hazir_olmayan_araclar_hazirlaniyor_olarak_gosterilir(at):
+    icerik = html(ac(at, "Kariyer Araçları"))
+    assert icerik.count('class="beai-kart"') == icerik.count(">Hazırlanıyor<") == 3
+    assert "Mülakat" not in icerik and not at.button
+
+
+@pytest.mark.parametrize("ad", SAYFALAR)
+def test_sayfalarda_sahte_puan_ve_calismayan_islev_yoktur(at, ad):
+    ac(at, ad)
+    metin = re.sub(r"<style>.*?</style>", "", html(at), flags=re.DOTALL) + "".join(m.value for m in at.markdown)
+    assert not re.search(r"%\s?\d|\d\s?%", metin)
+    assert not any(ifade in metin for ifade in ("Tüm Analizler", "Karşılaştırma", "Verilerimi Sil"))
+    assert not at.button
+
+
 def test_tema_renkleri_streamlit_ayariyla_aynidir():
     assert {k: v for k, v in AYARLAR["theme"].items() if k.endswith("Color")} == {
-        "primaryColor": tema.LACIVERT,
-        "backgroundColor": tema.KREM,
-        "secondaryBackgroundColor": tema.KOYU_KREM,
+        "primaryColor": tema.KOYU_MOR,
+        "backgroundColor": tema.ZEMIN,
+        "secondaryBackgroundColor": tema.BEYAZ,
         "textColor": tema.LACIVERT,
     }
 
@@ -105,12 +120,16 @@ def parlaklik(renk):
 @pytest.mark.parametrize(
     "metin, zemin",
     [
-        (tema.KREM, tema.LACIVERT),
-        (tema.ALTIN, tema.LACIVERT),
-        (tema.LACIVERT, tema.KREM),
-        (tema.LACIVERT, tema.KOYU_KREM),
-        (tema.BRONZ, tema.KREM),
-        (tema.GRI_LACIVERT, tema.KREM),
+        (tema.BEYAZ, tema.LACIVERT),
+        (tema.BEYAZ, tema.ACIK_LACIVERT),
+        (tema.ACIK_MOR, tema.LACIVERT),
+        (tema.CAMGOBEGI, tema.LACIVERT),
+        (tema.BEYAZ, tema.KOYU_MOR),
+        (tema.LACIVERT, tema.ZEMIN),
+        (tema.KOYU_MOR, tema.ZEMIN),
+        (tema.KOYU_MOR, "#efedfc"),  # Vurgu etiketi: beyaz üstünde %12 mor
+        (tema.KOYU_CAMGOBEGI, tema.ZEMIN),
+        (tema.GRI_LACIVERT, tema.ZEMIN),
     ],
 )
 def test_metin_kontrasti_yeterlidir(metin, zemin):
