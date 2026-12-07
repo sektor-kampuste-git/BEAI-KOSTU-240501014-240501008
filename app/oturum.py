@@ -4,8 +4,12 @@ Kullanıcıya ait her şey yalnızca `st.session_state` içindeki `Oturum` nesne
 metni hiç saklanmaz. `st.cache_resource` bütün kullanıcılar arasında paylaşılır. Bu yüzden
 önbellekteki işlevler kullanıcı verisi parametresi almaz: yalnızca sentetik ilanlar ve onların
 indeksi paylaşılır. Günlük sayaçlar modül düzeyindedir ve yalnızca gün ile adet tutar.
+
+Bir analiz oturumdan tek hak, günlük sınırdan ise gönderilen her HTTP isteği için bir hak düşer.
 """
 
+import copy
+import logging
 import os
 import re
 from collections.abc import Callable, Mapping
@@ -19,13 +23,33 @@ import streamlit as st
 from core.basvuru_paketi import BasvuruPaketi, PaketAyarlari, basvuru_paketi_dogrula
 from core.cv_analiz import CVCikarimSonucu, CVOnizleme, GozdenGecirmeOnayi
 from core.cv_oneri import OneriSonucu
-from core.llm import LLMAyarlari, LLMHatasi, LLMIstemcisi, LLMYapilandirmaHatasi, ayarlari_yukle
+from core.kullanim import KullanimKaydi
+from core.llm import (
+    GECICI_HATALAR,
+    IslemIptalHatasi,
+    IstekDenetimi,
+    LLMAyarlari,
+    LLMHatasi,
+    LLMIstemcisi,
+    LLMYapilandirmaHatasi,
+    ayarlari_yukle,
+    yedek_ayarlari_yukle,
+)
 from core.rag import Ilan, IlanGereksinimleri, IlanIndeksi, ilanlari_yukle
 from core.uyum_skoru import UyumSonucu
 
 _OTURUM_ANAHTARI = "beai_oturum"
 VARSAYILAN_OTURUM_SINIRI = 15
 VARSAYILAN_GUNLUK_SINIR = 200
+AZAMI_ANALIZ_ISTEGI = 4
+AZAMI_SAGLAYICI_ISTEGI = 2
+# Ortam değişkenleri bu değerleri düşürebilir, yükseltemez.
+BIRINCIL_SURE_SINIRI = 90.0
+YEDEK_SURE_SINIRI = 60.0
+CIKTI_TOKEN_SINIRI = 16_000
+_SAGLAYICI_ADLARI = {"openrouter": "OpenRouter", "gemini": "Google Gemini"}
+_GUNLUK_SINIR_MESAJI = "Uygulamanın günlük yapay zekâ kullanım sınırı doldu. Lütfen yarın yeniden deneyin."
+_kullanim_logu = logging.getLogger("beai.kullanim")
 # Embedding servisi geçici olarak kapalıysa indeks yerel aramayla kurulur; süre dolunca yeniden denenir.
 _INDEKS_OMRU_SN = 3600
 
@@ -36,6 +60,9 @@ class OturumHatasi(ValueError):
 
 class KullanimSiniriHatasi(LLMHatasi):
     """Kullanım sınırı doldu; istek sağlayıcıya gönderilmedi."""
+
+    def __init__(self, mesaj: str) -> None:
+        super().__init__(mesaj, tur="sinir")
 
 
 # --- Oturum verisi ---
@@ -65,6 +92,8 @@ class Oturum:
     paket: BasvuruPaketi | None = None
     kullanilan_istek: int = 0
     yukleme_sayisi: int = 0
+    # Her analizin HTTP isteklerine ait, içerik taşımayan kayıtlar.
+    kullanim_kayitlari: list[tuple[KullanimKaydi, ...]] = field(default_factory=list)
     # Denetim ile yazmayı birleştirir. Kilit altında model çağrısı veya uzun hesaplama yapılmaz.
     _kilit: Any = field(default_factory=RLock, init=False, compare=False)
 
@@ -98,12 +127,24 @@ class Oturum:
         with self._kilit:
             if self.onizleme is None or gosterilen_ozet != self.onizleme.ozet:
                 raise OturumHatasi("Onaylanan metin güncel CV'ye ait değil. Lütfen yeniden inceleyin.")
+            if self.cv_onayi is not None and self.cv_onayi.onizleme_ozeti == gosterilen_ozet:
+                return  # Çift tıklama onay nesnesini değiştirip süren analizi iptal etmemelidir.
             self.cv_onayi = GozdenGecirmeOnayi(onizleme_ozeti=gosterilen_ozet, onaylandi=True)
 
     def cv_onayini_geri_al(self) -> None:
         with self._kilit:
             self.cv_onayi = self.cikarim = None
             self._uyumu_sil()
+
+    def analiz_girdisi(self) -> tuple[CVOnizleme | None, GozdenGecirmeOnayi | None, int]:
+        """Birbirine ait önizleme, onay ve yükleme sırasını tek adımda okur."""
+        with self._kilit:
+            return self.onizleme, self.cv_onayi, self.yukleme_sayisi
+
+    def onay_gecerli(self, onay: GozdenGecirmeOnayi | None, yukleme: int) -> bool:
+        """Analizin başladığı onay ve yükleme hâlâ güncel mi? Aynı metnin yeni onayı ayrı sayılır."""
+        with self._kilit:
+            return onay is not None and onay is self.cv_onayi and yukleme == self.yukleme_sayisi
 
     def cikarim_kaydet(
         self, cikarim: CVCikarimSonucu, onizleme_ozeti: str, *, onay: GozdenGecirmeOnayi | None = None
@@ -207,9 +248,7 @@ class Oturum:
             if self.kullanilan_istek >= sinirlar.oturum:
                 raise KullanimSiniriHatasi("Bu oturumdaki yapay zekâ kullanım sınırına ulaştınız.")
             if not sayac.hak_al(sinirlar.gunluk):
-                raise KullanimSiniriHatasi(
-                    "Uygulamanın günlük yapay zekâ kullanım sınırı doldu. Lütfen yarın yeniden deneyin."
-                )
+                raise KullanimSiniriHatasi(_GUNLUK_SINIR_MESAJI)
             self.kullanilan_istek += 1
 
     def verileri_temizle(self) -> None:
@@ -217,6 +256,8 @@ class Oturum:
         with self._kilit:
             self.cv_ayarla(None)
             self.ilan_ayarla(None)
+            # Liste boşaltılmaz, değiştirilir: geç biten işlem yalnızca bırakılmış eski listeye yazar.
+            self.kullanim_kayitlari = []
 
     def _paket_girdileri(self) -> tuple[Any, ...]:
         with self._kilit:
@@ -296,8 +337,59 @@ _LLM_SAYACI = GunlukSayac()
 _EMBEDDING_SAYACI = GunlukSayac()
 
 
+class _Islem:
+    """Tek model işleminin izni, HTTP sınırları ve kayıtları.
+
+    İstemci iş parçacıkları arasında paylaşılabilir; bu durum o yüzden istemcide değil burada tutulur.
+    """
+
+    def __init__(
+        self,
+        oturum: Oturum,
+        sinirlar: KullanimSinirlari,
+        sayac: GunlukSayac,
+        izin: Callable[[], bool] | None,
+    ) -> None:
+        self._sinirlar, self._sayac, self._izin = sinirlar, sayac, izin
+        self._kilit = Lock()
+        self._toplam = self._saglayicida = 0
+        self._kayitlar: list[KullanimKaydi] = []
+        self._hedef = oturum.kullanim_kayitlari
+        self.denetim = IstekDenetimi(once=self.istekten_once, gecerli=self.izinli, kaydet=self._kayitlar.append)
+
+    def izinli(self) -> bool:
+        return self._izin is None or self._izin()
+
+    def izni_denetle(self) -> None:
+        if not self.izinli():
+            raise IslemIptalHatasi
+
+    def istekten_once(self) -> None:
+        """Her HTTP isteğinden hemen önce çalışır; hata verirse istek gönderilmez."""
+        self.izni_denetle()
+        with self._kilit:
+            if self._toplam >= AZAMI_ANALIZ_ISTEGI or self._saglayicida >= AZAMI_SAGLAYICI_ISTEGI:
+                raise KullanimSiniriHatasi("Bu analiz için izin verilen istek sayısına ulaşıldı.")
+            # İlk isteğin günlük hakkı, oturum hakkıyla birlikte işlem başında alınmıştır.
+            if self._toplam and not self._sayac.hak_al(self._sinirlar.gunluk):
+                raise KullanimSiniriHatasi(_GUNLUK_SINIR_MESAJI)
+            self._toplam += 1
+            self._saglayicida += 1
+
+    def yedege_gec(self) -> None:
+        self.izni_denetle()
+        with self._kilit:
+            self._saglayicida = 0  # Toplam sınır korunur.
+
+    def bitir(self) -> None:
+        for kayit in self._kayitlar:
+            _kullanim_logu.info("%s", kayit.log_satiri())
+        if self._kayitlar:
+            self._hedef.append(tuple(self._kayitlar))
+
+
 class SinirliIstemci(LLMIstemcisi):
-    """Her `yapilandirilmis_yanit` çağrısından önce oturumun ve uygulamanın kalan hakkını denetler.
+    """Kullanım sınırlarını uygular ve geçici erişim hatasında yedek sağlayıcıya bir kez geçer.
 
     Devralınan `embed` bu sınıfta denetlenmez; ilan aramasının embedding istekleri `ilan_indeksi`
     içinde ayrı günlük sayaçla sınırlanır. Başarısız işlem de sağlayıcı kotasını harcayabildiğinden
@@ -311,18 +403,67 @@ class SinirliIstemci(LLMIstemcisi):
         sinirlar: KullanimSinirlari,
         sayac: GunlukSayac,
         sdk_istemcisi: Any = None,
+        yedek: LLMAyarlari | None = None,
     ) -> None:
         super().__init__(ayarlar, sdk_istemcisi)
         self._oturum, self._sinirlar, self._sayac = oturum, sinirlar, sayac
+        self._izin: Callable[[], bool] | None = None
+        self.yedek = LLMIstemcisi(yedek) if yedek is not None else None
+
+    @property
+    def saglayici_adlari(self) -> tuple[str, ...]:
+        """Verinin gidebileceği sağlayıcılar; analiz başlamadan önce kullanıcıya gösterilmelidir."""
+        istemciler = (self, self.yedek) if self.yedek is not None else (self,)
+        return tuple(_SAGLAYICI_ADLARI[i.ayarlar.saglayici] for i in istemciler)
+
+    def izinle(self, izin: Callable[[], bool]) -> "SinirliIstemci":
+        """Yalnızca `izin()` True kaldıkça istek gönderen kopya. CV verisi gönderen her işlem kullanmalıdır."""
+        kopya = copy.copy(self)
+        kopya._izin = izin
+        return kopya
 
     def yapilandirilmis_yanit(self, *args: Any, **kwargs: Any) -> Any:
+        islem = _Islem(self._oturum, self._sinirlar, self._sayac, self._izin)
+        islem.izni_denetle()
         self._oturum.istek_hakki_al(self._sinirlar, self._sayac)
-        return super().yapilandirilmis_yanit(*args, **kwargs)
+        kwargs["denetim"] = islem.denetim
+        try:
+            try:
+                return super().yapilandirilmis_yanit(*args, **kwargs)
+            except LLMHatasi as hata:
+                birincil_hata = hata
+            if self.yedek is None or birincil_hata.tur not in GECICI_HATALAR:
+                raise birincil_hata
+            islem.yedege_gec()
+            return self.yedek.yapilandirilmis_yanit(*args, **kwargs)
+        finally:
+            islem.bitir()
+
+
+def _sinirla(ayarlar: LLMAyarlari, sure_siniri: float) -> LLMAyarlari:
+    toplam = min(ayarlar.toplam_sure, sure_siniri)
+    # Yanıt tek parça geldiği için ağ beklemesi ayrıca ayarlanmadıysa bütün süre kullanılabilir.
+    adim = ayarlar.zaman_asimi if "zaman_asimi" in ayarlar.model_fields_set else toplam
+    return ayarlar.model_copy(
+        update={
+            "toplam_sure": toplam,
+            "zaman_asimi": min(adim, toplam),
+            "max_tokens": min(ayarlar.max_tokens or CIKTI_TOKEN_SINIRI, CIKTI_TOKEN_SINIRI),
+        }
+    )
 
 
 def istemci_olustur(oturum: Oturum) -> SinirliIstemci:
     """Ekranların kullanacağı tek LLM istemcisi. Eksik ayarda LLMYapilandirmaHatasi verir."""
-    return SinirliIstemci(ayarlari_yukle("LLM"), oturum, sinirlari_yukle(), _LLM_SAYACI)
+    birincil = ayarlari_yukle("LLM")
+    yedek = yedek_ayarlari_yukle(birincil)
+    return SinirliIstemci(
+        _sinirla(birincil, BIRINCIL_SURE_SINIRI),
+        oturum,
+        sinirlari_yukle(),
+        _LLM_SAYACI,
+        yedek=_sinirla(yedek, YEDEK_SURE_SINIRI) if yedek is not None else None,
+    )
 
 
 # --- Paylaşılan sentetik ilan verisi ---

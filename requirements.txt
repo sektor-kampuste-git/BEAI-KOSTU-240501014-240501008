@@ -1,7 +1,7 @@
 streamlit==1.68.0
 pydantic
-openai
-instructor
+openai==3.63.0
+instructor==1.18.0
 python-dotenv
 qdrant-client
 faker

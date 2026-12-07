@@ -36,6 +36,10 @@ from core.rag import (
 )
 
 
+# Modele gönderilecek maskeli metnin üst sınırı; uzun metin kırpılmaz, reddedilir.
+MAX_ANALIZ_UZUNLUGU = 30_000
+
+
 class CVGuvenlikHatasi(ValueError):
     """CV metni harici modele gönderilemez; mesaj CV içeriği taşımaz."""
 
@@ -158,6 +162,8 @@ def cv_bilgilerini_cikar(
 ) -> CVCikarimSonucu:
     """Onaylanan maskeli CV'den doğrulanmış ve kaynağa dayalı CVYapisi çıkarır."""
     _onayi_dogrula(onizleme, onay)
+    if len(onizleme.maskeli_metin) > MAX_ANALIZ_UZUNLUGU:
+        raise CVGuvenlikHatasi("CV metni analiz için çok uzun; en fazla 30.000 karakter gönderilebilir.")
     yanit = istemci.yapilandirilmis_yanit(
         CVYapisi, CV_CIKARIM_SISTEM_ISTEMI, f"<cv>\n{onizleme.maskeli_metin}\n</cv>"
     )

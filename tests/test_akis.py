@@ -13,7 +13,8 @@ from core.cv_analiz import cv_onizleme_hazirla
 from core.cv_model import CVYapisi
 from core.llm import LLMHatasi
 from core.rag import manuel_ilan_olustur
-from tests.test_oturum import paralel, sinirli
+from tests.test_llm_yerel_sunucu import ANAHTAR, damlatan, ham, json_yanit
+from tests.test_oturum import ikili, istekler, paralel, sinirli, sonuclar, yedekli  # noqa: F401
 
 SURE = 10  # İş parçacıklarını beklemenin üst sınırı (sn)
 A = cv_onizleme_hazirla("Beceriler: Python")
@@ -382,3 +383,53 @@ def test_silinince_suren_analiz_ve_yukleme_geri_yazamaz():
     assert at.session_state["beai_yukleme_takibi"].durum == "bos"
     # Geç gelen hata, özetle birlikte yalnızca bırakılmış eski takipte kalır.
     assert at.session_state["beai_analiz_takibi"] is not takip
+
+
+# --- Canlı onay denetimi (yerel sahte sunucularla) ---
+
+
+def cv_yaniti(beceri):
+    return json_yanit(ham({"teknik_beceriler": [{"ad": beceri}]}))
+
+
+def test_onayli_cv_gercek_http_yolundan_analiz_edilir(ikili, o, takip):  # noqa: F811
+    ikili[0].yanit, ikili[1].yanit = json_yanit(b"{}", 503), cv_yaniti("Python")
+    cv_analiz_et(o, yedekli(ikili, o), takip)
+    assert beceriler(analiz_gorunumu(o, takip)) == ["Python"] and istekler(ikili) == [1, 1]
+    for sunucu in ikili:
+        # İki sağlayıcıya da yalnızca onaylanan maskeli metin gider.
+        assert sunucu.govdeler[0]["messages"][-1]["content"].count(A.maskeli_metin) == 1
+
+
+@pytest.mark.parametrize(
+    "islem",
+    [Oturum.cv_onayini_geri_al, Oturum.verileri_temizle, yeniden_onayla, yeniden_yukle,
+     lambda o: o.cv_yukle(A), lambda o: yukle(o, B)],
+)  # fmt: skip
+@pytest.mark.parametrize("yanit", [json_yanit(b"{}", 503), json_yanit(ham({"x": 1})), damlatan({}, 5), cv_yaniti("Python")])
+def test_onay_degisince_butun_gonderimler_durur(ikili, o, takip, islem, yanit):  # noqa: F811
+    """Aynı metin yeniden yüklenip onaylansa bile eski analiz yeni istek gönderemez."""
+
+    def degistir(h):
+        islem(o)
+        yanit(h)
+
+    ikili[0].yanit = degistir
+    with pytest.raises(OturumHatasi) as hata:
+        cv_analiz_et(o, yedekli(ikili, o), takip)
+    assert istekler(ikili) == [1, 0] and o.cikarim is None and o.kullanilan_istek == 1
+    assert hata.value.__cause__ is None and ANAHTAR not in str(hata.value)
+    assert analiz_gorunumu(o, takip).durum in ("cv_yok", "onay_bekliyor", "hazir")
+
+
+def test_farkli_oturumlarin_analizi_birbirini_iptal_etmez(ikili, o, takip):  # noqa: F811
+    diger = Oturum()
+    yukle(diger, A)
+
+    def yanit(h):
+        diger.cv_onayini_geri_al()
+        cv_yaniti("Python")(h)
+
+    ikili[0].yanit = yanit
+    cv_analiz_et(o, yedekli(ikili, o), takip)
+    assert o.cikarim is not None and len(sonuclar(o)) == 1 and sonuclar(diger) == []

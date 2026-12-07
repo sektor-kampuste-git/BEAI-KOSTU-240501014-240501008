@@ -1,9 +1,12 @@
 """app/oturum.py testleri. Veriler sentetiktir; gerçek API çağrısı yoktur."""
 
 import inspect
+import json
+import logging
 import time
 from concurrent.futures import ThreadPoolExecutor
 from datetime import date
+from decimal import Decimal
 from pathlib import Path
 from threading import Barrier, Event, Thread
 from types import SimpleNamespace
@@ -26,10 +29,19 @@ from core.basvuru_paketi import PaketAyarlari
 from core.cv_analiz import CVCikarimSonucu, cv_bilgilerini_cikar, cv_onizleme_hazirla
 from core.cv_model import CVYapisi
 from core.cv_oneri import cv_onerileri_uret
-from core.llm import LLMHatasi, LLMIstemcisi, LLMYapilandirmaHatasi, ayarlari_yukle
+from core.kullanim import ModelFiyati, maliyet_ozeti
+from core.llm import (
+    IslemIptalHatasi,
+    IstekDenetimi,
+    LLMHatasi,
+    LLMIstemcisi,
+    LLMYapilandirmaHatasi,
+    ayarlari_yukle,
+)
 from core.rag import kanitlari_dogrula, manuel_ilan_olustur
 from core.uyum_skoru import uyum_skoru_hesapla
 from tests.test_basvuru_paketi import BUGUN, karar, olustur, senaryo
+from tests.test_llm_yerel_sunucu import HTTP_TURLERI, KANARYA, USAGE, Cikti, Sunucu, damlatan, ham, json_yanit, sirayla
 
 MAIN = Path(__file__).resolve().parent.parent / "app" / "main.py"
 ANAHTAR = "sk-test-gizli-anahtar-123"
@@ -618,3 +630,354 @@ def test_dogrulama_surerken_karar_degisirse_paket_kaydedilmez(dolu, s, monkeypat
         with pytest.raises(OturumHatasi, match="uyuşmuyor"):
             kayit.result(SURE)
     assert dolu.paket is None and dolu.oneriler == yeni
+
+
+# --- Yedek sağlayıcı, HTTP sınırları ve kullanım kayıtları (yerel sahte sunucularla) ---
+
+FIYAT = ModelFiyati(model="m", girdi=Decimal("0.30"), cikti=Decimal("2.50"))
+BASARILI = json_yanit(ham(usage=USAGE | {"cost": 0.002}))
+GECERSIZ = json_yanit(ham({"deger": "x"}))
+
+
+@pytest.fixture
+def ikili():
+    """Birincil (OpenRouter) ve yedek (Gemini) sahte sunucu."""
+    sunucular = [Sunucu(), Sunucu()]
+    for sunucu in sunucular:
+        sunucu.yanit = BASARILI
+    yield sunucular
+    for sunucu in sunucular:
+        sunucu.http.shutdown()
+        sunucu.http.server_close()
+
+
+def yedekli(ikili, oturum, sayac=None, yedek=True, ayar=None, **sinirlar):
+    return SinirliIstemci(
+        ikili[0].ayarlar(**(ayar or {})), oturum, KullanimSinirlari(**sinirlar), sayac or GunlukSayac(),
+        yedek=ikili[1].ayarlar(saglayici="gemini", fiyat=FIYAT) if yedek else None,
+    )  # fmt: skip
+
+
+def iste(istemci):
+    return istemci.yapilandirilmis_yanit(Cikti, "s", KANARYA).deger
+
+
+def hata_al(istemci):
+    with pytest.raises(LLMHatasi) as hata:
+        iste(istemci)
+    assert hata.value.__cause__ is None and hata.value.__context__ is None
+    return hata.value
+
+
+def istekler(ikili):
+    return [s.istek for s in ikili]
+
+
+def sonuclar(oturum):
+    return [[(k.saglayici, k.sonuc) for k in analiz] for analiz in oturum.kullanim_kayitlari]
+
+
+def test_birincil_basariliysa_yedege_istek_gitmez(ikili):
+    o, sayac = Oturum(), GunlukSayac()
+    assert iste(yedekli(ikili, o, sayac)) == 3
+    assert istekler(ikili) == [1, 0] and (o.kullanilan_istek, sayac._adet) == (1, 1)
+    assert sonuclar(o) == [[("openrouter", "basarili")]]
+
+
+@pytest.mark.parametrize("durum", [d for d, tur in HTTP_TURLERI.items() if d in (408, 429) or d >= 500])
+def test_gecici_hatada_yedege_bir_kez_gecilir(ikili, durum):
+    o, sayac = Oturum(), GunlukSayac()
+    ikili[0].yanit = json_yanit(b"{}", durum, Retry_After=30)
+    bas = time.monotonic()
+    assert iste(yedekli(ikili, o, sayac)) == 3 and time.monotonic() - bas < 5
+    assert istekler(ikili) == [1, 1] and (o.kullanilan_istek, sayac._adet) == (1, 2)
+    assert [s for s, _ in sonuclar(o)[0]] == ["openrouter", "gemini"]
+
+
+@pytest.mark.parametrize(
+    "yanit, ayar",
+    [(lambda h: time.sleep(1), {"zaman_asimi": 0.2}), (damlatan({"deger": 1}, 1), {"toplam_sure": 0.3}),
+     (lambda h: h.connection.close(), {}), (json_yanit(b'{"error": {"code": 503}}'), {})],
+)  # fmt: skip
+def test_zaman_asimi_baglanti_hatasi_ve_200_icindeki_5xx_yedege_gecer(ikili, yanit, ayar):
+    ikili[0].yanit, o = yanit, Oturum()
+    assert iste(yedekli(ikili, o, ayar=ayar)) == 3 and istekler(ikili) == [1, 1]
+
+
+@pytest.mark.parametrize("durum", [d for d in HTTP_TURLERI if d < 500 and d not in (408, 429)])
+def test_kalici_hatada_yedege_gecilmez(ikili, durum):
+    ikili[0].yanit, o, sayac = json_yanit(b"{}", durum), Oturum(), GunlukSayac()
+    hata_al(yedekli(ikili, o, sayac))
+    assert istekler(ikili) == [1, 0] and (o.kullanilan_istek, sayac._adet) == (1, 1)
+
+
+@pytest.mark.parametrize(
+    "yanit, adet",
+    [(GECERSIZ, 2), (json_yanit(ham(finish="length")), 1), (json_yanit(ham(finish="content_filter")), 1),
+     (json_yanit(b'{"error": {"code": 402}}'), 1), (json_yanit(b"<html>"), 1), (json_yanit(b" " * 3_000_000), 1),
+     (json_yanit(ham(choices=[{"index": 0, "finish_reason": "stop"}])), 1), (json_yanit(b"x", Content_Encoding="gzip"), 1)],
+)  # fmt: skip
+def test_kullanilamayan_yanit_yedege_gonderilmez(ikili, yanit, adet):
+    ikili[0].yanit = yanit
+    hata_al(yedekli(ikili, Oturum()))
+    assert istekler(ikili) == [adet, 0]
+
+
+def test_yedek_de_basarisizsa_ucuncu_gecis_olmaz(ikili):
+    ikili[0].yanit, ikili[1].yanit, o = json_yanit(b"{}", 503), json_yanit(b"{}", 429), Oturum()
+    hata = hata_al(yedekli(ikili, o))
+    assert hata.tur == "hiz_siniri" and "gemini" in str(hata) and istekler(ikili) == [1, 1]
+    assert maliyet_ozeti(o.kullanim_kayitlari[0]).metin() == "hesaplanamadı (2 istek bilinmiyor)"
+
+
+def test_yedek_tanimli_degilse_hata_doner(ikili):
+    ikili[0].yanit = json_yanit(b"{}", 503)
+    assert hata_al(yedekli(ikili, Oturum(), yedek=False)).tur == "sunucu" and istekler(ikili) == [1, 0]
+
+
+def en_kotu(ikili):
+    ikili[0].yanit, ikili[1].yanit = sirayla(GECERSIZ, json_yanit(b"{}", 503)), GECERSIZ
+
+
+def test_en_kotu_durumda_dort_istek_ve_tek_analiz_hakki(ikili):
+    en_kotu(ikili)
+    o, sayac = Oturum(), GunlukSayac()
+    assert hata_al(yedekli(ikili, o, sayac)).tur == "gecersiz_cikti"
+    assert istekler(ikili) == [2, 2] and (o.kullanilan_istek, sayac._adet) == (1, 4)
+    assert [len(analiz) for analiz in o.kullanim_kayitlari] == [4]
+
+
+def test_cagiran_daha_cok_deneme_istese_de_sinir_korunur(ikili):
+    ikili[0].yanit = GECERSIZ
+    with pytest.raises(LLMHatasi):
+        yedekli(ikili, Oturum()).yapilandirilmis_yanit(Cikti, "s", "k", deneme=9)
+    assert istekler(ikili) == [2, 0]
+
+
+def test_gecersiz_sertifikada_yedege_gecilmez(ikili, monkeypatch):
+    import ssl
+
+    def patla(*_, **__):
+        raise ssl.SSLCertVerificationError("sertifika")
+
+    monkeypatch.setattr("httpx2.AsyncHTTPTransport.handle_async_request", patla)
+    o = Oturum()
+    assert hata_al(yedekli(ikili, o)).tur == "sertifika" and sonuclar(o) == [[("openrouter", "sertifika")]]
+
+
+def test_cagiran_kendi_denetimiyle_sinirlari_atlayamaz(ikili):
+    sahte = IstekDenetimi(once=lambda: None, gecerli=lambda: True, kaydet=lambda _: None)
+    ikili[0].yanit, o, sayac = GECERSIZ, Oturum(), GunlukSayac()
+    with pytest.raises(LLMHatasi):
+        yedekli(ikili, o, sayac).yapilandirilmis_yanit(Cikti, "s", "k", denetim=sahte)
+    assert sayac._adet == 2 and len(o.kullanim_kayitlari) == 1
+
+
+def test_islem_sinirlari_istek_katmanindan_bagimsiz_uygulanir():
+    """Kütüphane beklenenden çok istek denese bile kapı toplam 4, sağlayıcı başına 2 isteğe izin verir."""
+    islem = modul._Islem(Oturum(), KullanimSinirlari(), GunlukSayac(), None)
+
+    def dene(adet=5):
+        gecen = 0
+        for _ in range(adet):
+            try:
+                islem.istekten_once()
+                gecen += 1
+            except KullanimSiniriHatasi:
+                pass
+        return gecen
+
+    assert dene() == 2
+    islem.yedege_gec()
+    assert dene() == 2
+    islem.yedege_gec()
+    assert dene() == 0 and islem._sayac._adet == 3  # İlk isteğin hakkı işlem başında alınır.
+
+
+def test_islem_siniri_paralel_denemelerde_asilmaz():
+    class YavasSayac(GunlukSayac):
+        def hak_al(self, sinir):
+            time.sleep(0.02)
+            return super().hak_al(sinir)
+
+    islem = modul._Islem(Oturum(), KullanimSinirlari(), YavasSayac(), None)
+
+    def dene():
+        try:
+            islem.istekten_once()
+        except KullanimSiniriHatasi:
+            return False
+        return True
+
+    assert sum(paralel(dene)) == 2
+
+
+@pytest.mark.parametrize("gunluk, beklenen", [(1, [1, 0]), (2, [2, 0]), (3, [2, 1]), (4, [2, 2])])
+def test_gunluk_sinir_islem_ortasinda_dolarsa_yeni_istek_gitmez(ikili, gunluk, beklenen):
+    en_kotu(ikili)
+    sayac = GunlukSayac()
+    hata = hata_al(yedekli(ikili, Oturum(), sayac, gunluk=gunluk))
+    assert istekler(ikili) == beklenen and sayac._adet == gunluk
+    assert isinstance(hata, KullanimSiniriHatasi) == (gunluk < 4)
+
+
+def test_paralel_analizlerde_sayac_ve_kayitlar_karismaz(ikili):
+    """Tek istemciyi paylaşan 8 analiz: her biri kendi dört istek sınırıyla çalışır."""
+    ikili[0].yanit, ikili[1].yanit = json_yanit(b"{}", 503), GECERSIZ
+    o, sayac = Oturum(), GunlukSayac()
+    istemci = yedekli(ikili, o, sayac)
+    assert {h.tur for h in paralel(lambda: hata_al(istemci), adet=8)} == {"gecersiz_cikti"}
+    assert istekler(ikili) == [8, 16] and (o.kullanilan_istek, sayac._adet) == (8, 24)
+    beklenen = [("openrouter", "sunucu"), ("gemini", "gecersiz_cikti"), ("gemini", "gecersiz_cikti")]
+    assert sonuclar(o) == [beklenen] * 8
+
+
+def test_paralel_oturumlar_gunluk_http_sinirini_asamaz(ikili):
+    en_kotu(ikili)
+    ikili[0].yanit, oturumlar, sayac = json_yanit(b"{}", 503), [Oturum() for _ in range(8)], GunlukSayac()
+    kuyruk = list(oturumlar)
+    paralel(lambda: hata_al(yedekli(ikili, kuyruk.pop(), sayac, gunluk=10)), adet=8)
+    assert sum(istekler(ikili)) == sayac._adet == 10
+    assert sum(len(a) for o in oturumlar for a in o.kullanim_kayitlari) == 10
+
+
+def test_birincil_ve_yedek_toplaminda_birimler_ayri_kalir(ikili):
+    ikili[0].yanit, o = sirayla(json_yanit(ham({"deger": "x"}, usage=USAGE | {"cost": 0.002})), json_yanit(b"{}", 503)), Oturum()
+    iste(yedekli(ikili, o))
+    ozet = maliyet_ozeti(o.kullanim_kayitlari[0])
+    assert (ozet.gercek_kredi, ozet.tahmini_usd, ozet.bilinmeyen) == (Decimal("0.002"), Decimal("0.0008"), 1)
+    assert ozet.metin().startswith("hesaplanamadı")
+
+
+# --- İzin ---
+
+
+def test_izin_yoksa_hak_dusmez_ve_istek_gitmez(ikili):
+    o, sayac = Oturum(), GunlukSayac()
+    assert isinstance(hata_al(yedekli(ikili, o, sayac).izinle(lambda: False)), IslemIptalHatasi)
+    assert istekler(ikili) == [0, 0] and (o.kullanilan_istek, sayac._adet) == (0, 0)
+
+
+@pytest.mark.parametrize("durum, beklenen", [(GECERSIZ, [1, 0]), (json_yanit(b"{}", 503), [1, 0])])
+def test_yanit_gelirken_kalkan_izin_duzeltmeyi_ve_yedegi_engeller(ikili, durum, beklenen):
+    izin = [True]
+
+    def yanit(h):
+        izin[0] = False
+        durum(h)
+
+    ikili[0].yanit, sayac = yanit, GunlukSayac()
+    assert isinstance(hata_al(yedekli(ikili, Oturum(), sayac).izinle(lambda: izin[0])), IslemIptalHatasi)
+    assert istekler(ikili) == beklenen and sayac._adet == 1
+
+
+def test_yedek_yanit_beklerken_kalkan_izin_baglantiyi_keser(ikili):
+    izin = [True]
+
+    def yavas(h):
+        izin[0] = False
+        damlatan({"deger": 3}, 5)(h)
+
+    ikili[0].yanit, ikili[1].yanit, o = json_yanit(b"{}", 503), yavas, Oturum()
+    bas = time.monotonic()
+    assert isinstance(hata_al(yedekli(ikili, o).izinle(lambda: izin[0])), IslemIptalHatasi)
+    assert time.monotonic() - bas < 2 and ikili[1].kopan.wait(2) and istekler(ikili) == [1, 1]
+    assert sonuclar(o) == [[("openrouter", "sunucu"), ("gemini", "iptal")]]
+
+
+def test_izin_yalnizca_kopyaya_baglanir(ikili):
+    istemci = yedekli(ikili, Oturum())
+    hata_al(istemci.izinle(lambda: False))
+    assert iste(istemci) == 3
+
+
+def test_onay_gecerliligi_nesne_ve_yukleme_ile_denetlenir(s):
+    o = Oturum()
+    assert o.analiz_girdisi() == (None, None, 0)
+    o.cv_yukle(s.onizleme)
+    o.cv_onayla(s.onizleme.ozet)
+    _, onay, yukleme = o.analiz_girdisi()
+    assert o.onay_gecerli(onay, yukleme)
+    assert not o.onay_gecerli(onay.model_copy(), yukleme) and not o.onay_gecerli(onay, yukleme + 1)
+    o.cv_onayini_geri_al()
+    assert not o.onay_gecerli(onay, yukleme) and not o.onay_gecerli(None, yukleme)
+
+
+def test_cift_tiklanan_onay_suren_analizi_iptal_etmez(s):
+    o = Oturum()
+    o.cv_yukle(s.onizleme)
+    o.cv_onayla(s.onizleme.ozet)
+    onay = o.cv_onayi
+    o.cv_onayla(s.onizleme.ozet)
+    assert o.cv_onayi is onay
+
+
+# --- Kayıtların saklanması ---
+
+
+def test_silme_kayitlari_temizler_gec_biten_islem_geri_yazamaz(ikili):
+    o = Oturum()
+
+    def sil(h):
+        o.verileri_temizle()
+        BASARILI(h)
+
+    istemci = yedekli(ikili, o)
+    iste(istemci)
+    ikili[0].yanit = sil
+    iste(istemci)
+    assert o.kullanim_kayitlari == [] and o.kullanilan_istek == 2
+
+
+def test_kayit_ve_log_kisisel_veri_anahtar_veya_kimlik_icermez(ikili, caplog):
+    caplog.set_level(logging.INFO, logger="beai.kullanim")
+    hata_govdesi = json.dumps({"error": {"message": KANARYA}, "model": KANARYA, "usage": {"prompt_tokens": KANARYA}})
+    ikili[0].yanit = json_yanit(hata_govdesi.encode(), 503)
+    ikili[1].yanit, o = json_yanit(ham(model="Sahte-Ad")), Oturum()
+    iste(yedekli(ikili, o))
+    satirlar = [k.getMessage() for k in caplog.records if k.name == "beai.kullanim"]
+    assert len(satirlar) == 2 and "sonuc=sunucu" in satirlar[0] and "sonuc=basarili" in satirlar[1]
+    for gizli in (KANARYA, ANAHTAR, "Sahte-Ad", "oturum", "127.0.0.1"):
+        assert not [k for k in caplog.records if gizli in k.getMessage()]
+    # Yeni alan eklenirse kişisel veri taşıyıp taşımadığı burada bilinçli olarak değerlendirilmelidir.
+    assert set(vars(o.kullanim_kayitlari[0][0])) == {
+        "saglayici", "istenen_model", "donen_model", "girdi_token", "cikti_token", "toplam_token",
+        "sure_ms", "sonuc", "maliyet", "maliyet_kaynagi",
+    }  # fmt: skip
+
+
+# --- Uygulama ayarları ---
+
+YEDEK_ORTAMI = {"LLM_YEDEK_PROVIDER": "gemini", "LLM_YEDEK_API_KEY": "yedek-anahtar", "LLM_YEDEK_MODEL": "y"}
+
+
+def ortamla(monkeypatch, **ek):
+    for ad, deger in (LLM_ORTAMI | ek).items():
+        monkeypatch.setenv(ad, deger)
+    return modul.istemci_olustur(Oturum())
+
+
+def test_onaylanan_sinirlar_uygulanir(monkeypatch):
+    istemci = ortamla(monkeypatch, **YEDEK_ORTAMI)
+    for a, sure in ((istemci.ayarlar, 90), (istemci.yedek.ayarlar, 60)):
+        assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (sure, sure, 16_000)
+    assert istemci.saglayici_adlari == ("OpenRouter", "Google Gemini")
+    assert (modul.AZAMI_ANALIZ_ISTEGI, modul.AZAMI_SAGLAYICI_ISTEGI) == (4, 2)
+    assert "yedek-anahtar" not in repr(istemci) and ANAHTAR not in repr(istemci)
+
+
+def test_ortam_degerleri_sinirlari_dusurebilir_ama_asamaz(monkeypatch):
+    a = ortamla(monkeypatch, LLM_TOTAL_TIMEOUT="500", LLM_TIMEOUT="400", LLM_MAX_TOKENS="99999").ayarlar
+    assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (90, 90, 16_000)
+    a = ortamla(monkeypatch, LLM_TOTAL_TIMEOUT="40", LLM_TIMEOUT="30", LLM_MAX_TOKENS="500").ayarlar
+    assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (40, 30, 500)
+
+
+def test_yedeksiz_istemci_tek_saglayici_adi_verir(monkeypatch):
+    istemci = ortamla(monkeypatch)
+    assert istemci.yedek is None and istemci.saglayici_adlari == ("OpenRouter",)
+
+
+def test_yarim_yedek_ayari_sessizce_yok_sayilmaz(monkeypatch):
+    with pytest.raises(LLMYapilandirmaHatasi, match="LLM_YEDEK"):
+        ortamla(monkeypatch, LLM_YEDEK_PROVIDER="gemini")

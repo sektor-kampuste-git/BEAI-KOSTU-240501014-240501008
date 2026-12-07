@@ -15,10 +15,10 @@ from typing import Any, Literal
 
 import streamlit as st
 
-from app.oturum import Oturum, OturumHatasi, oturum_al
+from app.oturum import Oturum, OturumHatasi, SinirliIstemci, oturum_al
 from app.yukleme import yukleme_takibi_al
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, GozdenGecirmeOnayi, cv_bilgilerini_cikar
-from core.llm import LLMHatasi, LLMIstemcisi
+from core.llm import IslemIptalHatasi, LLMHatasi
 
 _TAKIP_ANAHTARI = "beai_analiz_takibi"
 _GENEL_HATA = "Analiz tamamlanamadı. Lütfen yeniden deneyin."
@@ -102,21 +102,29 @@ def oturum_verilerini_sil() -> None:
             del st.session_state[anahtar]
 
 
-def cv_analiz_et(oturum: Oturum, istemci: LLMIstemcisi, takip: AnalizTakibi) -> None:
+def cv_analiz_et(oturum: Oturum, istemci: SinirliIstemci, takip: AnalizTakibi) -> None:
     """Onaylı CV'yi analiz edip sonucu oturuma kaydeder; CV zaten analiz edildiyse istek göndermez.
 
-    Analiz sürerken CV veya onayı değişirse sonuç kaydedilmez ve OturumHatasi verir.
+    Analiz sürerken CV veya onayı değişirse süren bağlantı kapatılır, düzeltme ve yedek dahil yeni
+    istek gönderilmez, sonuç kaydedilmez ve OturumHatasi verir.
     İçeride Streamlit çağrısı yapılmaz: yarıda kalan betik ilk Streamlit çağrısında durdurulur ve
     tamamlanan analizin sonucu kaybolurdu.
     """
-    onizleme, onay = oturum.onizleme, oturum.cv_onayi
+    onizleme, onay, yukleme = oturum.analiz_girdisi()
     if onizleme is None or onay is None or onay.onizleme_ozeti != onizleme.ozet:
         raise OturumHatasi("Önce maskeli CV metnini onaylayın.")
     with takip.calistir(onizleme.ozet, onay):
         # Denetim burada yapılır: önceki analiz, sonucunu kaydetmeden takipten çıkmaz.
         if oturum.cikarim is not None:
             return
-        cikarim = cv_bilgilerini_cikar(onizleme, istemci, onay)
+        try:
+            cikarim = cv_bilgilerini_cikar(
+                onizleme, istemci.izinle(lambda: oturum.onay_gecerli(onay, yukleme)), onay
+            )
+        except IslemIptalHatasi:
+            cikarim = None
+        if cikarim is None:
+            raise OturumHatasi("CV veya onayı değiştiği için analiz durduruldu.")
         oturum.cikarim_kaydet(cikarim, onizleme.ozet, onay=onay)
 
 

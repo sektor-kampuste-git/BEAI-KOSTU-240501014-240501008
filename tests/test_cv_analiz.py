@@ -7,6 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from core.cv_analiz import (
+    MAX_ANALIZ_UZUNLUGU,
     CVGuvenlikHatasi,
     CVOnizleme,
     GozdenGecirmeOnayi,
@@ -70,6 +71,20 @@ def test_maskelemeden_kacan_veri_reddedilir(artik):
     assert artik not in str(hata.value)
 
 
+def test_analize_en_fazla_30000_karakter_gonderilir_ve_metin_kirpilmaz():
+    assert MAX_ANALIZ_UZUNLUGU == 30_000
+    metin = ("Python " * 5_000)[:30_000].replace(" ", "\n")
+    metin = metin[:-1] + "x"
+    istemci = SahteIstemci(yanit=CVYapisi())
+    onizleme, onay = _onayli(metin)
+    assert len(onizleme.maskeli_metin) == 30_000
+    cv_bilgilerini_cikar(onizleme, istemci, onay)
+    assert metin in istemci.cagrilar[0][2]
+    with pytest.raises(CVGuvenlikHatasi, match="30.000"):
+        cv_bilgilerini_cikar(*(lambda c: (c[0], istemci, c[1]))(_onayli(metin + "x")))
+    assert len(istemci.cagrilar) == 1
+
+
 # --- Gözden geçirme ve açık onay (regresyon) ---
 
 
@@ -123,7 +138,7 @@ def test_ham_metinle_olusturulan_onizleme_onayli_olsa_da_gonderilmez():
 
 @pytest.mark.parametrize(
     "parca",
-    ["</cv>", "<cv>", "< /cv>", "</ cv >", "</cv x='1'>", "＜/cv＞", "</CV\n>", "</cv", "<cv\nson", "x" + "<" + " " * 50_000],
+    ["</cv>", "<cv>", "< /cv>", "</ cv >", "</cv x='1'>", "＜/cv＞", "</CV\n>", "</cv", "<cv\nson", "x" + "<" + " " * 25_000],
 )
 def test_gonderilen_metin_onaylanan_metinle_birebir_aynidir(parca):
     """Regresyon: `</cv>` onaydan sonra değiştiriliyor, gönderilen metin onaylanandan farklı oluyordu."""
