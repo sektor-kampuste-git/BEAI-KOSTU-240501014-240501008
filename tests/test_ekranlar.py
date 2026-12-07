@@ -13,6 +13,7 @@ from app import tema
 from app.ekranlar import GUVENLIK_MADDELERI
 from core.cv_analiz import cv_onizleme_hazirla
 from core.cv_metin import MAX_DOSYA_BOYUTU
+from core.cv_model import CVYapisi
 
 KOK = Path(__file__).resolve().parent.parent
 SAYFALAR = ["Ana Sayfa", "Analizler", "Kariyer Araçları", "Hakkımızda", "Oturumum"]
@@ -86,6 +87,29 @@ def test_karsilama_cizimi_metin_icermez_ve_ekran_okuyucudan_gizlidir(at):
     assert 'aria-hidden="true"' in ozellikler and not re.sub(r"<[^>]*>", "", icerik).strip()
 
 
+@pytest.mark.parametrize("ad", SAYFALAR)
+def test_yalnizca_sabit_erisilebilirlik_betigi_calisir(at, ad):
+    """JavaScript izni yalnızca veri taşımayan sabit betiğe verilir; CV metni betiğe ulaşamaz."""
+    at.session_state["beai_oturum"].cv_ayarla(cv_onizleme_hazirla("Beceriler: Python"))
+    ac(at, ad)
+    izinli = [h.proto.body for h in at.get("html") if h.proto.unsafe_allow_javascript]
+    assert izinli == [tema._ERISILEBILIRLIK]
+    assert not re.search(r"fetch|XMLHttp|WebSocket|sendBeacon|innerHTML|eval|cookie|Storage", izinli[0])
+
+
+def test_erisilebilirlik_betigi_turkce_adlari_ve_aktif_sayfayi_tanimlar(at):
+    betik = tema._ERISILEBILIRLIK
+    for ozellik in ('"lang", "tr"', '"aria-current", "page"', '"aria-label", "Ana menü"', "İçeriğe geç"):
+        assert ozellik in betik
+    # Erişilebilir ad, CSS ile gösterilen düğme metniyle başlar; sesle kontrol bunu gerektirir.
+    (gorunen,) = re.findall(r'button p::after \{ content: "([^"]+)"', tema._KURALLAR)
+    assert f'"aria-label", "{gorunen}: ' in betik
+    # Betiğin aradığı kutular sayfada gerçekten vardır.
+    kutular = [kutu.proto.id for kutu in at.get("flex_container")]
+    for anahtar in set(re.findall(r"\.st-key-(\w+)", betik)):
+        assert any(kimlik.endswith(f"-{anahtar}") for kimlik in kutular)
+
+
 def test_stil_etiketi_streamlit_tarafindan_silinmez():
     """`st.html`, içinde HTML etiketi başlangıcı geçen stil etiketlerini bütünüyle siler."""
     assert "<" not in tema._DEGISKENLER + tema._KURALLAR
@@ -124,6 +148,33 @@ def test_sayfalarda_sahte_puan_ve_calismayan_islev_yoktur(at, ad):
     assert not re.search(r"%\s?\d|\d\s?%", metin)
     assert not any(ifade in metin for ifade in ("Tüm Analizler", "Karşılaştırma", "Verilerimi Sil"))
     assert not at.button
+
+
+def test_analizler_yalnizca_modelin_cikardigi_bolumleri_tanitir(at):
+    icerik = html(ac(at, "Analizler"))
+    assert "Henüz analiz yok" in icerik and "puan vermez" in icerik
+    # Kişisel bilgiler dışındaki her model bölümü bir tanıma karşılık gelir.
+    assert icerik.count("<dt>") == len(CVYapisi.model_fields) - 1 == 6
+
+
+def test_hakkimizda_guvenlik_adimlarini_ve_maskeleme_sinirini_gosterir(at):
+    icerik = html(ac(at, "Hakkımızda"))
+    yerler = [icerik.index(madde) for madde in GUVENLIK_MADDELERI]
+    assert yerler == sorted(yerler) and "bütün kişisel bilgileri yakalamaz" in icerik
+
+
+def test_oturumum_gercek_kullanim_bilgisini_gosterir(at, monkeypatch):
+    monkeypatch.setenv("OTURUM_ISTEK_SINIRI", "7")
+    at.session_state["beai_oturum"].kullanilan_istek = 2
+    assert "7 yapay zekâ işleminden 2 tanesi" in html(ac(at, "Oturumum"))
+    monkeypatch.setenv("OTURUM_ISTEK_SINIRI", "gecersiz")
+    assert "Kullanım sınırı şu anda okunamıyor." in html(ac(at, "Oturumum"))
+    assert at.session_state["beai_oturum"].kullanilan_istek == 2
+
+
+@pytest.mark.parametrize("ad", SAYFALAR)
+def test_gelistirme_notu_her_sayfada_bir_kez_gorunur(at, ad):
+    assert html(ac(at, ad)).count("BEAI geliştirme aşamasındadır.") == 1
 
 
 def test_tema_renkleri_streamlit_ayariyla_aynidir():
