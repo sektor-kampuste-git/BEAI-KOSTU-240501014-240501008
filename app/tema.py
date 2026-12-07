@@ -21,6 +21,7 @@ KOYU_CAMGOBEGI = "#1f7a96"  # Açık zeminde ikon ve küçük vurgu.
 ZEMIN = "#f6f7fb"
 BEYAZ = "#ffffff"
 GRI_LACIVERT = "#5b6478"
+HATA = "#b3261e"  # Yalnızca hata simgesi, çizgisi ve metni.
 
 
 def _dalga(cizgi: int = 18, adim: int = 36) -> str:
@@ -49,7 +50,7 @@ _DEGISKENLER = f""":root {{
   --dalga: {_dalga()};
   --lacivert: {LACIVERT}; --acik-lacivert: {ACIK_LACIVERT}; --zemin: {ZEMIN}; --beyaz: {BEYAZ};
   --mor: {MOR}; --koyu-mor: {KOYU_MOR}; --acik-mor: {ACIK_MOR};
-  --camgobegi: {CAMGOBEGI}; --koyu-camgobegi: {KOYU_CAMGOBEGI}; --gri: {GRI_LACIVERT};
+  --camgobegi: {CAMGOBEGI}; --koyu-camgobegi: {KOYU_CAMGOBEGI}; --gri: {GRI_LACIVERT}; --hata: {HATA};
   --kenar: clamp(16px, 4.5vw, 72px); --cizgi: rgba(11, 23, 48, .12); --kose: 14px;
   --golge: 0 1px 2px rgba(11, 23, 48, .05), 0 6px 20px rgba(11, 23, 48, .06);
 }}"""
@@ -150,6 +151,17 @@ _KURALLAR = """
 .st-key-yukleme [data-testid="stFileUploaderDropzoneInstructions"] { display: none; }
 .st-key-yukleme [data-testid="stFileUploaderDropzone"] button p { font-size: 0; }
 .st-key-yukleme [data-testid="stFileUploaderDropzone"] button p::after { content: "Dosya Seç"; font-size: 15px; }
+/* Tarayıcının geri çevirdiği dosyada Streamlit yalnızca simge ve İngilizce ipucu gösterir. */
+.st-key-yukleme [data-testid="stFileUploader"]:has([data-testid="stFileChipIconError"])::after {
+  content: "Bu dosya yüklenemedi. En fazla 10 MB boyutunda bir PDF veya DOCX seçin."; display: block; margin-top: 10px; color: var(--hata); font-size: 15px;
+}
+.beai-durum { display: grid; grid-template-columns: auto 1fr; gap: 10px; padding: 12px 14px; border-radius: 10px; background: var(--zemin); }
+.beai-durum p { margin: 0; font-size: 15px; line-height: 1.5; overflow-wrap: anywhere; }
+.beai-durum .beai-ikon { width: 22px; height: 22px; font-size: 22px; }
+.beai-durum-tamam { box-shadow: inset 3px 0 var(--koyu-camgobegi); }
+.beai-durum-tamam .beai-ikon { color: var(--koyu-camgobegi); }
+.beai-durum-hata { box-shadow: inset 3px 0 var(--hata); }
+.beai-durum-hata .beai-ikon { color: var(--hata); }
 
 /* Nasıl çalışır */
 .beai-adimlar { padding: 24px var(--kenar) 48px; }
@@ -290,7 +302,15 @@ _ERISILEBILIRLIK = """<script>
     document.querySelectorAll('.st-key-yukleme [data-testid="stFileUploaderDropzone"]').forEach((alan) => {
       alan.querySelectorAll('input[type="file"]').forEach((girdi) => ayarla(girdi, "aria-label", "CV dosyası"));
       alan.querySelectorAll("button").forEach((dugme) => {
+        const ad = dugme.getAttribute("aria-label") || "";
         if (dugme.textContent.endsWith("Upload")) ayarla(dugme, "aria-label", "Dosya Seç: CV, PDF veya DOCX");
+        else if (ad.startsWith("Remove ")) ayarla(dugme, "aria-label", "Dosyayı kaldır");
+        else if (ad.startsWith("Cancel upload")) ayarla(dugme, "aria-label", "Yüklemeyi iptal et");
+        else if (ad === "Add files") ayarla(dugme, "aria-label", "Başka dosya seç");
+      });
+      alan.querySelectorAll('[role="alert"]').forEach((uyari) => {
+        const metin = "Bu dosya yüklenemedi. En fazla 10 MB boyutunda bir PDF veya DOCX seçin.";
+        if (uyari.textContent !== metin) uyari.textContent = metin;
       });
     });
   };

@@ -69,10 +69,10 @@ def test_guvenlik_metinleri_onaylanan_haliyle_gosterilir(at):
     assert "paylaşılmaz" not in html(at)
 
 
-def test_yukleme_alani_gorunur_ama_kapalidir(at):
+def test_yukleme_alani_aciktir_ve_gercek_cv_icin_uyarir(at):
     (alan,) = at.file_uploader
-    assert alan.disabled and list(alan.proto.type) == [".pdf", ".docx"]
-    assert "Dosya yükleme henüz açık değil." in html(at)
+    assert not alan.disabled and list(alan.proto.type) == [".pdf", ".docx"]
+    assert "Gerçek CV yüklemeyin" in html(at) and "beai-durum" not in re.sub(r"<style>.*?</style>", "", html(at), flags=re.DOTALL)
 
 
 def test_karsilama_butonu_yukleme_kartina_goturur(at):
@@ -205,6 +205,7 @@ def parlaklik(renk):
         (tema.KOYU_MOR, "#efedfc"),  # Vurgu etiketi: beyaz üstünde %12 mor
         (tema.KOYU_CAMGOBEGI, tema.ZEMIN),
         (tema.GRI_LACIVERT, tema.ZEMIN),
+        (tema.HATA, tema.ZEMIN),
     ],
 )
 def test_metin_kontrasti_yeterlidir(metin, zemin):

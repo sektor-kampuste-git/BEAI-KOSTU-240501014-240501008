@@ -1,6 +1,9 @@
+import re
+import time
+
 import pytest
 
-from core.kisisel_veri import kisisel_verileri_maskele
+from core.kisisel_veri import _DESENLER, kisisel_verileri_maskele
 
 
 @pytest.mark.parametrize(
@@ -172,3 +175,32 @@ def test_maskeleme_tekrarlandiginda_sonuc_degismez():
     sonuc = kisisel_verileri_maskele(metin)
 
     assert kisisel_verileri_maskele(sonuc) == sonuc
+
+
+@pytest.mark.parametrize(
+    "metin",
+    [
+        f"{on}{ara}{govde}"
+        for on in ("+90", "0090", "+90 0", "+90 - 0 ", "0090.0.", "0", "")
+        for ara in ("", " ", "  ", "-", ". ")
+        for govde in ("532 000 00 00", "(532) 000-00-00", "0532 000 00 00", "(0212)0000000", "5320000000")
+    ],
+)
+def test_telefon_deseni_onceki_yazimla_ayni_yerleri_bulur(metin):
+    eski = re.compile(
+        r"(?<!\w)(?:(?:\+90|0090)[\s.-]*0?[\s.-]*|)?"
+        r"\(?0?(?:5\d{2}|[2-4]\d{2})\)?[\s.-]*\d{3}"
+        r"[\s.-]*\d{2}[\s.-]*\d{2}\)?(?!\w)"
+    )
+    yeni = dict(_DESENLER)["TELEFON"]
+    for aday in (metin, f"Tel: {metin}, ofis", f"x{metin}", f"{metin}1"):
+        assert [m.span() for m in yeni.finditer(aday)] == [m.span() for m in eski.finditer(aday)]
+
+
+@pytest.mark.parametrize("dolgu", [" ", ".-", " 0", "\n"])
+def test_uzun_ayiricilar_maskelemeyi_yavaslatmaz(dolgu):
+    """Regresyon: "0090" ardından gelen 100 bin boşluk iki dakikadan uzun sürüyordu."""
+    metin = "0090" + dolgu * (99_000 // len(dolgu))
+    baslangic = time.perf_counter()
+    kisisel_verileri_maskele(metin)
+    assert time.perf_counter() - baslangic < 5

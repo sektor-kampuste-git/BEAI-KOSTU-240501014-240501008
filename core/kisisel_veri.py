@@ -21,7 +21,8 @@ _DESENLER = [
     (
         "TELEFON",
         re.compile(
-            r"(?<!\w)(?:(?:\+90|0090)[\s.-]*0?[\s.-]*|)?"
+            # Ayırıcılar tek yoldan eşleşir; yan yana iki `[\s.-]*` uzun boşluklarda dakikalar sürer.
+            r"(?<!\w)(?:(?:\+90|0090)[\s.-]*(?:0[\s.-]*)?)?"
             r"\(?0?(?:5\d{2}|[2-4]\d{2})\)?[\s.-]*\d{3}"
             r"[\s.-]*\d{2}[\s.-]*\d{2}\)?(?!\w)"
         ),

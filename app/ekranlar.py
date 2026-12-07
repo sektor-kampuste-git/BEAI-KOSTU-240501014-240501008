@@ -2,6 +2,7 @@
 
 from collections.abc import Iterator
 from contextlib import contextmanager
+from html import escape
 
 import streamlit as st
 
@@ -12,6 +13,7 @@ from app.bilesenler import (
     bilgi_kutusu,
     bos_durum,
     durum_etiketi,
+    ikon,
     iki_sutun,
     kart,
     kart_izgarasi,
@@ -23,6 +25,7 @@ from app.bilesenler import (
     tanim_paneli,
 )
 from app.oturum import oturum_al, sinirlari_yukle
+from app.yukleme import YuklemeTakibi, dosyayi_isle, yukleme_takibi_al
 from core.llm import LLMYapilandirmaHatasi
 
 GUVENLIK_MADDELERI = (
@@ -87,6 +90,46 @@ _GELISTIRME_NOTU = (
 )
 
 
+@st.fragment(run_every=1)
+def _okumayi_bekle(takip: YuklemeTakibi) -> None:
+    """Kullanıcı okuma sürerken sayfadan ayrılıp dönerse, okuma bitince sayfayı yeniler."""
+    if takip.durum != "suruyor":
+        st.rerun()
+
+
+def _yukleme_durumu(takip: YuklemeTakibi, cv_var: bool) -> None:
+    if takip.durum == "suruyor":
+        st.html('<div class="beai-durum" role="status"><p>CV’niz okunuyor…</p></div>')
+        _okumayi_bekle(takip)
+    elif takip.durum == "hata":
+        korunan = " Önceki CV’niz korunuyor." if cv_var else ""
+        st.html(
+            f'<div class="beai-durum beai-durum-hata" role="alert">{ikon("bilgi")}'
+            f"<p>{escape(takip.hata or '')}{korunan}</p></div>"
+        )
+    elif cv_var:
+        st.html(
+            f'<div class="beai-durum beai-durum-tamam" role="status">{ikon("onay")}<p>CV’niz okundu ve maskelendi; '
+            "yapay zekâya gönderilmedi. Maskeli metni inceleme ve onaylama adımı hazırlanıyor.</p></div>"
+        )
+
+
+def _yukleme_alani() -> None:
+    oturum, takip = oturum_al(), yukleme_takibi_al()
+    anahtar = takip.anahtar
+    dosya = st.file_uploader(
+        "CV dosyası", type=["pdf", "docx"], max_upload_size=10, key=anahtar, label_visibility="collapsed"
+    )
+    if dosya is not None:
+        with st.spinner("CV’niz okunuyor…"):
+            dosyayi_isle(dosya, anahtar, oturum, takip)
+        # Dosya adını da taşıyan widget durumu, yeni alan çizilmeden silinir.
+        del dosya
+        st.session_state.pop(anahtar, None)
+        st.rerun()
+    _yukleme_durumu(takip, oturum.onizleme is not None)
+
+
 def ana_sayfa() -> None:
     st.html(_KARSILAMA)
     with st.container(key="icerik"), st.container(key="panel"):
@@ -96,11 +139,11 @@ def ana_sayfa() -> None:
                 f'<div id="cv-yukle">{simgeli_baslik("CV’nizi Yükleyin", simge="yukle")}</div>'
                 '<p class="beai-not">PDF veya DOCX formatında, maksimum 10 MB.</p>'
             )
-            st.file_uploader(
-                "CV dosyası", type=["pdf", "docx"], max_upload_size=10, key="cv_dosyasi",
-                disabled=True, label_visibility="collapsed",
-            )  # fmt: skip
-            st.html('<p class="beai-not">Dosya yükleme henüz açık değil.</p>')
+            _yukleme_alani()
+            st.html(
+                '<p class="beai-not"><strong>Gerçek CV yüklemeyin, örnek bir CV kullanın.</strong> '
+                "Ad ve açık adres gibi bilgiler maskelenmeden kalabilir.</p>"
+            )
         with sag, st.container(key="guvenlik"):
             st.html(simgeli_baslik("Verileriniz Güvende", simge="kalkan") + onay_listesi(GUVENLIK_MADDELERI))
     st.html(adim_listesi("Nasıl Çalışır?", _ADIMLAR) + alt_bilgi(_GELISTIRME_NOTU))
@@ -118,7 +161,7 @@ def analizler() -> None:
     with _sayfa("Analizler", "Bu oturumda yüklediğiniz CV’nin analiz sonucu."):
         st.html(
             iki_sutun(
-                bos_durum("Henüz analiz yok", "CV yükleme açıldığında sonuçlarınız burada görünecek.", simge="belge"),
+                bos_durum("Henüz analiz yok", "Analiz adımı hazırlanıyor. Açıldığında sonuçlarınız burada görünecek.", simge="belge"),
                 tanim_paneli("Analizde neler yer alacak?", _ANALIZ_BOLUMLERI),
             )
             + bilgi_kutusu(

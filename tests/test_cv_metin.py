@@ -269,3 +269,69 @@ def test_pdf_metin_sinirina_esit_icerik_kabul_edilir(monkeypatch):
     )
 
     assert metin == "A" * 10
+
+
+_W = 'xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"'
+
+
+def _p(metin: str) -> str:
+    return f"<w:p><w:r><w:t>{metin}</w:t></w:r></w:p>"
+
+
+def _tablo(*hucreler: str, ozellik: str = "") -> str:
+    govde = "".join(f"<w:tc>{ozellik}{hucre}</w:tc>" for hucre in hucreler)
+    return f"<w:tbl><w:tblGrid><w:gridCol/></w:tblGrid><w:tr>{govde}</w:tr></w:tbl>"
+
+
+def _sdt(icerik: str) -> str:
+    return f"<w:sdt><w:sdtPr/><w:sdtContent>{icerik}</w:sdtContent></w:sdt>"
+
+
+def ham_docx(govde: str, on_tanim: str = "") -> bytes:
+    """Belge gövdesi verilen XML olan DOCX'i bellekte oluşturur."""
+    cikti = BytesIO()
+    with ZipFile(BytesIO(_ornek_docx())) as kaynak, ZipFile(cikti, "w", ZIP_DEFLATED) as hedef:
+        for ad in kaynak.namelist():
+            veri = kaynak.read(ad)
+            if ad == "word/document.xml":
+                veri = f'<?xml version="1.0"?>{on_tanim}<w:document {_W}><w:body>{govde}</w:body></w:document>'
+            hedef.writestr(ad, veri)
+    return cikti.getvalue()
+
+
+def test_docx_ic_tablo_ve_icerik_denetimleri_belge_sirasiyla_okunur():
+    satir_ici = f"<w:p><w:r><w:t>Unvan: </w:t></w:r>{_sdt('<w:r><w:t>Geliştirici</w:t></w:r>')}</w:p>"
+    govde = (
+        _p("Baş")
+        + _sdt(_p("Denetim") + _sdt(_p("İç denetim")))
+        + satir_ici
+        + _tablo(_p("Sol") + _tablo(_p("İç tablo"), _p("İç sağ")), _sdt(_p("Hücre denetimi")))
+        + _p("Son")
+    )
+    assert cv_dosyasindan_metin_cikar("ornek.docx", ham_docx(govde)).split("\n") == [
+        "Baş", "Denetim", "İç denetim", "Unvan: Geliştirici",
+        "Sol", "İç tablo\tİç sağ\tHücre denetimi", "Son",
+    ]  # fmt: skip
+
+
+def test_docx_denetim_icindeki_satir_ve_hucre_okunur():
+    hucre = _sdt(f"<w:tc>{_p('Python')}</w:tc>")
+    govde = f"<w:tbl><w:tblGrid/>{_sdt(f'<w:tr>{hucre}</w:tr>')}</w:tbl>"
+    assert cv_dosyasindan_metin_cikar("ornek.docx", ham_docx(govde)) == "Python"
+
+
+def test_docx_birlesik_hucre_dosyadaki_sayi_kadar_cogaltilmaz():
+    """Regresyon: küçük bir dosyadaki dev `gridSpan` değeri belleği ve işlemciyi tüketiyordu."""
+    govde = _tablo(_p("Python"), ozellik='<w:tcPr><w:gridSpan w:val="20000000"/></w:tcPr>')
+    assert cv_dosyasindan_metin_cikar("ornek.docx", ham_docx(govde)) == "Python"
+
+
+def test_docx_sunucu_dosyasini_okutamaz(tmp_path):
+    gizli = tmp_path / "gizli.txt"
+    gizli.write_text("SUNUCU_SIRRI", encoding="utf-8")
+    icerik = ham_docx(_p("Python &dis;"), f'<!DOCTYPE d [<!ENTITY dis SYSTEM "{gizli.as_uri()}">]>')
+    try:
+        metin = cv_dosyasindan_metin_cikar("ornek.docx", icerik)
+    except ValueError as hata:
+        metin = str(hata)
+    assert "SUNUCU_SIRRI" not in metin
