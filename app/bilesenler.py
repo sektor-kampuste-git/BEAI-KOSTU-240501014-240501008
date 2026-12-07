@@ -12,7 +12,7 @@ import streamlit as st
 
 Html = NewType("Html", str)
 
-Ikon = Literal["belge", "bilgi", "canta", "grafik", "hedef"]
+Ikon = Literal["belge", "bilgi", "canta", "grafik", "hedef", "kalkan", "onay", "yukle"]
 
 # Streamlit ile yerel gelen Material Symbols adları. `st.html` satır içi SVG'yi siler.
 IKONLAR: dict[Ikon, str] = {
@@ -21,6 +21,9 @@ IKONLAR: dict[Ikon, str] = {
     "canta": "work",
     "grafik": "bar_chart",
     "hedef": "target",
+    "kalkan": "verified_user",
+    "onay": "check",
+    "yukle": "upload_file",
 }
 
 
@@ -50,6 +53,15 @@ def bos_durum(baslik: str, metin: str, *, simge: Ikon) -> Html:
 
 def bilgi_kutusu(metin: str) -> Html:
     return Html(f'<div class="beai-bilgi">{ikon("bilgi")}<p>{escape(metin)}</p></div>')
+
+
+def simgeli_baslik(baslik: str, *, simge: Ikon) -> Html:
+    return Html(f'<div class="beai-simgeli">{ikon(simge)}<h2>{escape(baslik)}</h2></div>')
+
+
+def onay_listesi(maddeler: Iterable[str]) -> Html:
+    ogeler = "".join(f"<li>{ikon('onay')}<span>{escape(madde)}</span></li>" for madde in maddeler)
+    return Html(f'<ul class="beai-onay">{ogeler}</ul>')
 
 
 def adim_listesi(baslik: str, adimlar: Iterable[tuple[str, str]]) -> Html:

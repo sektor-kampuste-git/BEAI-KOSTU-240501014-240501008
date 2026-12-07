@@ -4,8 +4,10 @@ CSS, Streamlit'in iç HTML yapısına (`data-testid`) dayanır; bu yüzden Strea
 Sürüm yükseltilirken navigasyon ve yükleme alanı tarayıcıda yeniden kontrol edilmelidir.
 """
 
+import math
 from collections.abc import Sequence
 from typing import Any
+from urllib.parse import quote
 
 import streamlit as st
 
@@ -20,7 +22,31 @@ ZEMIN = "#f6f7fb"
 BEYAZ = "#ffffff"
 GRI_LACIVERT = "#5b6478"
 
+
+def _dalga(cizgi: int = 18, adim: int = 36) -> str:
+    """Karşılama alanındaki ışık dalgalarını, dış dosya gerektirmeyen CSS görseli olarak üretir."""
+    yollar = []
+    for sira in range(cizgi):
+        oran = sira / (cizgi - 1)
+        noktalar = []
+        for i in range(adim + 1):
+            x = i / adim
+            genlik = 96 * math.sin(math.pi * (0.15 + 0.85 * x)) * (1 - 1.5 * oran)
+            y = 170 + genlik * math.sin(2 * math.pi * (1.15 * x + 0.16 * oran)) + 34 * (oran - 0.5)
+            noktalar.append(f"{1000 * x:.0f},{y:.0f}")
+        yollar.append(f"<polyline points='{' '.join(noktalar)}' opacity='{0.75 - 0.5 * oran:.2f}'/>")
+    svg = (
+        "<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 340' preserveAspectRatio='none'>"
+        "<linearGradient id='g' gradientUnits='userSpaceOnUse' x1='0' x2='1000'>"
+        f"<stop stop-color='{MOR}'/><stop offset='1' stop-color='{CAMGOBEGI}'/></linearGradient>"
+        f"<g fill='none' stroke='url(#g)' stroke-width='1.2' stroke-linejoin='round'>{''.join(yollar)}</g></svg>"
+    )
+    # `<` kodlanmazsa `st.html` bütün stil etiketini siler.
+    return f'url("data:image/svg+xml,{quote(svg)}")'
+
+
 _DEGISKENLER = f""":root {{
+  --dalga: {_dalga()};
   --lacivert: {LACIVERT}; --acik-lacivert: {ACIK_LACIVERT}; --zemin: {ZEMIN}; --beyaz: {BEYAZ};
   --mor: {MOR}; --koyu-mor: {KOYU_MOR}; --acik-mor: {ACIK_MOR};
   --camgobegi: {CAMGOBEGI}; --koyu-camgobegi: {KOYU_CAMGOBEGI}; --gri: {GRI_LACIVERT};
@@ -48,35 +74,78 @@ _KURALLAR = """
 }
 
 /* Karşılama */
-.beai-karsilama { display: grid; grid-template-columns: 2fr 3fr; min-height: 520px; background: var(--lacivert); }
-.beai-karsilama-metin { align-self: center; padding: 56px 40px 56px var(--kenar); color: var(--zemin); }
+.beai-karsilama {
+  position: relative; display: grid; grid-template-columns: 11fr 9fr; min-height: 560px; overflow: hidden; background: var(--lacivert);
+}
+.beai-karsilama::before {
+  content: ""; position: absolute; inset: 0 0 0 46%;
+  background:
+    var(--dalga) center 62% / 100% 340px no-repeat,
+    radial-gradient(38% 46% at 66% 44%, rgba(118, 103, 232, .26), transparent),
+    radial-gradient(30% 36% at 88% 66%, rgba(86, 184, 214, .16), transparent);
+  -webkit-mask-image: linear-gradient(90deg, transparent, #000 30%); mask-image: linear-gradient(90deg, transparent, #000 30%);
+}
+.beai-karsilama-metin { position: relative; align-self: center; padding: 56px 24px 136px var(--kenar); color: var(--zemin); }
 .beai-ust-baslik { margin: 0; color: var(--acik-mor); font-size: 13px; font-weight: 600; letter-spacing: .14em; }
 .beai-karsilama h1 {
-  margin: 20px 0; padding: 0; color: var(--beyaz);
-  font-size: clamp(32px, 2.85vw, 48px); font-weight: 600; line-height: 1.12; letter-spacing: -.01em;
+  margin: 18px 0; padding: 0; color: var(--beyaz);
+  font-size: clamp(32px, 3.4vw, 54px); font-weight: 600; line-height: 1.12; letter-spacing: -.01em;
 }
 .beai-karsilama h1 span { display: block; }
-.beai-aciklama { margin: 0; max-width: 46ch; font-size: 17px; line-height: 1.6; }
-.beai-ozellikler { margin: 28px 0 0; padding-top: 20px; border-top: 1px solid rgba(167, 156, 245, .4); font-size: 14px; }
-.beai-gorsel { background: var(--acik-lacivert); }
+.beai-aciklama { margin: 0; max-width: 48ch; font-size: 17px; line-height: 1.6; }
+.stApp a.beai-buton {
+  display: inline-block; margin-top: 28px; border-radius: 10px; padding: 13px 26px;
+  background: var(--koyu-mor); color: var(--beyaz); font-size: 16px; font-weight: 600; text-decoration: none;
+}
+.stApp a.beai-buton:hover { background: color-mix(in srgb, var(--koyu-mor) 86%, #000); }
+.stApp a.beai-buton:focus-visible { outline: 2px solid var(--camgobegi); outline-offset: 3px; }
+
+/* Karşılama çizimi (süs) */
+.beai-cizim { position: relative; align-self: center; justify-self: center; width: 330px; height: 330px; margin-bottom: 80px; }
+.beai-cizim i { display: block; border-radius: 4px; background: rgba(167, 156, 245, .55); }
+.beai-cizim-cv, .beai-cizim-analiz { position: absolute; border: 1px solid rgba(167, 156, 245, .55); border-radius: 16px; }
+.beai-cizim-cv {
+  inset: 0 70px 20px 20px; padding: 112px 26px 0; transform: rotate(4deg);
+  background: linear-gradient(155deg, rgba(40, 52, 112, .94), rgba(18, 32, 70, .94)); box-shadow: 0 24px 60px rgba(4, 9, 24, .5);
+}
+.beai-cizim-cv i { height: 7px; margin-bottom: 15px; }
+.beai-cizim-cv i:nth-child(1) { position: absolute; top: 28px; left: 26px; width: 58px; height: 58px; border-radius: 50%; }
+.beai-cizim-cv i:nth-child(2) { position: absolute; top: 40px; left: 102px; width: 104px; height: 9px; background: rgba(255, 255, 255, .8); }
+.beai-cizim-cv i:nth-child(3) { position: absolute; top: 64px; left: 102px; width: 70px; }
+.beai-cizim-cv i:nth-child(5) { width: 82%; }
+.beai-cizim-cv i:nth-child(6) { width: 92%; }
+.beai-cizim-cv i:nth-child(7) { width: 56%; }
+.beai-cizim-analiz {
+  right: 0; bottom: 0; display: flex; align-items: flex-end; gap: 12px; width: 148px; height: 124px; padding: 22px;
+  background: linear-gradient(155deg, #24356f, #14264f); border-color: rgba(86, 184, 214, .6); box-shadow: 0 16px 40px rgba(4, 9, 24, .5);
+}
+.beai-cizim-analiz i { flex: 1; height: 45%; background: linear-gradient(var(--camgobegi), var(--mor)); }
+.beai-cizim-analiz i:nth-child(2) { height: 72%; }
+.beai-cizim-analiz i:nth-child(3) { height: 58%; }
+.beai-cizim-analiz i:nth-child(4) { height: 100%; }
 
 /* İçerik */
-.st-key-icerik { padding: 48px var(--kenar) 24px; }
+.st-key-icerik { position: relative; margin-top: -88px; padding: 0 var(--kenar) 32px; }
+.st-key-panel { padding: 32px 36px; }
+.st-key-guvenlik { border-left: 1px solid var(--cizgi); padding-left: 40px; }
 .st-key-sayfa { padding: 40px var(--kenar) 64px; }
 .st-key-sayfa h1 { padding: 0; font-size: clamp(28px, 2.6vw, 36px); font-weight: 600; color: var(--lacivert); }
 .st-key-sayfa [data-testid="stMarkdownContainer"] { max-width: 72ch; }
 .beai-sayfa-aciklama { margin: 0 0 12px; color: var(--gri); font-size: 16px; }
-.st-key-icerik h2, .beai-adimlar h2 { margin: 0; padding: 0; font-size: 26px; font-weight: 600; color: var(--lacivert); }
-.st-key-yukleme, .beai-kart, .beai-bos {
-  background: var(--beyaz); border: 1px solid var(--cizgi); border-radius: var(--kose); box-shadow: var(--golge); padding: 28px;
+.beai-simgeli h2, .beai-adimlar h2 { margin: 0; padding: 0; font-size: 24px; font-weight: 600; color: var(--lacivert); }
+.st-key-panel, .beai-kart, .beai-bos {
+  background: var(--beyaz); border: 1px solid var(--cizgi); border-radius: var(--kose); box-shadow: var(--golge);
 }
+.beai-kart { padding: 28px; }
 .beai-not { margin: 0; color: var(--lacivert); font-size: 15px; }
-.beai-guvenlik { padding: 28px 0; }
-.beai-guvenlik ul { list-style: none; margin: 16px 0 0; padding: 0; }
-.beai-guvenlik li { margin: 0; padding: 14px 0; border-top: 1px solid var(--cizgi); font-size: 16px; line-height: 1.5; }
+#cv-yukle { scroll-margin-top: 32px; }
+.beai-simgeli { display: flex; align-items: center; gap: 12px; }
+.stApp ul.beai-onay { list-style: none; margin: 18px 0 0; padding: 0; }
+.stApp ul.beai-onay li { display: grid; grid-template-columns: 22px 1fr; gap: 12px; margin: 0; padding: 9px 0; font-size: 16px; line-height: 1.5; }
+.beai-onay .beai-ikon { width: 22px; height: 22px; margin-top: 1px; font-size: 22px; color: var(--koyu-camgobegi); }
 
 /* Yükleme alanı: Streamlit'in İngilizce iç metinleri Türkçe gösterilir. */
-.st-key-yukleme [data-testid="stFileUploaderDropzone"] { background: var(--zemin); border: 1px dashed var(--mor); }
+.st-key-yukleme [data-testid="stFileUploaderDropzone"] { background: var(--zemin); border: 1px dashed var(--mor); align-items: center; justify-content: center; padding: 20px; }
 .st-key-yukleme [data-testid="stFileUploaderDropzoneInstructions"] { display: none; }
 .st-key-yukleme [data-testid="stFileUploaderDropzone"] button p { font-size: 0; }
 .st-key-yukleme [data-testid="stFileUploaderDropzone"] button p::after { content: "Dosya Seç"; font-size: 15px; }
@@ -84,7 +153,7 @@ _KURALLAR = """
 /* Nasıl çalışır */
 .beai-adimlar { padding: 24px var(--kenar) 48px; }
 .beai-adimlar ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; list-style: none; margin: 20px 0 0; padding: 0; }
-.beai-adimlar li { display: grid; grid-template-columns: 20px 1fr; gap: 0 16px; margin: 0; padding-top: 20px; border-top: 1px solid var(--cizgi); }
+.beai-adimlar li { display: grid; grid-template: auto 1fr / 20px 1fr; gap: 0 16px; margin: 0; padding-top: 20px; border-top: 1px solid var(--cizgi); }
 .beai-adimlar b { grid-row: span 2; color: var(--koyu-mor); font-size: 30px; font-weight: 500; line-height: 1; }
 .beai-adimlar strong { font-size: 17px; font-weight: 600; }
 .beai-adimlar p { margin: 4px 0 0; color: var(--gri); font-size: 15px; }
@@ -124,13 +193,17 @@ _KURALLAR = """
   .st-key-menu a p { font-size: 14px; }
   .st-key-nav .st-key-menu .st-key-aktif a::after { right: 6px; left: 6px; }
   .beai-karsilama { grid-template-columns: 1fr; min-height: 0; }
-  .beai-karsilama-metin { padding: 40px var(--kenar); }
-  .beai-gorsel { min-height: 240px; }
-  .st-key-icerik { padding-top: 32px; }
+  .beai-karsilama-metin { padding: 40px var(--kenar) 148px; }
+  .beai-cizim { display: none; }
+  .beai-karsilama::before { inset: auto 0 0; height: 190px; background: var(--dalga) center / 160% 170px no-repeat; opacity: .4; }
+  .st-key-icerik { margin-top: -72px; }
   .st-key-sayfa { padding-top: 28px; }
-  .st-key-yukleme, .beai-kart { padding: 20px; }
-  .beai-guvenlik { padding: 8px 0; }
+  .st-key-panel { padding: 24px 20px; }
+  .beai-kart { padding: 20px; }
   .beai-adimlar ol { grid-template-columns: 1fr; gap: 20px; }
+}
+@media (max-width: 640px) {
+  .st-key-guvenlik { border-top: 1px solid var(--cizgi); border-left: 0; padding: 24px 0 0; }
 }
 @media (max-width: 600px) {
   .beai-izgara { grid-template-columns: 1fr; gap: 14px; }

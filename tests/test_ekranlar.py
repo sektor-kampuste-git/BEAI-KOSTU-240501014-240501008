@@ -3,6 +3,8 @@
 import re
 import tomllib
 from pathlib import Path
+from urllib.parse import unquote
+from xml.etree import ElementTree
 
 import pytest
 from streamlit.testing.v1 import AppTest
@@ -70,6 +72,28 @@ def test_yukleme_alani_gorunur_ama_kapalidir(at):
     (alan,) = at.file_uploader
     assert alan.disabled and list(alan.proto.type) == [".pdf", ".docx"]
     assert "Dosya yükleme henüz açık değil." in html(at)
+
+
+def test_karsilama_butonu_yukleme_kartina_goturur(at):
+    icerik = html(at)
+    assert re.findall(r'<a [^>]*href="([^"]*)"', icerik) == ["#cv-yukle"]
+    assert icerik.count('id="cv-yukle"') == 1
+
+
+def test_karsilama_cizimi_metin_icermez_ve_ekran_okuyucudan_gizlidir(at):
+    (cizim,) = re.findall(r'<div class="beai-cizim"(.*?)</section>', html(at), flags=re.DOTALL)
+    ozellikler, icerik = cizim.split(">", 1)
+    assert 'aria-hidden="true"' in ozellikler and not re.sub(r"<[^>]*>", "", icerik).strip()
+
+
+def test_stil_etiketi_streamlit_tarafindan_silinmez():
+    """`st.html`, içinde HTML etiketi başlangıcı geçen stil etiketlerini bütünüyle siler."""
+    assert "<" not in tema._DEGISKENLER + tema._KURALLAR
+
+
+def test_dalga_gecerli_bir_svg_gorselidir():
+    veri = unquote(tema._dalga().removeprefix('url("data:image/svg+xml,').removesuffix('")'))
+    assert len(ElementTree.fromstring(veri).findall(".//{*}polyline")) == 18
 
 
 def test_dosya_siniri_arayuz_ayar_ve_backendde_aynidir(at):
@@ -141,8 +165,8 @@ def test_yazi_tipi_yereldir_ve_lisansi_yanindadir(at):
     (font,) = AYARLAR["theme"]["fontFaces"]
     assert (KOK / font["url"]).read_bytes()[:4] == b"\x00\x01\x00\x00"
     assert "SIL Open Font License, Version 1.1" in (KOK / "app/static/OFL.txt").read_text(encoding="utf-8")
-    # Sayfa, ziyaretçinin tarayıcısını dış sunuculara yönlendirmez.
-    assert not re.search(r"https?://|@import|url\(", html(at))
+    # Sayfa, ziyaretçinin tarayıcısını dış sunuculara yönlendirmez; gömülü görsel (data:) serbesttir.
+    assert not re.search(r"https?://|@import|url\((?!\"data:)", html(at))
 
 
 def test_yayin_ayarlari_hata_ayrintisini_ve_istatistigi_kapatir():

@@ -10,7 +10,9 @@ from app.bilesenler import (
     durum_etiketi,
     kart,
     kart_izgarasi,
+    onay_listesi,
     sayfa_basligi,
+    simgeli_baslik,
 )
 from app.oturum import oturum_al
 
@@ -20,6 +22,7 @@ GUVENLIK_MADDELERI = (
     "Onayladığınız maskeli metin yapay zekâ sağlayıcısına gönderilir.",
 )
 
+# Sağdaki çizim süstür: metin, puan veya kullanıcı verisi içermez ve ekran okuyucu tarafından atlanır.
 _KARSILAMA = """
 <section class="beai-karsilama">
   <div class="beai-karsilama-metin">
@@ -27,9 +30,12 @@ _KARSILAMA = """
     <h1><span>CV’nizi Analiz Edin,</span> <span>Potansiyelinizi Keşfedin.</span></h1>
     <p class="beai-aciklama">Yapay zekâ destekli analiz ile CV’nizin güçlü yönlerini görün, gelişim
     alanlarınızı belirleyin ve kariyer hedeflerinize daha emin adımlarla ilerleyin.</p>
-    <p class="beai-ozellikler">Yetkinlik Analizi &nbsp;·&nbsp; Rol Uyum Skoru &nbsp;·&nbsp; Kişiselleştirilmiş Öneriler</p>
+    <a class="beai-buton" href="#cv-yukle">CV’mi Yükle</a>
   </div>
-  <div class="beai-gorsel"></div>
+  <div class="beai-cizim" aria-hidden="true">
+    <div class="beai-cizim-cv"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+    <div class="beai-cizim-analiz"><i></i><i></i><i></i><i></i></div>
+  </div>
 </section>
 """
 
@@ -50,20 +56,20 @@ _GELISTIRME_NOTU = (
 
 def ana_sayfa() -> None:
     st.html(_KARSILAMA)
-    with st.container(key="icerik"):
-        sol, sag = st.columns([3, 2], gap="large")
+    with st.container(key="icerik"), st.container(key="panel"):
+        sol, sag = st.columns(2, gap="large")
         with sol, st.container(key="yukleme"):
             st.html(
-                '<h2>CV’nizi Yükleyin</h2><p class="beai-not">PDF veya DOCX formatında, maksimum 10 MB.</p>'
+                f'<div id="cv-yukle">{simgeli_baslik("CV’nizi Yükleyin", simge="yukle")}</div>'
+                '<p class="beai-not">PDF veya DOCX formatında, maksimum 10 MB.</p>'
             )
             st.file_uploader(
                 "CV dosyası", type=["pdf", "docx"], max_upload_size=10, key="cv_dosyasi",
                 disabled=True, label_visibility="collapsed",
             )  # fmt: skip
             st.html('<p class="beai-not">Dosya yükleme henüz açık değil.</p>')
-        with sag:
-            maddeler = "".join(f"<li>{madde}</li>" for madde in GUVENLIK_MADDELERI)
-            st.html(f'<div class="beai-guvenlik"><h2>Verileriniz Güvende</h2><ul>{maddeler}</ul></div>')
+        with sag, st.container(key="guvenlik"):
+            st.html(simgeli_baslik("Verileriniz Güvende", simge="kalkan") + onay_listesi(GUVENLIK_MADDELERI))
     st.html(adim_listesi("Nasıl Çalışır?", _ADIMLAR) + alt_bilgi(_GELISTIRME_NOTU))
 
 

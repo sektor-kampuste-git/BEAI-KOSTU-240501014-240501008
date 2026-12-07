@@ -16,6 +16,8 @@ URETICILER = {
     "kart": lambda m: b.kart(m, m, simge="belge", etiket=b.durum_etiketi(m)),
     "bos_durum": lambda m: b.bos_durum(m, m, simge="belge"),
     "bilgi_kutusu": lambda m: b.bilgi_kutusu(m),
+    "simgeli_baslik": lambda m: b.simgeli_baslik(m, simge="kalkan"),
+    "onay_listesi": lambda m: b.onay_listesi([m, m]),
     "adim_listesi": lambda m: b.adim_listesi(m, [(m, m)]),
     "alt_bilgi": lambda m: b.alt_bilgi(m),
 }
