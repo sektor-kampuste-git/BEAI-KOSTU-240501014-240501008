@@ -7,12 +7,14 @@ Akış:
    oluşturulur.
 3. `cv_bilgilerini_cikar` onayın tam olarak gösterilen metne ait olduğunu
    (SHA-256 özeti) doğrulamadan harici modele istek göndermez.
+   Metni değiştiren her işlem 1. adımdadır; gösterilen, onaylanan ve gönderilen metin aynıdır.
 4. Model çıktısındaki değerler maskeli CV metninde dayanağı yoksa atılır.
 """
 
 import hashlib
 import hmac
 import re
+import unicodedata
 from collections.abc import Iterable
 from datetime import date
 from typing import Any
@@ -30,7 +32,9 @@ class CVGuvenlikHatasi(ValueError):
     """CV metni harici modele gönderilemez; mesaj CV içeriği taşımaz."""
 
 
-_SINIRLAYICI = re.compile(r"</?\s*cv\s*>", re.IGNORECASE)
+# Kapanmamış veya özellik eklenmiş biçimler de yakalanır: "< /cv>", "</cv x>", "＜/cv＞".
+_SINIRLAYICI = re.compile(r"[<＜]\s*(?:/\s*)?cv\b(?:[^<>＜＞\n]*[>＞])?", re.IGNORECASE)
+_MASKE_ETIKETI = r"\[[A-Z_]+_(?:MASKELENDI|KALDIRILDI)\]"
 
 CV_CIKARIM_SISTEM_ISTEMI = """Sen bir CV bilgi çıkarım aracısın.
 Kurallar:
@@ -85,6 +89,21 @@ def _guvenlik_taramasi(metin: str) -> None:
         raise CVGuvenlikHatasi(
             "Maskeleme sonrası olası kişisel veri kaldı; CV modele gönderilmedi."
         )
+    if _SINIRLAYICI.search(metin):
+        raise CVGuvenlikHatasi("CV metni izin verilmeyen bir veri sınırlayıcısı içeriyor.")
+
+
+def _ifadeyi_gizle(metin: str, ifade: str) -> str:
+    """İfadeyi yalnızca tam sözcük olarak gizler; maske etiketlerinin içine dokunmaz."""
+    sozcukler = unicodedata.normalize("NFC", ifade).split()
+    if len("".join(sozcukler)) < 2:
+        return metin
+    aranan = r"\s+".join(map(re.escape, sozcukler))
+    return re.sub(
+        rf"({_MASKE_ETIKETI})|(?<!\w)(?i:{aranan})(?!\w)",
+        lambda eslesme: eslesme.group(1) or "[OZEL_IFADE_MASKELENDI]",
+        metin,
+    )
 
 
 def cv_onizleme_hazirla(metin: str, ek_hassas_ifadeler: Iterable[str] = ()) -> CVOnizleme:
@@ -93,6 +112,7 @@ def cv_onizleme_hazirla(metin: str, ek_hassas_ifadeler: Iterable[str] = ()) -> C
     Desen tabanlı maskeleme tam anonimleştirme sağlamaz (ör. serbest metindeki
     adlar). Kullanıcı adını veya başka ifadeleri `ek_hassas_ifadeler` ile ayrıca
     maskeletebilir; sonuç mutlaka kullanıcıya gösterilip onaylatılmalıdır.
+    Zaten maskelenmiş metne yeniden uygulanabilir.
     """
     if not isinstance(metin, str) or not metin.strip():
         raise CVGuvenlikHatasi("CV metni boş.")
@@ -100,11 +120,9 @@ def cv_onizleme_hazirla(metin: str, ek_hassas_ifadeler: Iterable[str] = ()) -> C
         raise CVGuvenlikHatasi("CV metni izin verilen uzunluğu aşıyor.")
 
     for ifade in ek_hassas_ifadeler:
-        ifade = ifade.strip()
-        if len(ifade) >= 2:
-            metin = re.sub(re.escape(ifade), "[OZEL_IFADE_MASKELENDI]", metin, flags=re.IGNORECASE)
+        metin = _ifadeyi_gizle(metin, ifade)
 
-    maskeli = kisisel_verileri_maskele(metin)
+    maskeli = kisisel_verileri_maskele(_SINIRLAYICI.sub("[SINIRLAYICI_KALDIRILDI]", metin))
     _guvenlik_taramasi(maskeli)
     return CVOnizleme(maskeli_metin=maskeli)
 
@@ -129,9 +147,8 @@ def cv_bilgilerini_cikar(
 ) -> CVCikarimSonucu:
     """Onaylanan maskeli CV'den doğrulanmış ve kaynağa dayalı CVYapisi çıkarır."""
     _onayi_dogrula(onizleme, onay)
-    guvenli = _SINIRLAYICI.sub("[SINIRLAYICI_KALDIRILDI]", onizleme.maskeli_metin)
     yanit = istemci.yapilandirilmis_yanit(
-        CVYapisi, CV_CIKARIM_SISTEM_ISTEMI, f"<cv>\n{guvenli}\n</cv>"
+        CVYapisi, CV_CIKARIM_SISTEM_ISTEMI, f"<cv>\n{onizleme.maskeli_metin}\n</cv>"
     )
     # Model çıktısını güvenli doğrulama girişinden yeniden geçir.
     cv = cv_yapisi_dogrula(yanit.model_dump(mode="python"))

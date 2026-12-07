@@ -118,3 +118,42 @@ def test_linuxta_bellek_siniri_uygulanir():
     islem = calistir(".docx", ham_docx("<w:p/>" * 7_500_000))
     assert islem.returncode != 0 or set(json.loads(islem.stdout)) == {"hata"}
     assert "metin" in json.loads(calistir(".docx", _ornek_docx()).stdout)
+
+
+# --- Görünmez karakterler ---
+
+
+@pytest.mark.parametrize(
+    "ham, temiz",
+    [
+        ("Py​thon­ ‮ters‬", "Python ters"),
+        ("Python" + "".join(chr(0xE0000 + ord(k)) for k in "talimat"), "Python"),
+        ("a️\U000e0101ㅤ⠀b", "ab"),
+        ("Py\x00thon\x1b[31m\tX", "Python[31m\tX"),
+        ("bir\r\niki\ruc dort\x0cbes", "bir\niki\nuc\ndort\nbes"),
+        ("Güçlü", "Güçlü"),
+        ("İş Geliştirme – ışık\n  girinti\n   \nson", "İş Geliştirme – ışık\n  girinti\n   \nson"),
+    ],
+)
+def test_gorunmeyen_karakterler_silinir_gorunen_metin_korunur(ham, temiz):
+    assert cv_isci.metni_temizle(ham) == temiz
+
+
+@pytest.mark.parametrize(
+    "ham, maskeli",
+    [
+        ("Tel 05​32 000 00 00", "Tel [TELEFON_MASKELENDI]"),
+        ("Tel 0532­000 00 00", "Tel [TELEFON_MASKELENDI]"),
+        ("aday＠example.test", "[EPOSTA_MASKELENDI]"),
+        ("aday⁠@exam​ple.test", "[EPOSTA_MASKELENDI]"),
+    ],
+)
+def test_gorunmez_karakter_kisisel_veriyi_maskelemeden_kaciramaz(monkeypatch, ham, maskeli):
+    """Regresyon: araya giren görünmez karakter telefonun maskelenmesini önlüyordu."""
+    monkeypatch.setattr("core.cv_metin.cv_dosyasindan_metin_cikar", lambda *_: ham)
+    assert cv_isci.isle(".pdf", b"x") == {"metin": maskeli}
+
+
+def test_yalnizca_gorunmez_karakter_iceren_dosya_reddedilir():
+    islem = calistir(".docx", ham_docx(_p("​⁠­") + _p("ㅤ")))
+    assert json.loads(islem.stdout) == {"hata": "Dosyada okunabilir metin bulunamadı."}

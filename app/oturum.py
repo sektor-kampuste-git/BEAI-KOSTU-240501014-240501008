@@ -64,6 +64,7 @@ class Oturum:
     oneriler: OneriSonucu | None = None
     paket: BasvuruPaketi | None = None
     kullanilan_istek: int = 0
+    yukleme_sayisi: int = 0
     # Denetim ile yazmayı birleştirir. Kilit altında model çağrısı veya uzun hesaplama yapılmaz.
     _kilit: Any = field(default_factory=RLock, init=False, compare=False)
 
@@ -74,6 +75,23 @@ class Oturum:
                 return
             self.cv_onayini_geri_al()
             self.onizleme = onizleme
+
+    def cv_yukle(self, onizleme: CVOnizleme) -> None:
+        """Yeni yüklenen CV'yi yazar; metin öncekiyle aynı olsa bile eski onay ve sonuçlar silinir."""
+        with self._kilit:
+            self.cv_onayini_geri_al()
+            self.onizleme = onizleme
+            self.yukleme_sayisi += 1
+
+    def cv_degistir(self, gosterilen_ozet: str, yeni: CVOnizleme | None) -> None:
+        """Ekranda gösterilen CV hâlâ güncelse yerine `yeni`yi koyar; None ise CV'yi siler.
+
+        Eski ekrandan gelen gecikmiş işlem, sonradan yüklenen CV'yi silemez veya ezemez.
+        """
+        with self._kilit:
+            if self.onizleme is None or gosterilen_ozet != self.onizleme.ozet:
+                raise OturumHatasi("Ekrandaki metin güncel CV'ye ait değil. Lütfen yeniden inceleyin.")
+            self.cv_ayarla(yeni)
 
     def cv_onayla(self, gosterilen_ozet: str) -> None:
         """Onayı, kullanıcının ekranda gördüğü maskeli metnin özetine bağlar."""

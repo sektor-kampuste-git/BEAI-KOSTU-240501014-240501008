@@ -147,6 +147,27 @@ def test_eski_cvnin_onayi_yeni_cv_icin_kullanilamaz(s):
     assert o.cv_onayi is None
 
 
+@pytest.mark.parametrize("yeni", [None, cv_onizleme_hazirla("Gizlenmiş eski CV")])
+def test_gecikmis_ret_veya_gizleme_sonradan_yuklenen_cvyi_degistirmez(dolu, yeni):
+    eski = dolu.onizleme.ozet
+    guncel = cv_onizleme_hazirla("Yeni CV: Java")
+    dolu.cv_ayarla(guncel)
+    dolu.cv_onayla(guncel.ozet)
+    with pytest.raises(OturumHatasi, match="güncel CV"):
+        dolu.cv_degistir(eski, yeni)
+    assert dolu.onizleme is guncel and dolu.cv_onayi is not None
+
+
+def test_guncel_cv_reddedilince_veya_degisince_onay_ve_sonuclar_silinir(dolu):
+    dolu.cv_degistir(dolu.onizleme.ozet, yeni := cv_onizleme_hazirla("Gizlenmiş CV"))
+    assert dolu.onizleme is yeni and bos(dolu, "cv_onayi", "cikarim", *SONUCLAR)
+    dolu.cv_onayla(yeni.ozet)
+    dolu.cv_degistir(yeni.ozet, None)
+    assert bos(dolu, "onizleme", "cv_onayi", "cikarim", *SONUCLAR)
+    with pytest.raises(OturumHatasi):
+        dolu.cv_degistir(yeni.ozet, yeni)
+
+
 def test_onaysiz_veya_sirasiz_adim_kaydedilemez(s):
     o = Oturum()
     o.cv_ayarla(s.onizleme)

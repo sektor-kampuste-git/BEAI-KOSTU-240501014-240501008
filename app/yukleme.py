@@ -83,7 +83,7 @@ class YuklemeTakibi:
             if isinstance(sonuc, str):
                 self.durum, self.hata = "hata", sonuc
             else:
-                oturum.cv_ayarla(sonuc)
+                oturum.cv_yukle(sonuc)
                 self.durum = "tamamlandi"
 
 

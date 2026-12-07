@@ -221,6 +221,16 @@ def test_yeni_gecerli_cv_eski_onayi_ve_sonucu_siler(depo):
     assert "Yeni CV" in oturum.onizleme.maskeli_metin and oturum.cv_onayi is oturum.cikarim is None
 
 
+def test_ayni_cv_yeniden_yuklenince_eski_onay_ve_sonuc_silinir(depo):
+    oturum, takip = Oturum(), YuklemeTakibi()
+    yukle(depo, _ornek_pdf("Python"), oturum, takip)
+    ozet = oturum.onizleme.ozet
+    oturum.cv_onayla(ozet)
+    oturum.cikarim_kaydet(CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), ozet)
+    yukle(depo, _ornek_pdf("Python"), oturum, takip)
+    assert oturum.onizleme.ozet == ozet and oturum.cv_onayi is oturum.cikarim is None
+
+
 @pytest.mark.parametrize("son_gecerli", [True, False])
 def test_gec_biten_eski_yukleme_yenisinin_sonucunu_ezmez(depo, monkeypatch, son_gecerli):
     basladi, devam = threading.Event(), threading.Event()
@@ -314,7 +324,8 @@ def test_arayuz_dosyayi_okur_alani_bosaltir_ve_metni_gostermez(at):
     assert oturum.onizleme.maskeli_metin == "Python [EPOSTA_MASKELENDI]" and oturum.cv_onayi is None
     assert oturum.kullanilan_istek == 0
     assert "okundu ve maskelendi" in html(at)
-    # Maskeli metnin gösterilmesi ve onaylanması sonraki aşamadadır.
+    # Metin ana sayfada değil, bağlantının açtığı inceleme ekranında gösterilir.
+    assert [b.proto.page for b in at.get("page_link") if b.proto.label == "Maskeli metni incele"] == ["analizler"]
     assert "EPOSTA_MASKELENDI" not in html(at) and "Gizli_Aday" not in html(at) and not at.button
     assert at.file_uploader[0].key != ilk_anahtar and not at.file_uploader[0].value
     assert ilk_anahtar not in at.session_state

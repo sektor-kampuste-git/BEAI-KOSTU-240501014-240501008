@@ -135,7 +135,7 @@ _KURALLAR = """
 .st-key-sayfa h1 { padding: 0; font-size: clamp(28px, 2.6vw, 36px); font-weight: 600; color: var(--lacivert); }
 .beai-sayfa-aciklama { margin: 0 0 12px; color: var(--gri); font-size: 16px; }
 .beai-simgeli h2, .beai-adimlar h2 { margin: 0; padding: 0; font-size: 24px; font-weight: 600; color: var(--lacivert); }
-.st-key-panel, .beai-kart, .beai-bos, .beai-tanim, .beai-satirlar {
+.st-key-panel, .st-key-inceleme, .beai-kart, .beai-bos, .beai-tanim, .beai-satirlar {
   background: var(--beyaz); border: 1px solid var(--cizgi); border-radius: var(--kose); box-shadow: var(--golge);
 }
 .beai-kart { padding: 28px; }
@@ -162,6 +162,21 @@ _KURALLAR = """
 .beai-durum-tamam .beai-ikon { color: var(--koyu-camgobegi); }
 .beai-durum-hata { box-shadow: inset 3px 0 var(--hata); }
 .beai-durum-hata .beai-ikon { color: var(--hata); }
+.st-key-incele a { width: fit-content; border: 1px solid var(--koyu-mor); border-radius: 10px; padding: 8px 14px; }
+.st-key-incele a p, .st-key-incele a span { color: var(--koyu-mor); font-weight: 600; }
+
+/* Maskeli metnin incelenmesi */
+.st-key-inceleme { padding: 28px 32px; }
+.beai-inceleme-baslik { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 16px; margin-bottom: 8px; }
+.beai-inceleme-baslik h2 { margin: 0; padding: 0; font-size: 20px; font-weight: 600; }
+.beai-metin {
+  max-height: 60vh; margin-top: 16px; padding: 20px; overflow-y: auto; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--zemin);
+  font-size: 16px; line-height: 1.65; white-space: pre-wrap; overflow-wrap: anywhere;
+}
+.st-key-inceleme button { min-height: 44px; }
+.st-key-inceleme [data-testid="InputInstructions"] { display: none; } /* Streamlit'in İngilizce ipucu */
+.st-key-inceleme label:has(input[type="checkbox"]:focus-visible) { outline: 2px solid var(--koyu-mor); outline-offset: 4px; border-radius: 4px; }
+.beai-metin:focus-visible, .st-key-inceleme button:focus-visible, .st-key-incele a:focus-visible { outline: 2px solid var(--koyu-mor); outline-offset: 2px; }
 
 /* Nasıl çalışır */
 .beai-adimlar { padding: 24px var(--kenar) 48px; }
@@ -241,7 +256,7 @@ _KURALLAR = """
   .beai-karsilama::before { inset: auto 0 0; height: 190px; background: var(--dalga) center / 160% 170px no-repeat; opacity: .4; }
   .st-key-icerik { margin-top: -72px; }
   .st-key-sayfa { min-height: calc(100vh - 172px); padding-top: 28px; }
-  .st-key-panel { padding: 24px 20px; }
+  .st-key-panel, .st-key-inceleme { padding: 24px 20px; }
   .beai-kart { padding: 20px; }
   .beai-adimlar ol, .beai-iki { grid-template-columns: 1fr; gap: 20px; }
   .beai-tanim, .beai-akis { padding: 24px 20px; }

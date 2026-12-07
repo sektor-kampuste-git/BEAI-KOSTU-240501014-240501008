@@ -10,6 +10,7 @@ from app.bilesenler import (
     adim_listesi,
     akis_paneli,
     alt_bilgi,
+    Html,
     bilgi_kutusu,
     bos_durum,
     durum_etiketi,
@@ -24,8 +25,9 @@ from app.bilesenler import (
     simgeli_baslik,
     tanim_paneli,
 )
-from app.oturum import oturum_al, sinirlari_yukle
+from app.oturum import Oturum, OturumHatasi, oturum_al, sinirlari_yukle
 from app.yukleme import YuklemeTakibi, dosyayi_isle, yukleme_takibi_al
+from core.cv_analiz import CVGuvenlikHatasi, CVOnizleme, cv_onizleme_hazirla
 from core.llm import LLMYapilandirmaHatasi
 
 GUVENLIK_MADDELERI = (
@@ -97,21 +99,32 @@ def _okumayi_bekle(takip: YuklemeTakibi) -> None:
         st.rerun()
 
 
+def _durum_kutusu(metin: str, tur: str) -> Html:
+    hata = tur == "hata"
+    return Html(
+        f'<div class="beai-durum beai-durum-{tur}" role="{"alert" if hata else "status"}">'
+        f"{ikon('bilgi' if hata else 'onay')}<p>{escape(metin)}</p></div>"
+    )
+
+
 def _yukleme_durumu(takip: YuklemeTakibi, cv_var: bool) -> None:
     if takip.durum == "suruyor":
         st.html('<div class="beai-durum" role="status"><p>CV’niz okunuyor…</p></div>')
         _okumayi_bekle(takip)
     elif takip.durum == "hata":
         korunan = " Önceki CV’niz korunuyor." if cv_var else ""
-        st.html(
-            f'<div class="beai-durum beai-durum-hata" role="alert">{ikon("bilgi")}'
-            f"<p>{escape(takip.hata or '')}{korunan}</p></div>"
-        )
+        st.html(_durum_kutusu(f"{takip.hata}{korunan}", "hata"))
     elif cv_var:
         st.html(
-            f'<div class="beai-durum beai-durum-tamam" role="status">{ikon("onay")}<p>CV’niz okundu ve maskelendi; '
-            "yapay zekâya gönderilmedi. Maskeli metni inceleme ve onaylama adımı hazırlanıyor.</p></div>"
+            _durum_kutusu("CV’niz okundu ve maskelendi; yapay zekâya gönderilmedi. Sıradaki adım incelemeniz.", "tamam")
         )
+    if cv_var and takip.durum != "suruyor":
+        with st.container(key="incele"):
+            st.page_link(
+                st.Page(analizler, title="Analizler", url_path="analizler"),
+                label="Maskeli metni incele",
+                icon=":material/arrow_forward:",
+            )
 
 
 def _yukleme_alani() -> None:
@@ -157,11 +170,114 @@ def _sayfa(baslik: str, aciklama: str) -> Iterator[None]:
     st.html(alt_bilgi(_GELISTIRME_NOTU))
 
 
+_MESAJ_ANAHTARI = "beai_inceleme_mesaji"
+_IFADE_ANAHTARI = "ek_ifade"
+
+
+# Aşağıdaki işlemler, düğmenin çizildiği andaki metnin özetiyle çağrılır. Ekran eskiyse oturum reddeder.
+
+
+def _onayla(oturum: Oturum, onizleme: CVOnizleme) -> None:
+    try:
+        # Aynı metin yeniden yüklendiyse özet değişmez; eski ekranın onayı nesne kimliğiyle ayırt edilir.
+        if oturum.onizleme is not onizleme:
+            raise OturumHatasi("Ekrandaki metin güncel CV'ye ait değil. Lütfen yeniden inceleyin.")
+        # Boş veya güvenlik taramasından geçmeyen metin onaylanamaz.
+        if cv_onizleme_hazirla(onizleme.maskeli_metin) != onizleme:
+            raise CVGuvenlikHatasi("Metin yeniden hazırlanmalı. Lütfen CV’nizi yeniden yükleyin.")
+        oturum.cv_onayla(onizleme.ozet)
+    except (OturumHatasi, CVGuvenlikHatasi) as hata:
+        st.session_state[_MESAJ_ANAHTARI] = (str(hata), "hata")
+
+
+def _reddet(oturum: Oturum, onizleme: CVOnizleme) -> None:
+    try:
+        oturum.cv_degistir(onizleme.ozet, None)
+        mesaj = ("CV’niz oturumdan kaldırıldı. Yapay zekâya gönderilmedi.", "tamam")
+    except OturumHatasi as hata:
+        mesaj = (str(hata), "hata")
+    st.session_state[_MESAJ_ANAHTARI] = mesaj
+
+
+def _ifade_gizle(oturum: Oturum, onizleme: CVOnizleme) -> None:
+    ifade = st.session_state.get(_IFADE_ANAHTARI) or ""
+    st.session_state[_IFADE_ANAHTARI] = ""  # Yazılan ifade kişisel veri olabilir; saklanmaz.
+    try:
+        yeni = cv_onizleme_hazirla(onizleme.maskeli_metin, [ifade])
+        if yeni == onizleme:
+            mesaj = ("Bu ifade metinde tam sözcük olarak bulunamadı. Metindeki yazımıyla deneyin.", "hata")
+        else:
+            oturum.cv_degistir(onizleme.ozet, yeni)
+            mesaj = ("İfade gizlendi. Güncel metni inceleyip onaylayın.", "tamam")
+    except (OturumHatasi, CVGuvenlikHatasi) as hata:
+        mesaj = (str(hata), "hata")
+    st.session_state[_MESAJ_ANAHTARI] = mesaj
+
+
+def _inceleme_mesaji() -> None:
+    mesaj = st.session_state.pop(_MESAJ_ANAHTARI, None)
+    if mesaj is not None:
+        st.html(_durum_kutusu(*mesaj))
+
+
+def _maskeli_metin(metin: str) -> Html:
+    """Metni değiştirmeden gösterir.
+
+    `st.html` gövdedeki girintileri ve boş satırları düzenler; satır sonları bu yüzden kodlanır.
+    """
+    govde = escape(metin).replace("\n", "&#10;")
+    return Html(f'<div class="beai-metin" role="region" aria-label="Maskeli CV metni" tabindex="0">{govde}</div>')
+
+
+def _inceleme(oturum: Oturum, onizleme: CVOnizleme) -> None:
+    onay = oturum.cv_onayi
+    onayli = onay is not None and onay.onizleme_ozeti == onizleme.ozet
+    etiket = durum_etiketi("Onaylandı", "vurgu") if onayli else durum_etiketi("Onay bekliyor")
+    with st.container(key="inceleme"):
+        st.html(
+            f'<div class="beai-inceleme-baslik"><h2>Maskeli CV metni</h2>{etiket}</div>'
+            '<p class="beai-not"><strong>Otomatik maskeleme bütün kişisel bilgileri yakalamaz.</strong> Ad, açık adres '
+            "veya doğum yılı gibi bilgiler kalmış olabilir. Metnin tamamını okuyun.</p>"
+            + _maskeli_metin(onizleme.maskeli_metin)
+        )
+        with st.form("gizle", clear_on_submit=True, border=False):
+            st.text_input(
+                "Gizlemek istediğiniz ifade", key=_IFADE_ANAHTARI, max_chars=100, autocomplete="off",
+                placeholder="Örneğin metinde kalan adınız",
+            )  # fmt: skip
+            st.form_submit_button("İfadeyi Gizle", on_click=_ifade_gizle, args=(oturum, onizleme))
+        if onayli:
+            st.html(_durum_kutusu("Metni onayladınız. Henüz yapay zekâya gönderilmedi.", "tamam"))
+        else:
+            # Anahtar yüklemeye ve metne bağlıdır; biri değişince işaret kalkar.
+            incelendi = st.checkbox(
+                "Metnin tamamını inceledim.", key=f"incelendi_{oturum.yukleme_sayisi}_{onizleme.ozet}"
+            )
+        with st.container(key="islemler", horizontal=True, vertical_alignment="center"):
+            if onayli:
+                st.button("Analizi Başlat", type="primary", disabled=True)
+                st.html(durum_etiketi("Analiz hazırlanıyor", "vurgu"), width="content")
+                st.button("Onayı Geri Al", on_click=oturum.cv_onayini_geri_al)
+            else:
+                st.button(
+                    "Onayla", type="primary", disabled=not incelendi, on_click=_onayla, args=(oturum, onizleme)
+                )
+            st.button("Reddet ve CV’yi Kaldır", on_click=_reddet, args=(oturum, onizleme))
+
+
 def analizler() -> None:
+    oturum = oturum_al()
+    onizleme = oturum.onizleme
+    if onizleme is not None:
+        with _sayfa("Analizler", "Maskeli metni inceleyin. Onaylamadığınız metin yapay zekâya gönderilmez."):
+            _inceleme_mesaji()
+            _inceleme(oturum, onizleme)
+        return
     with _sayfa("Analizler", "Bu oturumda yüklediğiniz CV’nin analiz sonucu."):
+        _inceleme_mesaji()
         st.html(
             iki_sutun(
-                bos_durum("Henüz analiz yok", "Analiz adımı hazırlanıyor. Açıldığında sonuçlarınız burada görünecek.", simge="belge"),
+                bos_durum("Henüz analiz yok", "Ana sayfadan örnek bir CV yükleyin. Maskeli metni burada inceleyip onaylayabilirsiniz.", simge="belge"),
                 tanim_paneli("Analizde neler yer alacak?", _ANALIZ_BOLUMLERI),
             )
             + bilgi_kutusu(
