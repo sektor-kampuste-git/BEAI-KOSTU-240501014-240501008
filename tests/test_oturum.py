@@ -206,6 +206,21 @@ def test_temizleme_veriyi_siler_kullanim_sayacini_korur(dolu):
     assert dolu == Oturum(kullanilan_istek=7)
 
 
+def test_cikarim_yalnizca_basladigi_onaya_kaydedilir(s):
+    o = Oturum()
+    o.cv_yukle(s.onizleme)
+    o.cv_onayla(s.onizleme.ozet)
+    eski = o.cv_onayi
+    o.cv_yukle(s.onizleme)
+    o.cv_onayla(s.onizleme.ozet)
+    assert eski == o.cv_onayi  # İçerik aynıdır; ayıran, onay nesnesinin kendisidir.
+    with pytest.raises(OturumHatasi):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=eski)
+    assert o.cikarim is None
+    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi)
+    assert o.cikarim is not None
+
+
 # --- Oturum izolasyonu ---
 
 

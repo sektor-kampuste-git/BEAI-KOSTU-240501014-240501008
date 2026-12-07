@@ -105,12 +105,18 @@ class Oturum:
             self.cv_onayi = self.cikarim = None
             self._uyumu_sil()
 
-    def cikarim_kaydet(self, cikarim: CVCikarimSonucu, onizleme_ozeti: str) -> None:
-        """`onizleme_ozeti`, çıkarımın yapıldığı maskeli metnin özetidir."""
+    def cikarim_kaydet(
+        self, cikarim: CVCikarimSonucu, onizleme_ozeti: str, *, onay: GozdenGecirmeOnayi | None = None
+    ) -> None:
+        """`onizleme_ozeti`, çıkarımın yapıldığı maskeli metnin özetidir.
+
+        `onay`, analizin başladığı onay nesnesidir. Aynı metin yeniden onaylanınca özet değişmez;
+        eski analizin sonucu nesne kimliğiyle ayırt edilir.
+        """
         with self._kilit:
             if self.cv_onayi is None:
                 raise OturumHatasi("Önce maskeli CV metnini onaylayın.")
-            if onizleme_ozeti != self.cv_onayi.onizleme_ozeti:
+            if onizleme_ozeti != self.cv_onayi.onizleme_ozeti or (onay is not None and onay is not self.cv_onayi):
                 raise OturumHatasi("Analiz önceki CV'ye ait olduğu için kaydedilmedi.")
             self._uyumu_sil()
             self.cikarim = cikarim

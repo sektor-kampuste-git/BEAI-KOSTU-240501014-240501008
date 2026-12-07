@@ -163,6 +163,39 @@ def test_analiz_surerken_onay_veya_veri_silinirse_sonuc_yazilmaz(o, takip, islem
     assert o.cikarim is None and analiz_gorunumu(o, takip).durum == durum
 
 
+def yeniden_yukle(o):
+    o.cv_yukle(cv_onizleme_hazirla(A.maskeli_metin))
+    o.cv_onayla(A.ozet)
+
+
+def yeniden_onayla(o):
+    o.cv_onayini_geri_al()
+    o.cv_onayla(A.ozet)
+
+
+@pytest.mark.parametrize("islem", [yeniden_yukle, yeniden_onayla])
+def test_eski_analiz_ayni_metnin_yeni_onayina_yazilmaz(o, takip, islem):
+    with suren_analiz(o, takip, cv("Python")) as bitir:
+        islem(o)
+        assert isinstance(bitir(), OturumHatasi)
+    assert o.cikarim is None and analiz_gorunumu(o, takip).durum == "hazir"
+    cv_analiz_et(o, sinirli(o, yanit=Model(cv("Python"))), takip)
+    assert analiz_gorunumu(o, takip).durum == "tamamlandi"
+
+
+@pytest.mark.parametrize("islem", [yeniden_yukle, yeniden_onayla])
+@pytest.mark.parametrize("surerken", [True, False])
+def test_eski_analizin_hatasi_ayni_metnin_yeni_onayinda_gosterilmez(o, takip, islem, surerken):
+    with suren_analiz(o, takip, RuntimeError("x")) as bitir:
+        if surerken:
+            islem(o)
+        assert isinstance(bitir(), LLMHatasi)
+    if not surerken:
+        assert analiz_gorunumu(o, takip).durum == "hata"
+        islem(o)
+    assert analiz_gorunumu(o, takip).durum == "hazir"
+
+
 def test_analiz_surerken_ilan_degisikligi_cv_sonucunu_engellemez(o, takip):
     with suren_analiz(o, takip, cv("Python")) as bitir:
         o.ilan_ayarla(manuel_ilan_olustur("- Java."))
@@ -294,3 +327,58 @@ def test_takip_yeniden_calistirmada_korunur_ve_oturumlar_arasinda_paylasilmaz():
     ilk, ikinci = (AppTest.from_function(_uygulama).run().run() for _ in range(2))
     assert not ilk.exception and not ikinci.exception
     assert ilk.session_state["ilk"] is not ikinci.session_state["ilk"]
+
+
+def _silme_uygulamasi():
+    import streamlit as st
+
+    from app.akis import analiz_takibi_al, oturum_verilerini_sil
+    from app.oturum import oturum_al
+    from app.yukleme import yukleme_takibi_al
+
+    oturum_al(), analiz_takibi_al(), yukleme_takibi_al()
+    st.text_input("ifade", key="ek_ifade")
+    if oturum_al().onizleme is not None:
+        st.checkbox("incelendi", key=f"incelendi_{oturum_al().onizleme.ozet}")
+    st.button("Sil", on_click=oturum_verilerini_sil)
+
+
+def test_silme_ozet_dahil_butun_oturum_verisini_kaldirir():
+    at = AppTest.from_function(_silme_uygulamasi, default_timeout=30).run()
+    oturum, takip = at.session_state["beai_oturum"], at.session_state["beai_analiz_takibi"]
+    yukle(oturum, A)
+    with pytest.raises(LLMHatasi):
+        cv_analiz_et(oturum, sinirli(oturum, yanit=Model(RuntimeError("x"))), takip)
+    oturum.ilan_ayarla(manuel_ilan_olustur("- Gizli ilan."))
+    at.run()
+    at.checkbox[0].check()
+    at.text_input[0].input("Gizli Aday").run()
+    at.session_state["beai_inceleme_mesaji"] = ("Gizli mesaj", "hata")
+
+    def dokum():
+        durum = at.session_state._state.filtered_state
+        return repr({ad: getattr(deger, "__dict__", deger) for ad, deger in durum.items()})
+
+    assert A.ozet in dokum() and "Gizli Aday" in dokum()
+    at.button[0].click().run()
+    assert not at.exception
+    assert not any(gizli in dokum() for gizli in (A.ozet, A.maskeli_metin, "Gizli"))
+    # Aynı nesne kalır: süren işlemler silinmiş oturumu görür ve kullanım sınırı sıfırlanmaz.
+    assert at.session_state["beai_oturum"] is oturum and oturum == Oturum(kullanilan_istek=1)
+
+
+def test_silinince_suren_analiz_ve_yukleme_geri_yazamaz():
+    at = AppTest.from_function(_silme_uygulamasi, default_timeout=30).run()
+    oturum, takip = at.session_state["beai_oturum"], at.session_state["beai_analiz_takibi"]
+    yukleme = at.session_state["beai_yukleme_takibi"]
+    yukle(oturum, A)
+    sira = yukleme.basla(yukleme.anahtar)
+    with suren_analiz(oturum, takip, RuntimeError("x")) as bitir:
+        at.button[0].click().run()
+        assert isinstance(bitir(), LLMHatasi)
+    yukleme.bitir(sira, oturum, B)
+    at.run()
+    assert oturum == Oturum(kullanilan_istek=1)
+    assert at.session_state["beai_yukleme_takibi"].durum == "bos"
+    # Geç gelen hata, özetle birlikte yalnızca bırakılmış eski takipte kalır.
+    assert at.session_state["beai_analiz_takibi"] is not takip

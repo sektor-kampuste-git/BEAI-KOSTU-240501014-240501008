@@ -15,8 +15,9 @@ from typing import Any, Literal
 
 import streamlit as st
 
-from app.oturum import Oturum, OturumHatasi
-from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, cv_bilgilerini_cikar
+from app.oturum import Oturum, OturumHatasi, oturum_al
+from app.yukleme import yukleme_takibi_al
+from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, GozdenGecirmeOnayi, cv_bilgilerini_cikar
 from core.llm import LLMHatasi, LLMIstemcisi
 
 _TAKIP_ANAHTARI = "beai_analiz_takibi"
@@ -34,16 +35,18 @@ class AnalizTakibi:
     """Tek oturumun süren analizleri ve hataları; CV içeriği değil yalnızca özeti tutulur."""
 
     _surenler: set[str] = field(default_factory=set)
-    _hatalar: dict[str, str] = field(default_factory=dict)  # önizleme özeti → güvenli mesaj
+    # önizleme özeti → (analizin başladığı onay, güvenli mesaj)
+    _hatalar: dict[str, tuple[GozdenGecirmeOnayi | None, str]] = field(default_factory=dict)
     _kilit: Any = field(default_factory=Lock)
 
-    def oku(self, ozet: str) -> tuple[bool, str | None]:
-        """Bu CV'nin analizi sürüyor mu ve son denemesi hangi mesajla başarısız oldu?"""
+    def oku(self, ozet: str, onay: GozdenGecirmeOnayi | None) -> tuple[bool, str | None]:
+        """Bu CV'nin analizi sürüyor mu ve bu onayla yapılan son deneme hangi mesajla başarısız oldu?"""
         with self._kilit:
-            return ozet in self._surenler, self._hatalar.get(ozet)
+            hata_onayi, mesaj = self._hatalar.get(ozet, (None, None))
+            return ozet in self._surenler, mesaj if hata_onayi is onay else None
 
     @contextmanager
-    def calistir(self, ozet: str) -> Iterator[None]:
+    def calistir(self, ozet: str, onay: GozdenGecirmeOnayi | None = None) -> Iterator[None]:
         """Aynı CV için tek analize izin verir. Kilit, analiz boyunca tutulmaz."""
         with self._kilit:
             if ozet in self._surenler:
@@ -65,7 +68,7 @@ class AnalizTakibi:
             with self._kilit:
                 self._surenler.discard(ozet)
                 if mesaj is not None:
-                    self._hatalar[ozet] = mesaj
+                    self._hatalar[ozet] = (onay, mesaj)
 
 
 @dataclass(frozen=True, repr=False)  # repr CV içeriğini loglara taşıyabilir.
@@ -84,6 +87,21 @@ def analiz_takibi_al() -> AnalizTakibi:
     return st.session_state[_TAKIP_ANAHTARI]
 
 
+def oturum_verilerini_sil() -> None:
+    """Bu tarayıcı oturumundaki bütün kullanıcı verisini siler; yalnızca kullanım sayacı kalır.
+
+    Süren işlemler `Oturum` ve yükleme takibine başvurur. Bu ikisi korunup içleri boşaltılır; böylece
+    geç biten işlem silinmiş durumu görür ve veri yazamaz. Diğer bütün anahtarlar kaldırılır: analiz
+    takibi ve inceleme kutusunun anahtarı CV özetini, giriş alanı yazılan ifadeyi taşır.
+    """
+    oturum, yukleme = oturum_al(), yukleme_takibi_al()
+    yukleme.iptal_et()
+    oturum.verileri_temizle()
+    for anahtar in list(st.session_state):
+        if st.session_state[anahtar] is not oturum and st.session_state[anahtar] is not yukleme:
+            del st.session_state[anahtar]
+
+
 def cv_analiz_et(oturum: Oturum, istemci: LLMIstemcisi, takip: AnalizTakibi) -> None:
     """Onaylı CV'yi analiz edip sonucu oturuma kaydeder; CV zaten analiz edildiyse istek göndermez.
 
@@ -94,12 +112,12 @@ def cv_analiz_et(oturum: Oturum, istemci: LLMIstemcisi, takip: AnalizTakibi) -> 
     onizleme, onay = oturum.onizleme, oturum.cv_onayi
     if onizleme is None or onay is None or onay.onizleme_ozeti != onizleme.ozet:
         raise OturumHatasi("Önce maskeli CV metnini onaylayın.")
-    with takip.calistir(onizleme.ozet):
+    with takip.calistir(onizleme.ozet, onay):
         # Denetim burada yapılır: önceki analiz, sonucunu kaydetmeden takipten çıkmaz.
         if oturum.cikarim is not None:
             return
         cikarim = cv_bilgilerini_cikar(onizleme, istemci, onay)
-        oturum.cikarim_kaydet(cikarim, onizleme.ozet)
+        oturum.cikarim_kaydet(cikarim, onizleme.ozet, onay=onay)
 
 
 def analiz_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> AnalizGorunumu:
@@ -107,7 +125,7 @@ def analiz_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> AnalizGorunumu:
     while True:
         onizleme, onay = oturum.onizleme, oturum.cv_onayi
         # Takip sonuçtan önce okunur; arada biten analiz "hazir" gibi görünmez.
-        suruyor, hata = takip.oku(onizleme.ozet) if onizleme is not None else (False, None)
+        suruyor, hata = takip.oku(onizleme.ozet, onay) if onizleme is not None else (False, None)
         cikarim = oturum.cikarim
         if onizleme is oturum.onizleme and onay is oturum.cv_onayi:
             break  # Okuma sırasında CV ve onayı değişmedi; değerler birbirine aittir.

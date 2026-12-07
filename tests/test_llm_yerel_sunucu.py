@@ -11,7 +11,14 @@ from pydantic import BaseModel, SecretStr
 
 from core.cv_analiz import GozdenGecirmeOnayi, cv_bilgilerini_cikar, cv_onizleme_hazirla
 from core.cv_model import CVYapisi
-from core.llm import LLMAyarlari, LLMHatasi, LLMIstemcisi, LLMYapilandirmaHatasi, ayarlari_yukle
+from core.llm import (
+    SAGLAYICI_ALAN_ADLARI,
+    LLMAyarlari,
+    LLMHatasi,
+    LLMIstemcisi,
+    LLMYapilandirmaHatasi,
+    ayarlari_yukle,
+)
 from core.rag import IlanIndeksi, ilanlari_yukle
 
 ANAHTAR = "sk-test-gizli-anahtar-123"
@@ -111,6 +118,39 @@ def hata_suresi(cagri):
         cagri()
     assert ANAHTAR not in str(hata.value) and hata.value.__cause__ is None and hata.value.__context__ is None
     return time.monotonic() - bas, str(hata.value)
+
+
+# --- Dış ağ ve yönlendirme ---
+
+
+@pytest.mark.parametrize("saglayici", ["openrouter", "gemini"])
+def test_testlerde_gercek_saglayiciya_baglanilamaz(dis_ag_denemeleri, saglayici):
+    ortam = {"LLM_PROVIDER": saglayici, "LLM_API_KEY": ANAHTAR, "LLM_MODEL": "m"}
+    hata_suresi(lambda: LLMIstemcisi(ayarlari_yukle(ortam=ortam)).yapilandirilmis_yanit(Cikti, "s", "k"))
+    assert set(dis_ag_denemeleri) == {SAGLAYICI_ALAN_ADLARI[saglayici]}
+    dis_ag_denemeleri.clear()  # Bu testte deneme beklenir; temizlenmezse test başarısız sayılır.
+
+
+def test_testlerde_yerel_env_dosyasi_okunmaz(tmp_path, monkeypatch):
+    (tmp_path / ".env").write_text(f"LLM_PROVIDER=gemini\nLLM_API_KEY={ANAHTAR}\nLLM_MODEL=m\n")
+    # dotenv dosyayı çalışma dizininde değil, çağıran modülün üst klasörlerinde arar.
+    monkeypatch.setattr("dotenv.main.find_dotenv", lambda *_, **__: str(tmp_path / ".env"))
+    with pytest.raises(LLMYapilandirmaHatasi):
+        ayarlari_yukle()
+
+
+@pytest.mark.parametrize("durum", [301, 302, 303, 307, 308])
+def test_yonlendirme_izlenmez_ve_cv_baska_adrese_gitmez(sunucu, durum):
+    diger = Sunucu()
+    diger.yanit = json_yanit({"deger": 3})
+    try:
+        sunucu.yanit = json_yanit(b"", durum, Location=f"http://127.0.0.1:{diger.http.server_port}/v1/chat/completions")
+        hata_suresi(lambda: sunucu.istemci().yapilandirilmis_yanit(Cikti, "s", "k"))
+        hata_suresi(lambda: sunucu.istemci().embed(["k"]))
+        assert sunucu.istek == 2 and diger.istek == 0
+    finally:
+        diger.http.shutdown()
+        diger.http.server_close()
 
 
 # --- Tarihli CV ---

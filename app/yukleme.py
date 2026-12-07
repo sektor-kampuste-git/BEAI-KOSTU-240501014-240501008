@@ -86,6 +86,12 @@ class YuklemeTakibi:
                 oturum.cv_yukle(sonuc)
                 self.durum = "tamamlandi"
 
+    def iptal_et(self) -> None:
+        """Süren yüklemenin sonucunu geçersiz kılar; veriler silindikten sonra CV geri yazılamaz."""
+        with self._kilit:
+            self._sira += 1
+            self.durum, self.hata = "bos", None
+
 
 def yukleme_takibi_al() -> YuklemeTakibi:
     """Bu tarayıcı oturumunun yükleme takibini döndürür."""

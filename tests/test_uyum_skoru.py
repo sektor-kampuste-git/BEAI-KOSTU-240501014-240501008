@@ -574,8 +574,8 @@ def dil(sart, cv_satiri, seviye, ifade="İngilizce", cv_dili="İngilizce"):
         ("İngilizce (okuma)", "İngilizce (A1)", "A1", "belirsiz"),
         ("İngilizce (okuma)", "İngilizce (B1)", "B1", "karsilandi"),
         ("Ana dili düzeyinde İngilizce", "İngilizce (C2)", "C2", "karsilandi"),
-        # Almancanın seviyesi İngilizceye yazılmış: metinle çelişir.
-        ("İngilizce B2", "İngilizce A2, Almanca C1", "C1", "belirsiz"),
+        # Almancanın seviyesi İngilizceye yazılmış: atılır, CV'de yazan A2 esas alınır.
+        ("İngilizce B2", "İngilizce A2, Almanca C1", "C1", "eksik"),
     ],
 )
 def test_dil_seviyeleri(sart, satir, seviye, beklenen):

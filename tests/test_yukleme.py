@@ -258,6 +258,32 @@ def test_gec_biten_eski_yukleme_yenisinin_sonucunu_ezmez(depo, monkeypatch, son_
         assert takip.hata == "Yeni dosya reddedildi." and oturum.onizleme is None
 
 
+@pytest.mark.parametrize("gecerli", [True, False])
+def test_iptal_edilen_yukleme_silinen_oturuma_yazamaz(depo, monkeypatch, gecerli):
+    basladi, devam = threading.Event(), threading.Event()
+
+    def uret(*_):
+        basladi.set()
+        assert devam.wait(10)
+        if not gecerli:
+            raise YuklemeHatasi("Dosya reddedildi.")
+        return cv_onizleme_hazirla("Python")
+
+    monkeypatch.setattr(yukleme, "onizleme_uret", uret)
+    oturum, takip = Oturum(), YuklemeTakibi()
+    is_ = threading.Thread(target=yukle, args=(depo, b"cv", oturum, takip))
+    is_.start()
+    assert basladi.wait(10)
+    eski_anahtar = takip.anahtar
+    takip.iptal_et()
+    oturum.verileri_temizle()
+    devam.set()
+    is_.join(10)
+    assert oturum == Oturum() and (takip.durum, takip.hata) == ("bos", None) and depo.adet() == 0
+    # Yükleme alanı boşalır ve yeni dosya kabul edilir.
+    assert takip.anahtar != eski_anahtar and takip.basla(takip.anahtar) is not None
+
+
 def test_ayni_dosya_iki_betikte_bir_kez_islenir(depo, monkeypatch):
     adet = []
     monkeypatch.setattr(yukleme, "onizleme_uret", lambda *_: adet.append(1) or cv_onizleme_hazirla("Python"))

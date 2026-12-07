@@ -235,7 +235,10 @@ class LLMIstemcisi:
         async def calistir() -> Any:
             async with asyncio.timeout(self.ayarlar.toplam_sure):
                 # Bağlantı havuzu olay döngüsüne bağlıdır; her işlem kendi havuzunu açıp kapatır.
-                async with DefaultAsyncHttpxClient(timeout=self.ayarlar.zaman_asimi) as http:
+                # Yönlendirme izlenmez: CV metni, doğrulanmış sağlayıcı adresinin dışına gidebilirdi.
+                async with DefaultAsyncHttpxClient(
+                    timeout=self.ayarlar.zaman_asimi, follow_redirects=False
+                ) as http:
                     return await islem(self._sdk.with_options(http_client=http))
 
         try:
