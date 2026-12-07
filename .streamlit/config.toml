@@ -1,0 +1,26 @@
+[server]
+# app/static/ içindeki yazı tipi için gereklidir. O klasördeki her dosya herkese açıktır.
+enableStaticServing = true
+maxUploadSize = 10
+
+[client]
+# Hata ayrıntıları CV içeriği veya dosya yolu taşıyabilir.
+showErrorDetails = "none"
+toolbarMode = "minimal"
+
+[browser]
+gatherUsageStats = false
+
+[[theme.fontFaces]]
+family = "figtree"
+url = "app/static/Figtree.ttf"
+weight = "300 900"
+
+# Renkler app/tema.py ile aynı olmalıdır; tests/test_ekranlar.py bunu denetler.
+[theme]
+base = "light"
+font = "figtree, sans-serif"
+primaryColor = "#0b1730"
+backgroundColor = "#fbf4e6"
+secondaryBackgroundColor = "#f3e6cf"
+textColor = "#0b1730"

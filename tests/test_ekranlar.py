@@ -1,0 +1,131 @@
+"""Tema, navigasyon ve sayfaların ağsız testleri."""
+
+import re
+import tomllib
+from pathlib import Path
+
+import pytest
+from streamlit.testing.v1 import AppTest
+
+from app import tema
+from app.ekranlar import GUVENLIK_MADDELERI
+from core.cv_analiz import cv_onizleme_hazirla
+from core.cv_metin import MAX_DOSYA_BOYUTU
+
+KOK = Path(__file__).resolve().parent.parent
+SAYFALAR = ["Ana Sayfa", "Analizler", "Kariyer Araçları", "Hakkımızda", "Oturumum"]
+AYARLAR = tomllib.loads((KOK / ".streamlit" / "config.toml").read_text(encoding="utf-8"))
+
+
+@pytest.fixture
+def at():
+    uygulama = AppTest.from_file(str(KOK / "app" / "main.py"), default_timeout=30).run()
+    assert not uygulama.exception
+    return uygulama
+
+
+def baglantilar(at):
+    return {b.proto.label: b for b in at.get("page_link")}
+
+
+def ac(at, ad):
+    """Menüdeki bağlantının gösterdiği sayfayı açar."""
+    at._page_hash = baglantilar(at)[ad].proto.page_script_hash
+    at.run()
+    assert not at.exception
+    return at
+
+
+def html(at):
+    return "".join(h.proto.body for h in at.get("html"))
+
+
+def test_navigasyon_bes_sayfayi_gosterir_bildirim_zili_yoktur(at):
+    assert list(baglantilar(at)) == SAYFALAR
+    assert [b.proto.icon for b in at.get("page_link") if b.proto.icon] == [":material/account_circle:"]
+
+
+@pytest.mark.parametrize("ad", SAYFALAR)
+def test_her_sayfa_acilir_ve_menude_yalnizca_o_aktiftir(at, ad):
+    ac(at, ad)
+    (aktif,) = (kutu for kutu in at.get("flex_container") if kutu.proto.id.endswith("-aktif"))
+    assert [b.proto.label for b in aktif.get("page_link")] == [ad]
+    if ad == "Ana Sayfa":
+        assert html(at).count("<h1>") == 1 and not at.title
+    else:
+        assert [t.value for t in at.title] == [ad]
+
+
+def test_guvenlik_metinleri_onaylanan_haliyle_gosterilir(at):
+    assert GUVENLIK_MADDELERI == (
+        "E-posta ve telefon gibi belirli kişisel bilgiler otomatik maskelenir.",
+        "Analiz, maskeli CV metnini onaylamanızdan sonra başlar.",
+        "Onayladığınız maskeli metin yapay zekâ sağlayıcısına gönderilir.",
+    )
+    assert all(madde in html(at) for madde in GUVENLIK_MADDELERI)
+    assert "paylaşılmaz" not in html(at)
+
+
+def test_yukleme_alani_gorunur_ama_kapalidir(at):
+    (alan,) = at.file_uploader
+    assert alan.disabled and list(alan.proto.type) == [".pdf", ".docx"]
+    assert "Dosya yükleme henüz açık değil." in html(at)
+
+
+def test_dosya_siniri_arayuz_ayar_ve_backendde_aynidir(at):
+    assert MAX_DOSYA_BOYUTU == 10 * 1024 * 1024
+    assert at.file_uploader[0].proto.max_upload_size_mb == AYARLAR["server"]["maxUploadSize"] == 10
+
+
+def test_sayfa_degisince_oturum_korunur(at):
+    assert "yüklü CV yok" in " ".join(m.value for m in ac(at, "Oturumum").markdown)
+    oturum = at.session_state["beai_oturum"]
+    oturum.cv_ayarla(cv_onizleme_hazirla("Beceriler: Python"))
+    ac(at, "Ana Sayfa")
+    metin = " ".join(m.value for m in ac(at, "Oturumum").markdown)
+    assert at.session_state["beai_oturum"] is oturum
+    assert "yüklü bir CV var" in metin and "Python" not in metin
+
+
+def test_tema_renkleri_streamlit_ayariyla_aynidir():
+    assert {k: v for k, v in AYARLAR["theme"].items() if k.endswith("Color")} == {
+        "primaryColor": tema.LACIVERT,
+        "backgroundColor": tema.KREM,
+        "secondaryBackgroundColor": tema.KOYU_KREM,
+        "textColor": tema.LACIVERT,
+    }
+
+
+def parlaklik(renk):
+    kanallar = [int(renk[i : i + 2], 16) / 255 for i in (1, 3, 5)]
+    r, g, b = (k / 12.92 if k <= 0.04045 else ((k + 0.055) / 1.055) ** 2.4 for k in kanallar)
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b
+
+
+@pytest.mark.parametrize(
+    "metin, zemin",
+    [
+        (tema.KREM, tema.LACIVERT),
+        (tema.ALTIN, tema.LACIVERT),
+        (tema.LACIVERT, tema.KREM),
+        (tema.LACIVERT, tema.KOYU_KREM),
+        (tema.BRONZ, tema.KREM),
+        (tema.GRI_LACIVERT, tema.KREM),
+    ],
+)
+def test_metin_kontrasti_yeterlidir(metin, zemin):
+    koyu, acik = sorted((parlaklik(metin), parlaklik(zemin)))
+    assert (acik + 0.05) / (koyu + 0.05) >= 4.5
+
+
+def test_yazi_tipi_yereldir_ve_lisansi_yanindadir(at):
+    (font,) = AYARLAR["theme"]["fontFaces"]
+    assert (KOK / font["url"]).read_bytes()[:4] == b"\x00\x01\x00\x00"
+    assert "SIL Open Font License, Version 1.1" in (KOK / "app/static/OFL.txt").read_text(encoding="utf-8")
+    # Sayfa, ziyaretçinin tarayıcısını dış sunuculara yönlendirmez.
+    assert not re.search(r"https?://|@import|url\(", html(at))
+
+
+def test_yayin_ayarlari_hata_ayrintisini_ve_istatistigi_kapatir():
+    assert AYARLAR["client"]["showErrorDetails"] == "none"
+    assert AYARLAR["browser"]["gatherUsageStats"] is False

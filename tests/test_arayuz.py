@@ -17,7 +17,7 @@ assert find_spec("core") is None, "Test ortamı proje kökünü zaten içeriyor"
 from streamlit.testing.v1 import AppTest
 at = AppTest.from_file(main, default_timeout=60).run()
 assert not at.exception, [h.value for h in at.exception]
-assert at.title[0].value == "Yapay Zeka Destekli CV Asistanı"
+assert any("CV’nizi Analiz Edin" in h.proto.body for h in at.get("html"))
 kok = os.path.dirname(os.path.dirname(main))
 at.run()
 assert sys.path.count(kok) == 1
