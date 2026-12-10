@@ -7,11 +7,19 @@ from threading import Event
 import pytest
 from streamlit.testing.v1 import AppTest
 
-from app.akis import AnalizSuruyorHatasi, AnalizTakibi, analiz_gorunumu, cv_analiz_et
+import app.akis as akis
+from app.akis import (
+    BILGILENDIRME_SURUMU,
+    AnalizSuruyorHatasi,
+    AnalizTakibi,
+    analiz_gorunumu,
+    analizi_baslat,
+    cv_analiz_et,
+)
 from app.oturum import Oturum, OturumHatasi
-from core.cv_analiz import cv_onizleme_hazirla
+from core.cv_analiz import CVCikarimSonucu, cv_onizleme_hazirla
 from core.cv_model import CVYapisi
-from core.llm import LLMHatasi
+from core.llm import LLMHatasi, LLMYapilandirmaHatasi
 from core.rag import manuel_ilan_olustur
 from tests.test_llm_yerel_sunucu import ANAHTAR, damlatan, ham, json_yanit
 from tests.test_oturum import ikili, istekler, paralel, sinirli, sonuclar, yedekli  # noqa: F401
@@ -29,9 +37,22 @@ def beceriler(gorunum):
     return [b.ad for b in gorunum.cikarim.cv.teknik_beceriler]
 
 
+def izin_ver(o, onizleme=A, saglayicilar=("OpenRouter",)):
+    return o.aktarim_izni_ver(onizleme.ozet, BILGILENDIRME_SURUMU, saglayicilar)
+
+
 def yukle(o, onizleme):
     o.cv_ayarla(onizleme)
     o.cv_onayla(onizleme.ozet)
+    izin_ver(o, onizleme)
+
+
+@pytest.fixture(autouse=True)
+def ayar(monkeypatch):
+    """Sağlayıcı ayarının yerine geçer; testler `ayar["adlar"]` ile değiştirir. Gerçek ayar okunmaz."""
+    durum = {"adlar": ("OpenRouter",)}
+    monkeypatch.setattr(akis, "saglayici_adlarini_oku", lambda: durum["adlar"])
+    return durum
 
 
 @pytest.fixture
@@ -90,6 +111,8 @@ def test_durumlar_sirayla_ilerler(takip):
     o.cv_ayarla(A)
     assert analiz_gorunumu(o, takip).durum == "onay_bekliyor"
     o.cv_onayla(A.ozet)
+    assert analiz_gorunumu(o, takip).durum == "izin_bekliyor"
+    izin_ver(o)
     assert analiz_gorunumu(o, takip).durum == "hazir"
     assert cv_analiz_et(o, sinirli(o, yanit=Model(cv("Python"))), takip) is None
     gorunum = analiz_gorunumu(o, takip)
@@ -167,11 +190,13 @@ def test_analiz_surerken_onay_veya_veri_silinirse_sonuc_yazilmaz(o, takip, islem
 def yeniden_yukle(o):
     o.cv_yukle(cv_onizleme_hazirla(A.maskeli_metin))
     o.cv_onayla(A.ozet)
+    izin_ver(o)
 
 
 def yeniden_onayla(o):
     o.cv_onayini_geri_al()
     o.cv_onayla(A.ozet)
+    izin_ver(o)
 
 
 @pytest.mark.parametrize("islem", [yeniden_yukle, yeniden_onayla])
@@ -403,7 +428,7 @@ def test_onayli_cv_gercek_http_yolundan_analiz_edilir(ikili, o, takip):  # noqa:
 
 @pytest.mark.parametrize(
     "islem",
-    [Oturum.cv_onayini_geri_al, Oturum.verileri_temizle, yeniden_onayla, yeniden_yukle,
+    [Oturum.cv_onayini_geri_al, Oturum.aktarim_iznini_geri_cek, Oturum.verileri_temizle, yeniden_onayla, yeniden_yukle,
      lambda o: o.cv_yukle(A), lambda o: yukle(o, B)],
 )  # fmt: skip
 @pytest.mark.parametrize("yanit", [json_yanit(b"{}", 503), json_yanit(ham({"x": 1})), damlatan({}, 5), cv_yaniti("Python")])
@@ -419,7 +444,7 @@ def test_onay_degisince_butun_gonderimler_durur(ikili, o, takip, islem, yanit): 
         cv_analiz_et(o, yedekli(ikili, o), takip)
     assert istekler(ikili) == [1, 0] and o.cikarim is None and o.kullanilan_istek == 1
     assert hata.value.__cause__ is None and ANAHTAR not in str(hata.value)
-    assert analiz_gorunumu(o, takip).durum in ("cv_yok", "onay_bekliyor", "hazir")
+    assert analiz_gorunumu(o, takip).durum in ("cv_yok", "onay_bekliyor", "izin_bekliyor", "hazir")
 
 
 def test_farkli_oturumlarin_analizi_birbirini_iptal_etmez(ikili, o, takip):  # noqa: F811
@@ -433,3 +458,251 @@ def test_farkli_oturumlarin_analizi_birbirini_iptal_etmez(ikili, o, takip):  # n
     ikili[0].yanit = yanit
     cv_analiz_et(o, yedekli(ikili, o), takip)
     assert o.cikarim is not None and len(sonuclar(o)) == 1 and sonuclar(diger) == []
+
+
+# --- Tek giriş noktası: analizi_baslat ---
+
+
+@pytest.fixture
+def baslatici(monkeypatch):
+    """Sağlayıcı adlarını ve istemciyi sahteler; kurulan istemci sayısını ve model çağrılarını sayar."""
+    durum = {"adlar": ("OpenRouter",), "kurulan": 0, "model": Model(cv("Python")), "istemci": None}
+
+    def kur(oturum):
+        durum["kurulan"] += 1
+        return durum["istemci"](oturum) if durum["istemci"] else sinirli(oturum, yanit=durum["model"])
+
+    monkeypatch.setattr(akis, "saglayici_adlarini_oku", lambda: durum["adlar"])
+    monkeypatch.setattr(akis, "istemci_olustur", kur)
+    return durum
+
+
+def test_izinli_analiz_baslar_ve_sonuc_gosterilir(o, takip, baslatici):
+    analizi_baslat(o, takip)
+    gorunum = analiz_gorunumu(o, takip)
+    assert gorunum.durum == "tamamlandi" and beceriler(gorunum) == ["Python"]
+    assert baslatici["kurulan"] == 1 and baslatici["model"].cagri == 1
+
+
+@pytest.mark.parametrize(
+    "hazirla",
+    [
+        lambda o: None,
+        lambda o: o.cv_ayarla(A),
+        lambda o: (o.cv_ayarla(A), o.cv_onayla(A.ozet)),  # onay var, izin yok
+        lambda o: (yukle(o, A), o.aktarim_iznini_geri_cek()),
+        lambda o: (o.cv_ayarla(A), o.cv_onayla(A.ozet), o.aktarim_izni_ver(A.ozet, "eski-surum", ("OpenRouter",))),
+    ],
+)  # fmt: skip
+def test_onay_veya_izin_yoksa_istemci_kurulmaz_istek_gitmez(takip, baslatici, hazirla):
+    o = Oturum()
+    hazirla(o)
+    with pytest.raises(OturumHatasi) as hata:
+        analizi_baslat(o, takip)
+    assert baslatici["kurulan"] == 0 and baslatici["model"].cagri == 0 and o.cikarim is None
+    assert A.maskeli_metin not in str(hata.value)
+
+
+def test_yapilandirmadaki_saglayici_izinden_farkliysa_istek_gitmez(o, takip, baslatici):
+    baslatici["adlar"] = ("OpenRouter", "Google Gemini")
+    with pytest.raises(OturumHatasi, match="sağlayıcı") as hata:
+        analizi_baslat(o, takip)
+    assert baslatici["kurulan"] == 0 and baslatici["model"].cagri == 0
+    assert o.aktarim_izni is None and analiz_gorunumu(o, takip).durum == "izin_bekliyor"
+    assert hata.value.__cause__ is None and A.maskeli_metin not in str(hata.value)
+    # Yeni izinsiz deneme de istek göndermez.
+    baslatici["adlar"] = ("OpenRouter",)
+    with pytest.raises(OturumHatasi):
+        analizi_baslat(o, takip)
+    assert baslatici["model"].cagri == 0
+
+
+def test_istemcinin_gercek_saglayicisi_izinden_farkliysa_http_istegi_gitmez(ikili, o, takip, baslatici):  # noqa: F811
+    baslatici["istemci"] = lambda oturum: yedekli(ikili, oturum)  # OpenRouter + Google Gemini
+    with pytest.raises(OturumHatasi, match="sağlayıcı"):
+        analizi_baslat(o, takip)
+    assert istekler(ikili) == [0, 0] and o.aktarim_izni is None and o.kullanilan_istek == 0
+
+
+def test_iki_saglayiciya_izin_verilince_gercek_http_yolundan_analiz_edilir(ikili, takip, baslatici):  # noqa: F811
+    o = Oturum()
+    o.cv_ayarla(A)
+    o.cv_onayla(A.ozet)
+    izin_ver(o, A, ("OpenRouter", "Google Gemini"))
+    baslatici["adlar"] = ("OpenRouter", "Google Gemini")
+    baslatici["istemci"] = lambda oturum: yedekli(ikili, oturum)
+    ikili[0].yanit, ikili[1].yanit = json_yanit(b"{}", 503), cv_yaniti("Python")
+    analizi_baslat(o, takip)
+    assert beceriler(analiz_gorunumu(o, takip)) == ["Python"] and istekler(ikili) == [1, 1]
+
+
+def test_yapilandirma_eksikse_istek_gitmez_ve_izin_korunur(o, takip, monkeypatch):
+    def eksik():
+        raise LLMYapilandirmaHatasi("LLM_PROVIDER tanımlı değil.")
+
+    monkeypatch.setattr(akis, "saglayici_adlarini_oku", eksik)
+    monkeypatch.setattr(akis, "istemci_olustur", lambda _: pytest.fail("istemci kurulmamalı"))
+    with pytest.raises(LLMYapilandirmaHatasi):
+        analizi_baslat(o, takip)
+    assert o.cikarim is None and o.aktarim_izni is not None
+
+
+def test_izin_geri_cekilince_suren_analiz_durur_ve_yeni_istek_gitmez(o, takip, baslatici):
+    with suren_analiz(o, takip, cv("Python")) as bitir:
+        o.aktarim_iznini_geri_cek()
+        assert isinstance(bitir(), OturumHatasi)
+    assert o.cikarim is None and analiz_gorunumu(o, takip).durum == "izin_bekliyor"
+    with pytest.raises(OturumHatasi):
+        analizi_baslat(o, takip)
+    assert baslatici["model"].cagri == 0
+
+
+def test_akis_sonucu_basladigi_izinle_kaydeder(o, takip, baslatici, monkeypatch):
+    kayitlar, kaydet = [], Oturum.cikarim_kaydet
+
+    def izle(self, *args, **kwargs):
+        kayitlar.append(kwargs.get("izin"))
+        return kaydet(self, *args, **kwargs)
+
+    monkeypatch.setattr(Oturum, "cikarim_kaydet", izle)
+    izin = o.aktarim_izni
+    analizi_baslat(o, takip)
+    assert kayitlar == [izin] and kayitlar[0] is o.aktarim_izni and o.cikarim is not None
+
+
+def test_gec_gelen_yanit_yenilenen_izne_kaydedilmez(o, takip):
+    """Yanıt beklenirken izin geri çekilip aynı onay için yeniden verilir; eski analiz yeni izne yazamaz."""
+    with suren_analiz(o, takip, cv("Python")) as bitir:
+        o.aktarim_iznini_geri_cek()
+        yeni = izin_ver(o)
+        assert isinstance(bitir(), OturumHatasi)
+    assert o.aktarim_izni is yeni and o.cikarim is None and analiz_gorunumu(o, takip).durum == "hazir"
+
+
+def test_izin_geri_cekilince_tamamlanan_sonuc_silinir_yeni_analiz_yeni_izin_ister(o, takip, baslatici):
+    analizi_baslat(o, takip)
+    assert analiz_gorunumu(o, takip).durum == "tamamlandi"
+    o.aktarim_iznini_geri_cek()
+    gorunum = analiz_gorunumu(o, takip)
+    assert gorunum.durum == "izin_bekliyor" and gorunum.cikarim is None and o.cikarim is None
+    with pytest.raises(OturumHatasi):
+        analizi_baslat(o, takip)
+    izin_ver(o)
+    analizi_baslat(o, takip)
+    assert analiz_gorunumu(o, takip).durum == "tamamlandi" and baslatici["model"].cagri == 2
+
+
+def test_eski_izinle_alinan_hata_yeni_izinde_gosterilmez(o, takip, baslatici):
+    baslatici["model"] = Model(RuntimeError("Gizli ayrıntı"))
+    with pytest.raises(LLMHatasi):
+        analizi_baslat(o, takip)
+    assert analiz_gorunumu(o, takip).durum == "hata"
+    o.aktarim_iznini_geri_cek()
+    izin_ver(o)
+    assert analiz_gorunumu(o, takip).durum == "hazir"
+
+
+def test_yeni_cvde_eski_analiz_gosterilmez(o, takip, baslatici):
+    analizi_baslat(o, takip)
+    yukle(o, B)
+    gorunum = analiz_gorunumu(o, takip)
+    assert gorunum.durum == "hazir" and gorunum.cikarim is None and o.cikarim is None
+
+
+# --- Analiz sürerken sağlayıcı veya bilgilendirme sürümü değişirse ---
+
+
+def ayari_degistir(ayar, monkeypatch, degisiklik):
+    if degisiklik == "saglayici":
+        ayar["adlar"] = ("OpenRouter", "Google Gemini")
+    else:
+        monkeypatch.setattr(akis, "BILGILENDIRME_SURUMU", "yeni-surum")
+
+
+def kayitlari_izle(monkeypatch):
+    kayitlar, kaydet = [], Oturum.cikarim_kaydet
+
+    def izle(self, *args, **kwargs):
+        kayitlar.append(kwargs.get("izin"))
+        return kaydet(self, *args, **kwargs)
+
+    monkeypatch.setattr(Oturum, "cikarim_kaydet", izle)
+    return kayitlar
+
+
+def yanit_beklenirken_degisince_durur(ikili, o, takip, ayar, monkeypatch, degisiklik, yanit):  # noqa: F811
+    """Değişiklik, birincil sağlayıcı isteği aldıktan sonra ve yanıt vermeden önce yapılır."""
+    kayitlar = kayitlari_izle(monkeypatch)
+
+    def degistir(h):
+        ayari_degistir(ayar, monkeypatch, degisiklik)
+        yanit(h)
+
+    ikili[0].yanit = degistir
+    with pytest.raises(OturumHatasi) as hata:
+        cv_analiz_et(o, yedekli(ikili, o), takip)
+    # Yedek, düzeltme veya yeniden deneme isteği gitmez; geç gelen yanıt kayda ulaşmaz.
+    assert istekler(ikili) == [1, 0] and o.kullanilan_istek == 1
+    assert kayitlar == [] and o.cikarim is None and o.aktarim_izni is None and o.cv_onayi is not None
+    assert hata.value.__cause__ is None and ANAHTAR not in str(hata.value)
+    assert analiz_gorunumu(o, takip).durum == "izin_bekliyor"
+    # Yeni açık izin verilmeden analiz yeniden başlatılamaz.
+    with pytest.raises(OturumHatasi, match="izin"):
+        analizi_baslat(o, takip)
+    assert istekler(ikili) == [1, 0]
+
+
+YANITLAR = [json_yanit(b"{}", 503), json_yanit(ham({"x": 1})), damlatan({}, 5), cv_yaniti("Python")]
+
+
+@pytest.mark.parametrize("yanit", YANITLAR)
+def test_analiz_surerken_saglayici_degisirse_istek_ve_kayit_durur(ikili, o, takip, ayar, monkeypatch, yanit):  # noqa: F811
+    yanit_beklenirken_degisince_durur(ikili, o, takip, ayar, monkeypatch, "saglayici", yanit)
+
+
+@pytest.mark.parametrize("yanit", YANITLAR)
+def test_analiz_surerken_bilgilendirme_surumu_degisirse_istek_ve_kayit_durur(  # noqa: F811
+    ikili, o, takip, ayar, monkeypatch, yanit
+):
+    yanit_beklenirken_degisince_durur(ikili, o, takip, ayar, monkeypatch, "surum", yanit)
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_son_istekten_sonra_degisiklik_olursa_sonuc_kaydedilmez(o, takip, ayar, monkeypatch, degisiklik):
+    """Son HTTP denetimi geçtikten sonra, kayıttan önce yapılan değişiklik de yakalanır."""
+    kayitlar = kayitlari_izle(monkeypatch)
+
+    def cikar(*_):
+        ayari_degistir(ayar, monkeypatch, degisiklik)
+        return CVCikarimSonucu(cv=cv("Python"), dogrulanamayan_alanlar=[])
+
+    monkeypatch.setattr(akis, "cv_bilgilerini_cikar", cikar)
+    with pytest.raises(OturumHatasi):
+        cv_analiz_et(o, sinirli(o), takip)
+    assert kayitlar == [] and o.cikarim is None and o.aktarim_izni is None
+
+
+def test_sonuc_okunurken_ayar_okunamazsa_istek_durur(o, takip, monkeypatch):
+    def eksik():
+        raise LLMYapilandirmaHatasi("LLM_PROVIDER tanımlı değil.")
+
+    with suren_analiz(o, takip, cv("Python")) as bitir:
+        monkeypatch.setattr(akis, "saglayici_adlarini_oku", eksik)
+        assert isinstance(bitir(), OturumHatasi)
+    assert o.cikarim is None and o.aktarim_izni is None
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_tamamlanan_analiz_degisiklikten_sonra_gosterilmez_ve_silinir(o, takip, ayar, monkeypatch, degisiklik):
+    cv_analiz_et(o, sinirli(o, yanit=Model(cv("Python"))), takip)
+    assert analiz_gorunumu(o, takip).durum == "tamamlandi"
+    ayari_degistir(ayar, monkeypatch, degisiklik)
+    gorunum = analiz_gorunumu(o, takip)
+    assert gorunum.durum == "izin_bekliyor" and gorunum.cikarim is None and "geri çekildi" in gorunum.hata
+    assert o.cikarim is None and o.aktarim_izni is None and o.cv_onayi is not None
+    # Güncel bilgilerle verilen yeni izin, yeni analiz ister.
+    if degisiklik == "saglayici":
+        izin_ver(o, saglayicilar=ayar["adlar"])
+    else:
+        o.aktarim_izni_ver(A.ozet, "yeni-surum", ("OpenRouter",))
+    assert analiz_gorunumu(o, takip).durum == "hazir"

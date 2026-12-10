@@ -65,6 +65,20 @@ class KullanimSiniriHatasi(LLMHatasi):
         super().__init__(mesaj, tur="sinir")
 
 
+@dataclass(frozen=True, eq=False, repr=False)
+class AktarimIzni:
+    """Kullanıcının, onayladığı maskeli metnin gösterilen sağlayıcılara gönderilmesine verdiği açık izin.
+
+    İzin tek bir CV onayına bağlıdır ve nesne kimliğiyle karşılaştırılır: aynı bilgilerle verilen
+    yeni izin ayrı sayılır. CV içeriği taşımaz; yalnızca metnin özeti ve sağlayıcı adları tutulur.
+    """
+
+    onay: GozdenGecirmeOnayi
+    onizleme_ozeti: str
+    metin_surumu: str
+    saglayicilar: tuple[str, ...]
+
+
 # --- Oturum verisi ---
 
 
@@ -73,8 +87,8 @@ class Oturum:
     """Tek kullanıcının akışı. Alanlar yalnızca aşağıdaki metotlarla değiştirilmelidir.
 
     Bir adım değişince ona dayanan bütün sonuçlar ve onaylar silinir:
-    CV önizlemesi → CV onayı → CV çıkarımı ┐
-                        ilan → gereksinimler ┴→ uyum → öneriler → onaylı paket
+    CV önizlemesi → CV onayı → aktarım izni → CV çıkarımı ┐
+                                      ilan → gereksinimler ┴→ uyum → öneriler → onaylı paket
 
     Streamlit yeni etkileşimde eski betiğin bitmesini beklemez; aynı oturumda iki iş parçacığı
     çalışabilir. Bu yüzden sonuçlar üretildikleri girdiyle birlikte kaydedilir ve girdi artık
@@ -83,6 +97,7 @@ class Oturum:
 
     onizleme: CVOnizleme | None = None
     cv_onayi: GozdenGecirmeOnayi | None = None
+    aktarim_izni: AktarimIzni | None = None
     cikarim: CVCikarimSonucu | None = None
     ilan: Ilan | None = None
     gereksinimler: IlanGereksinimleri | None = None
@@ -132,8 +147,46 @@ class Oturum:
             self.cv_onayi = GozdenGecirmeOnayi(onizleme_ozeti=gosterilen_ozet, onaylandi=True)
 
     def cv_onayini_geri_al(self) -> None:
+        """Onayı, ona bağlı aktarım iznini ve bütün sonuçları siler."""
         with self._kilit:
-            self.cv_onayi = self.cikarim = None
+            self.cv_onayi = self.aktarim_izni = self.cikarim = None
+            self._uyumu_sil()
+
+    def aktarim_izni_ver(self, gosterilen_ozet: str, metin_surumu: str, saglayicilar: tuple[str, ...]) -> AktarimIzni:
+        """Güncel onaya bağlı izin kaydeder; `saglayicilar` kullanıcıya gösterilen listedir.
+
+        Aynı onay için aynı bilgilerle verilen izin yenilenmez: çift tıklama süren analizi iptal etmemelidir.
+        """
+        saglayicilar = tuple(saglayicilar)
+        if not saglayicilar or not set(saglayicilar) <= set(_SAGLAYICI_ADLARI.values()):
+            raise OturumHatasi("Sağlayıcı bilgisi geçersiz. Lütfen sayfayı yenileyip yeniden deneyin.")
+        with self._kilit:
+            onay = self.cv_onayi
+            if self.onizleme is None or onay is None:
+                raise OturumHatasi("Aktarım izni için önce maskeli CV metnini onaylayın.")
+            if gosterilen_ozet != self.onizleme.ozet or gosterilen_ozet != onay.onizleme_ozeti:
+                raise OturumHatasi("İzin verilen metin güncel CV'ye ait değil. Lütfen yeniden inceleyin.")
+            izin = self.aktarim_izni
+            if (
+                izin is not None and izin.onay is onay and izin.onizleme_ozeti == gosterilen_ozet
+                and izin.metin_surumu == metin_surumu and izin.saglayicilar == saglayicilar
+            ):  # fmt: skip
+                return izin
+            # Yeni izin, öncekiyle yapılmış çıkarımı geçersiz kılar.
+            self.cikarim = None
+            self._uyumu_sil()
+            self.aktarim_izni = AktarimIzni(onay, gosterilen_ozet, metin_surumu, saglayicilar)
+            return self.aktarim_izni
+
+    def aktarim_iznini_geri_cek(self, izin: AktarimIzni | None = None) -> None:
+        """İzni ve onunla yapılmış analiz sonuçlarını siler; süren analiz bir sonraki denetimde durur.
+
+        `izin` verilirse yalnızca o izin hâlâ güncelse silinir; geç kalan işlem yeni izni silemez.
+        """
+        with self._kilit:
+            if izin is not None and izin is not self.aktarim_izni:
+                return
+            self.aktarim_izni = self.cikarim = None
             self._uyumu_sil()
 
     def analiz_girdisi(self) -> tuple[CVOnizleme | None, GozdenGecirmeOnayi | None, int]:
@@ -141,24 +194,51 @@ class Oturum:
         with self._kilit:
             return self.onizleme, self.cv_onayi, self.yukleme_sayisi
 
+    def aktarim_girdisi(
+        self,
+    ) -> tuple[CVOnizleme | None, GozdenGecirmeOnayi | None, AktarimIzni | None, int]:
+        """Birbirine ait önizleme, onay, aktarım izni ve yükleme sırasını tek adımda okur."""
+        with self._kilit:
+            return self.onizleme, self.cv_onayi, self.aktarim_izni, self.yukleme_sayisi
+
     def onay_gecerli(self, onay: GozdenGecirmeOnayi | None, yukleme: int) -> bool:
         """Analizin başladığı onay ve yükleme hâlâ güncel mi? Aynı metnin yeni onayı ayrı sayılır."""
         with self._kilit:
             return onay is not None and onay is self.cv_onayi and yukleme == self.yukleme_sayisi
 
+    def izin_gecerli(self, izin: AktarimIzni | None, onay: GozdenGecirmeOnayi | None, yukleme: int) -> bool:
+        """Analizin başladığı izin, onay ve yükleme hâlâ güncel mi? Her HTTP isteğinden önce sorulur."""
+        with self._kilit:
+            return (
+                izin is not None and izin is self.aktarim_izni and izin.onay is onay
+                and self.onay_gecerli(onay, yukleme)
+            )  # fmt: skip
+
     def cikarim_kaydet(
-        self, cikarim: CVCikarimSonucu, onizleme_ozeti: str, *, onay: GozdenGecirmeOnayi | None = None
+        self,
+        cikarim: CVCikarimSonucu,
+        onizleme_ozeti: str,
+        *,
+        onay: GozdenGecirmeOnayi | None = None,
+        izin: AktarimIzni | None,
     ) -> None:
         """`onizleme_ozeti`, çıkarımın yapıldığı maskeli metnin özetidir.
 
-        `onay`, analizin başladığı onay nesnesidir. Aynı metin yeniden onaylanınca özet değişmez;
-        eski analizin sonucu nesne kimliğiyle ayırt edilir.
+        `onay` ve `izin`, analizin başladığı nesnelerdir. Aynı metin yeniden onaylanınca özet değişmez;
+        eski analizin sonucu nesne kimliğiyle ayırt edilir. `izin` zorunludur: sonuç yalnızca güncel
+        onaya ve metne ait, geri çekilmemiş aktarım iznine kaydedilir; çağıranın denetimine güvenilmez.
         """
         with self._kilit:
             if self.cv_onayi is None:
                 raise OturumHatasi("Önce maskeli CV metnini onaylayın.")
             if onizleme_ozeti != self.cv_onayi.onizleme_ozeti or (onay is not None and onay is not self.cv_onayi):
                 raise OturumHatasi("Analiz önceki CV'ye ait olduğu için kaydedilmedi.")
+            if (
+                izin is None or izin is not self.aktarim_izni or izin.onay is not self.cv_onayi
+                or self.onizleme is None or izin.onizleme_ozeti != self.onizleme.ozet
+                or izin.onizleme_ozeti != onizleme_ozeti
+            ):  # fmt: skip
+                raise OturumHatasi("Aktarım izni değiştiği için analiz kaydedilmedi.")
             self._uyumu_sil()
             self.cikarim = cikarim
 
@@ -451,6 +531,17 @@ def _sinirla(ayarlar: LLMAyarlari, sure_siniri: float) -> LLMAyarlari:
             "max_tokens": min(ayarlar.max_tokens or CIKTI_TOKEN_SINIRI, CIKTI_TOKEN_SINIRI),
         }
     )
+
+
+def saglayici_adlarini_oku(ortam: Mapping[str, str] | None = None) -> tuple[str, ...]:
+    """Verinin gidebileceği sağlayıcıların adları; `istemci_olustur` ile aynı ayarlardan okunur.
+
+    İstemci oluşturmaz ve ağ bağlantısı açmaz. Ayar eksik veya geçersizse LLMYapilandirmaHatasi verir;
+    ad, doğrulanmamış bir ayardan tahmin edilmez.
+    """
+    birincil = ayarlari_yukle("LLM", ortam)
+    yedek = yedek_ayarlari_yukle(birincil, ortam)
+    return tuple(_SAGLAYICI_ADLARI[a.saglayici] for a in (birincil, yedek) if a is not None)
 
 
 def istemci_olustur(oturum: Oturum) -> SinirliIstemci:

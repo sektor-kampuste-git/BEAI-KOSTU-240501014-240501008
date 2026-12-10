@@ -203,7 +203,10 @@ def dolu_oturum():
     oturum = Oturum()
     oturum.cv_ayarla(cv_onizleme_hazirla("Önceki CV: Java"))
     oturum.cv_onayla(oturum.onizleme.ozet)
-    oturum.cikarim_kaydet(CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), oturum.onizleme.ozet)
+    oturum.cikarim_kaydet(
+        CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), oturum.onizleme.ozet,
+        izin=oturum.aktarim_izni_ver(oturum.onizleme.ozet, "test-surumu", ("OpenRouter",)),
+    )  # fmt: skip
     return oturum
 
 
@@ -226,7 +229,10 @@ def test_ayni_cv_yeniden_yuklenince_eski_onay_ve_sonuc_silinir(depo):
     yukle(depo, _ornek_pdf("Python"), oturum, takip)
     ozet = oturum.onizleme.ozet
     oturum.cv_onayla(ozet)
-    oturum.cikarim_kaydet(CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), ozet)
+    oturum.cikarim_kaydet(
+        CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), ozet,
+        izin=oturum.aktarim_izni_ver(ozet, "test-surumu", ("OpenRouter",)),
+    )  # fmt: skip
     yukle(depo, _ornek_pdf("Python"), oturum, takip)
     assert oturum.onizleme.ozet == ozet and oturum.cv_onayi is oturum.cikarim is None
 

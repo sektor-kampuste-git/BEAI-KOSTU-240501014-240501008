@@ -3,6 +3,7 @@
 import logging
 import re
 import socket
+from types import SimpleNamespace
 import tomllib
 from html import unescape
 from pathlib import Path
@@ -13,10 +14,14 @@ import pytest
 from streamlit.testing.v1 import AppTest
 
 from app import tema
+import app.akis as akis
+from app.akis import BILGILENDIRME_TASLAK_NOTU, aktarim_bilgilendirmesi
+from app.akis import cv_analiz_et as GERCEK_CV_ANALIZ
 from app.ekranlar import GUVENLIK_MADDELERI
 from core.cv_analiz import CVCikarimSonucu, CVOnizleme, cv_onizleme_hazirla
 from core.cv_metin import MAX_DOSYA_BOYUTU
 from core.cv_model import CVYapisi
+from core.llm import LLMYapilandirmaHatasi
 
 KOK = Path(__file__).resolve().parent.parent
 SAYFALAR = ["Ana Sayfa", "Analizler", "Kariyer Araçları", "Hakkımızda", "Oturumum"]
@@ -65,8 +70,8 @@ def test_her_sayfa_acilir_ve_menude_yalnizca_o_aktiftir(at, ad):
 def test_guvenlik_metinleri_onaylanan_haliyle_gosterilir(at):
     assert GUVENLIK_MADDELERI == (
         "E-posta ve telefon gibi belirli kişisel bilgiler otomatik maskelenir.",
-        "Analiz, maskeli CV metnini onaylamanızdan sonra başlar.",
-        "Onayladığınız maskeli metin yapay zekâ sağlayıcısına gönderilir.",
+        "Analiz, maskeli CV metnini onaylamanız ve veri aktarımına açıkça izin vermenizden sonra başlar.",
+        "Onayladığınız maskeli metin, size gösterilen yapay zekâ sağlayıcılarına gönderilir.",
     )
     assert all(madde in html(at) for madde in GUVENLIK_MADDELERI)
     assert "paylaşılmaz" not in html(at)
@@ -238,22 +243,37 @@ CV_METNI = (
 )
 
 
+SAGLAYICILAR = ("OpenRouter", "Google Gemini")
+
+
 @pytest.fixture
-def inceleme(at, monkeypatch):
-    """CV yüklü inceleme ekranı. İstemci kurulursa veya ağ bağlantısı açılırsa test başarısız olur."""
+def ihlaller():
+    return []
+
+
+@pytest.fixture
+def inceleme(at, monkeypatch, ihlaller):
+    """CV yüklü inceleme ekranı. İstemci kurulursa veya ağ bağlantısı açılırsa test başarısız olur.
+
+    Ekran beklenmeyen hataları genel mesaja çevirdiği için ihlaller ayrıca kaydedilip sonda denetlenir.
+    """
 
     def yasak(*_, **__):
+        ihlaller.append("yasak")
         raise AssertionError("yapay zekâ istemcisi veya ağ kullanıldı")
 
     for hedef in ("core.llm.LLMIstemcisi.__init__", "core.llm.LLMIstemcisi.yapilandirilmis_yanit",
-                  "core.llm.LLMIstemcisi.embed", "app.oturum.istemci_olustur", "app.akis.cv_analiz_et",
-                  "core.cv_analiz.cv_bilgilerini_cikar"):  # fmt: skip
+                  "core.llm.LLMIstemcisi.embed", "app.oturum.istemci_olustur", "app.akis.istemci_olustur",
+                  "app.akis.cv_analiz_et", "core.cv_analiz.cv_bilgilerini_cikar"):  # fmt: skip
         monkeypatch.setattr(hedef, yasak)
     monkeypatch.setattr(socket.socket, "connect", yasak)
     monkeypatch.setattr(socket, "getaddrinfo", yasak)
+    # Sağlayıcı adları geliştiricinin .env dosyasından değil, sabit sentetik ayardan okunur.
+    for hedef in ("app.ekranlar.saglayici_adlarini_oku", "app.akis.saglayici_adlarini_oku"):
+        monkeypatch.setattr(hedef, lambda: SAGLAYICILAR)
     at.session_state["beai_oturum"].cv_ayarla(cv_onizleme_hazirla(CV_METNI))
     yield ac(at, "Analizler")
-    assert at.session_state["beai_oturum"].kullanilan_istek == 0
+    assert at.session_state["beai_oturum"].kullanilan_istek == 0 and not ihlaller
 
 
 def oturum(at):
@@ -302,16 +322,31 @@ def test_onay_inceleme_kutusu_isaretlenmeden_verilemez(inceleme):
     assert oturum(inceleme).cv_onayi.onaylandi and ">Onaylandı<" in html(inceleme)
 
 
+def izin_ver(at):
+    at.checkbox[0].check().run()
+    return bas(at, "Aktarım İzni Ver")
+
+
 def test_analiz_dugmesi_onaydan_sonra_da_kapalidir(inceleme):
+    """Onay tek başına yetmez; düğme yalnızca onay ve açık aktarım izniyle açılır."""
     onayla(inceleme)
-    assert dugme(inceleme, "Analizi Başlat").disabled and "Analiz hazırlanıyor" in html(inceleme)
+    assert dugme(inceleme, "Analizi Başlat").disabled and oturum(inceleme).aktarim_izni is None
+    assert "Henüz yapay zekâya gönderilmedi" in html(inceleme)
+    assert dugme(inceleme, "Aktarım İzni Ver").disabled  # İzin kutusu işaretlenmeden izin verilemez.
+    inceleme.checkbox[0].check().run()
+    assert dugme(inceleme, "Analizi Başlat").disabled and oturum(inceleme).aktarim_izni is None
+    bas(inceleme, "Aktarım İzni Ver")
+    assert not dugme(inceleme, "Analizi Başlat").disabled and oturum(inceleme).aktarim_izni is not None
     assert "Henüz yapay zekâya gönderilmedi" in html(inceleme)
 
 
 def test_onay_geri_alinir_metin_kalir_ve_yeniden_inceleme_istenir(inceleme):
     onizleme = oturum(inceleme).onizleme
     onayla(inceleme)
-    oturum(inceleme).cikarim_kaydet(CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), onizleme.ozet)
+    izin = oturum(inceleme).aktarim_izni_ver(onizleme.ozet, akis.BILGILENDIRME_SURUMU, SAGLAYICILAR)
+    oturum(inceleme).cikarim_kaydet(
+        CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), onizleme.ozet, izin=izin
+    )
     bas(inceleme, "Onayı Geri Al")
     assert oturum(inceleme).onizleme is onizleme
     assert oturum(inceleme).cv_onayi is oturum(inceleme).cikarim is None
@@ -322,8 +357,10 @@ def test_onay_geri_alinir_metin_kalir_ve_yeniden_inceleme_istenir(inceleme):
 def test_ret_maskeli_cvyi_onayi_ve_sonuclari_siler(inceleme, once_onayla):
     if once_onayla:
         onayla(inceleme)
+        ozet = oturum(inceleme).onizleme.ozet
+        izin = oturum(inceleme).aktarim_izni_ver(ozet, akis.BILGILENDIRME_SURUMU, SAGLAYICILAR)
         oturum(inceleme).cikarim_kaydet(
-            CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), oturum(inceleme).onizleme.ozet
+            CVCikarimSonucu(cv=CVYapisi(), dogrulanamayan_alanlar=[]), ozet, izin=izin
         )
     bas(inceleme, "Reddet ve CV’yi Kaldır")
     o = oturum(inceleme)
@@ -413,5 +450,176 @@ def test_inceleme_metni_ve_gizlenen_ifade_loglara_yazilmaz(inceleme, caplog, cap
 
 
 def test_ekran_kodu_analiz_baslatan_islevleri_icermez():
+    """Ekranlar istemci kurmaz ve modeli doğrudan çağırmaz; tek giriş noktası `akis.analizi_baslat`'tır."""
     kaynak = "".join((KOK / "app" / ad).read_text(encoding="utf-8") for ad in ("ekranlar.py", "main.py", "yukleme.py"))
-    assert not re.search(r"cv_analiz_et|istemci_olustur|cv_bilgilerini_cikar|LLMIstemcisi", kaynak)
+    assert not re.search(
+        r"cv_analiz_et|istemci_olustur|cv_bilgilerini_cikar|LLMIstemcisi|SinirliIstemci|yapilandirilmis_yanit"
+        r"|izinle|cikarim_kaydet|openai|OpenAI",
+        kaynak,
+    )
+    ekran = (KOK / "app" / "ekranlar.py").read_text(encoding="utf-8")
+    assert re.search(r"^from app\.akis import \([^)]*\banalizi_baslat\b", ekran, flags=re.MULTILINE)
+    assert len(re.findall(r"\banalizi_baslat\(", ekran)) == 1
+
+
+# --- Açık aktarım izni ve analiz sonucu ---
+
+
+def gorunen(at):
+    return unescape(re.sub(r"<style>.*?</style>", "", html(at), flags=re.DOTALL))
+
+
+def test_saglayicilar_ve_bilgilendirme_izinden_once_gosterilir(inceleme):
+    onayla(inceleme)
+    metin = gorunen(inceleme)
+    assert "OpenRouter, Google Gemini" in metin and BILGILENDIRME_TASLAK_NOTU in metin
+    assert all(madde in metin for madde in aktarim_bilgilendirmesi(SAGLAYICILAR))
+    assert [d.label for d in inceleme.button] == [
+        "İfadeyi Gizle", "Aktarım İzni Ver", "Analizi Başlat", "Onayı Geri Al", "Reddet ve CV’yi Kaldır"
+    ]  # fmt: skip
+    # Bilgilendirme ve izin kutusu onaydan önce gösterilmez; izin onaysız verilemez.
+    bas(inceleme, "Onayı Geri Al")
+    assert "Aktarım İzni Ver" not in [d.label for d in inceleme.button] and "Veri aktarımı" not in html(inceleme)
+
+
+def test_saglayici_ayari_yoksa_izin_istenmez_ve_analiz_baslatilamaz(inceleme, monkeypatch):
+    def eksik():
+        raise LLMYapilandirmaHatasi(f"LLM_API_KEY eksik: {CV_METNI}")
+
+    monkeypatch.setattr("app.ekranlar.saglayici_adlarini_oku", eksik)
+    onayla(inceleme)
+    assert "yapılandırılmamış" in gorunen(inceleme) and "Deneme Aday" not in gorunen(inceleme).split("Maskeli CV")[0]
+    assert "Aktarım İzni Ver" not in [d.label for d in inceleme.button]
+    assert dugme(inceleme, "Analizi Başlat").disabled and len(inceleme.checkbox) == 0
+
+
+def test_saglayici_degisince_eski_izinle_analiz_baslatilamaz(inceleme, monkeypatch):
+    onayla(inceleme)
+    izin_ver(inceleme)
+    monkeypatch.setattr("app.ekranlar.saglayici_adlarini_oku", lambda: ("OpenRouter",))
+    inceleme.run()
+    assert dugme(inceleme, "Analizi Başlat").disabled and "Sağlayıcı bilgileri değişti" in gorunen(inceleme)
+    assert not inceleme.checkbox[0].value
+
+
+def test_analiz_yalnizca_akis_giris_noktasiyla_baslatilir(inceleme, monkeypatch):
+    cagrilar = []
+
+    def baslat(o, takip):
+        cagrilar.append((o, takip))
+        o.cikarim_kaydet(
+            CVCikarimSonucu(cv=CVYapisi(teknik_beceriler=[{"ad": "Python"}]), dogrulanamayan_alanlar=[]),
+            o.onizleme.ozet, onay=o.cv_onayi, izin=o.aktarim_izni,
+        )  # fmt: skip
+
+    monkeypatch.setattr("app.ekranlar.analizi_baslat", baslat)
+    onayla(inceleme)
+    izin_ver(inceleme)
+    assert cagrilar == []  # İzin vermek analizi başlatmaz.
+    bas(inceleme, "Analizi Başlat")
+    assert len(cagrilar) == 1 and cagrilar[0][0] is oturum(inceleme)
+    assert "Analiz tamamlandı" in gorunen(inceleme) and "Python" in gorunen(inceleme)
+    assert dugme(inceleme, "Analizi Başlat").disabled
+
+
+def test_izinli_analiz_sahte_istemciyle_uctan_uca_calisir(inceleme, monkeypatch, ihlaller):
+    """Düğmeden sonuca kadar gerçek akış; yalnızca model yanıtı sahtedir ve istek öncesi izin sorulur."""
+    yanit = CVYapisi(teknik_beceriler=[{"ad": "Python"}])
+    izin_sorgulari = []
+
+    class Istemci:
+        saglayici_adlari = ("OpenRouter",)
+
+        def izinle(self, izin):
+            def yapilandirilmis_yanit(*_, **__):
+                izin_sorgulari.append(izin())
+                assert izin_sorgulari[-1]
+                return yanit
+
+            return SimpleNamespace(yapilandirilmis_yanit=yapilandirilmis_yanit)
+
+    monkeypatch.setattr(akis, "cv_analiz_et", GERCEK_CV_ANALIZ)  # Fixture'ın yasağı yalnızca bu test için kalkar.
+    monkeypatch.setattr(akis, "istemci_olustur", lambda _: Istemci())
+    for hedef in ("app.ekranlar.saglayici_adlarini_oku", "app.akis.saglayici_adlarini_oku"):
+        monkeypatch.setattr(hedef, lambda: ("OpenRouter",))
+    oturum(inceleme).cv_ayarla(cv_onizleme_hazirla("Beceriler: Python"))
+    inceleme.run()
+    onayla(inceleme)
+    izin_ver(inceleme)
+    assert izin_sorgulari == []
+    bas(inceleme, "Analizi Başlat")
+    assert izin_sorgulari == [True] and oturum(inceleme).cikarim is not None
+    assert "Teknik beceriler" in gorunen(inceleme) and "Python" in gorunen(inceleme)
+    # Geri çekilen izinle aynı istemci artık izin alamaz.
+    bas(inceleme, "Aktarım İznini Geri Çek")
+    assert oturum(inceleme).cikarim is None and not ihlaller
+
+def kaydet(at, cikarim):
+    o = oturum(at)
+    o.cikarim_kaydet(cikarim, o.onizleme.ozet, onay=o.cv_onayi, izin=o.aktarim_izni)
+    at.run()
+    assert not at.exception
+    return at
+
+
+SALDIRI = "<script>alert(1)</script><img src=x onerror=alert(1)>"
+
+
+def test_analiz_sonucu_bolumleri_kacislanir_ve_puan_icermez(inceleme):
+    onayla(inceleme)
+    izin_ver(inceleme)
+    cv = CVYapisi(
+        egitim_bilgileri=[{"kurum": f"Örnek Üniversitesi {SALDIRI}", "program": "Bilgisayar", "baslangic_tarihi": "2020-09-01"}],
+        is_deneyimleri=[{"kurum": "Örnek A.Ş.", "pozisyon": "Stajyer", "aciklama": SALDIRI}],
+        teknik_beceriler=[{"ad": "Python", "seviye": "%90"}],
+        projeler=[{"ad": "Proje X", "teknolojiler": [SALDIRI]}],
+        sertifikalar=[{"ad": "Sertifika Y", "veren_kurum": "Kurum Z"}],
+        yabanci_diller=[{"dil": "İngilizce", "seviye": "B2"}],
+    )
+    kaydet(inceleme, CVCikarimSonucu(
+        cv=cv, dogrulanamayan_alanlar=["teknik_beceriler.1.ad"], nedenler={"teknik_beceriler.1.ad": "dayanaksiz"},
+        tamamlanmamis_egitimler=[0],
+    ))  # fmt: skip
+    (ham,) = re.findall(r'<div class="beai-sonuc".*?</div>', html(inceleme), flags=re.DOTALL)
+    assert "<script" not in ham and "<img" not in ham and "&lt;script&gt;" in ham
+    metin = gorunen(inceleme)
+    for baslik in ("Eğitim bilgileri", "İş deneyimleri", "Teknik beceriler", "Projeler", "Sertifikalar",
+                   "Yabancı diller", "Kaynak doğrulama"):  # fmt: skip
+        assert baslik in metin
+    assert "(tamamlanmamış)" in metin and "09.2020" in metin
+    assert "doğrulanamayan 1 alan" in metin and "CV metninde dayanağı bulunamadı: 1" in metin
+    # Sistem puan üretmez; yüzde yalnızca modelin CV'den aldığı seviye metninde kaçışlanmış olarak görünebilir.
+    assert not re.search(r"(?:puan|skor|uyum)\s*[:=]?\s*%?\d", metin, flags=re.IGNORECASE)
+
+
+def test_izin_geri_cekilince_sonuc_silinir_ve_gizlenir(inceleme):
+    onayla(inceleme)
+    izin_ver(inceleme)
+    kaydet(inceleme, CVCikarimSonucu(cv=CVYapisi(teknik_beceriler=[{"ad": "GizliBeceri"}]), dogrulanamayan_alanlar=[]))
+    assert "GizliBeceri" in gorunen(inceleme)
+    bas(inceleme, "Aktarım İznini Geri Çek")
+    o = oturum(inceleme)
+    assert o.aktarim_izni is None and o.cikarim is None and o.cv_onayi is not None
+    assert "GizliBeceri" not in html(inceleme) and "izniniz geri çekildi" in gorunen(inceleme)
+    assert dugme(inceleme, "Analizi Başlat").disabled and not inceleme.checkbox[0].value
+
+
+@pytest.mark.parametrize(
+    "hata, beklenen",
+    [
+        (RuntimeError(f"Bağlantı hatası: {CV_METNI} sk-test-gizli"), "Analiz tamamlanamadı"),
+        (LLMYapilandirmaHatasi("LLM_API_KEY=sk-test-gizli geçersiz"), "yapılandırılmamış"),
+    ],
+)
+def test_analiz_hata_mesajlari_cv_veya_anahtar_icermez(inceleme, monkeypatch, hata, beklenen):
+    def patla(*_):
+        raise hata
+
+    monkeypatch.setattr("app.ekranlar.analizi_baslat", patla)
+    onayla(inceleme)
+    izin_ver(inceleme)
+    bas(inceleme, "Analizi Başlat")
+    mesajlar = re.findall(r'role="alert"[^>]*>(.*?)</div>', html(inceleme), flags=re.DOTALL)
+    assert any(beklenen in unescape(m) for m in mesajlar)
+    assert not any(gizli in unescape(m) for m in mesajlar for gizli in ("sk-test", "Deneme", "talimatları", "alert(1)"))
+    assert oturum(inceleme).cikarim is None

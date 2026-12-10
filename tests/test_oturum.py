@@ -47,6 +47,7 @@ MAIN = Path(__file__).resolve().parent.parent / "app" / "main.py"
 ANAHTAR = "sk-test-gizli-anahtar-123"
 LLM_ORTAMI = {"LLM_PROVIDER": "openrouter", "LLM_API_KEY": ANAHTAR, "LLM_MODEL": "m"}
 SONUCLAR = ("uyum", "referans_tarihi", "oneriler", "paket")
+SURUM, SAGLAYICI = "test-surumu", ("OpenRouter",)
 
 
 @pytest.fixture(autouse=True)
@@ -81,13 +82,19 @@ def skor_girdileri(o):
     return {"onizleme_ozeti": o.onizleme.ozet, "cikarim": o.cikarim, "gereksinimler": o.gereksinimler}
 
 
+def izin_al(o):
+    """Güncel onay için sentetik aktarım izni; aynı bilgilerle tekrar çağrılınca aynı izni döndürür."""
+    return o.aktarim_izni_ver(o.onizleme.ozet, SURUM, SAGLAYICI)
+
+
 @pytest.fixture
 def dolu(s):
     """Bütün adımları tamamlanmış oturum."""
     o = Oturum()
     o.cv_ayarla(s.onizleme)
     o.cv_onayla(s.onizleme.ozet)
-    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet)
+    izin = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=izin)
     o.ilan_ayarla(s.ilan)
     o.gereksinimleri_kaydet(kanitlari_dogrula(s.ilan, s.gereksinimler))
     o.uyum_kaydet(s.uyum, BUGUN, **skor_girdileri(o))
@@ -145,7 +152,7 @@ def test_yeniden_hesaplanan_adim_sonrakileri_siler(dolu, s):
 
 
 def test_cv_yeniden_cikarilinca_eski_sonuclar_silinir(dolu, s):
-    dolu.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet)
+    dolu.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=izin_al(dolu))
     assert bos(dolu, *SONUCLAR) and dolu.cikarim is not None
 
 
@@ -185,7 +192,7 @@ def test_onaysiz_veya_sirasiz_adim_kaydedilemez(s):
     o.cv_ayarla(s.onizleme)
     o.ilan_ayarla(s.ilan)
     for kaydet in (
-        lambda: o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet),
+        lambda: o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=None),
         lambda: o.uyum_kaydet(
             s.uyum, BUGUN,
             onizleme_ozeti=s.onizleme.ozet, cikarim=cikarim_yap(s.cv), gereksinimler=s.gereksinimler,
@@ -227,9 +234,9 @@ def test_cikarim_yalnizca_basladigi_onaya_kaydedilir(s):
     o.cv_onayla(s.onizleme.ozet)
     assert eski == o.cv_onayi  # İçerik aynıdır; ayıran, onay nesnesinin kendisidir.
     with pytest.raises(OturumHatasi):
-        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=eski)
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=eski, izin=izin_al(o))
     assert o.cikarim is None
-    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi)
+    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=izin_al(o))
     assert o.cikarim is not None
 
 
@@ -401,11 +408,14 @@ def test_gec_biten_analiz_yeni_cvye_yazilmaz():
         return CVYapisi(teknik_beceriler=[{"ad": "Python"}])
 
     def analiz():
-        onizleme, onay = o.onizleme, o.cv_onayi
-        o.cikarim_kaydet(cv_bilgilerini_cikar(onizleme, sinirli(o, yanit=yavas_model), onay), onizleme.ozet)
+        onizleme, onay, izin = o.onizleme, o.cv_onayi, o.aktarim_izni
+        o.cikarim_kaydet(
+            cv_bilgilerini_cikar(onizleme, sinirli(o, yanit=yavas_model), onay), onizleme.ozet, izin=izin
+        )
 
     o.cv_ayarla(a)
     o.cv_onayla(a.ozet)
+    izin_al(o)
     with ThreadPoolExecutor(1) as havuz:
         eski = havuz.submit(analiz)
         try:
@@ -426,7 +436,7 @@ def test_eski_cvnin_skoru_ve_onerileri_yeni_cvye_yazilmaz(dolu, s):
     yeni = cv_onizleme_hazirla(s.onizleme.maskeli_metin + "\nJava")
     dolu.cv_ayarla(yeni)
     dolu.cv_onayla(yeni.ozet)
-    dolu.cikarim_kaydet(cikarim_yap(s.cv), yeni.ozet)
+    dolu.cikarim_kaydet(cikarim_yap(s.cv), yeni.ozet, izin=izin_al(dolu))
     with pytest.raises(OturumHatasi, match="ilan analizine"):
         dolu.uyum_kaydet(
             s.uyum, BUGUN, onizleme_ozeti=yeni.ozet, cikarim=eski_cikarim, gereksinimler=gereksinimler
@@ -446,7 +456,7 @@ def test_eski_cv_metniyle_hesaplanan_skor_kaydedilmez(dolu):
     yeni = cv_onizleme_hazirla("Beceriler: Java, Python")
     dolu.cv_ayarla(yeni)
     dolu.cv_onayla(yeni.ozet)
-    dolu.cikarim_kaydet(cikarim_yap(CVYapisi(teknik_beceriler=[{"ad": "Java"}, {"ad": "Python"}])), yeni.ozet)
+    dolu.cikarim_kaydet(cikarim_yap(CVYapisi(teknik_beceriler=[{"ad": "Java"}, {"ad": "Python"}])), yeni.ozet, izin=izin_al(dolu))
     guncel = skor_girdileri(dolu)
 
     def hesapla(onizleme):
@@ -485,6 +495,7 @@ def test_sonuc_denetimi_ile_kaydi_arasina_cv_degisikligi_giremez():
     a, b = cv_onizleme_hazirla("Beceriler: Python"), cv_onizleme_hazirla("Beceriler: Java")
     o.cv_ayarla(a)
     o.cv_onayla(a.ozet)
+    izin = izin_al(o)
     o.duraklat = True
 
     def cv_degistir():
@@ -493,7 +504,7 @@ def test_sonuc_denetimi_ile_kaydi_arasina_cv_degisikligi_giremez():
         cv_degisti.set()
 
     with ThreadPoolExecutor(2) as havuz:
-        isler = [havuz.submit(cv_degistir), havuz.submit(o.cikarim_kaydet, cikarim_yap(CVYapisi()), a.ozet)]
+        isler = [havuz.submit(cv_degistir), havuz.submit(o.cikarim_kaydet, cikarim_yap(CVYapisi()), a.ozet, izin=izin)]
         for is_ in isler:
             is_.result(SURE)
     assert o.onizleme == b and bos(o, "cv_onayi", "cikarim")
@@ -981,3 +992,158 @@ def test_yedeksiz_istemci_tek_saglayici_adi_verir(monkeypatch):
 def test_yarim_yedek_ayari_sessizce_yok_sayilmaz(monkeypatch):
     with pytest.raises(LLMYapilandirmaHatasi, match="LLM_YEDEK"):
         ortamla(monkeypatch, LLM_YEDEK_PROVIDER="gemini")
+
+
+# --- Açık aktarım izni ---
+
+
+def onayli(s):
+    o = Oturum()
+    o.cv_yukle(s.onizleme)
+    o.cv_onayla(s.onizleme.ozet)
+    return o
+
+
+def test_izin_onaysiz_baska_metne_veya_bilinmeyen_saglayiciya_verilemez(s):
+    o = Oturum()
+    with pytest.raises(OturumHatasi):
+        o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.cv_yukle(s.onizleme)
+    with pytest.raises(OturumHatasi):
+        o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.cv_onayla(s.onizleme.ozet)
+    for ozet, saglayicilar in ((cv_onizleme_hazirla("Başka").ozet, SAGLAYICI), (s.onizleme.ozet, ()),
+                               (s.onizleme.ozet, ("Bilinmeyen",))):  # fmt: skip
+        with pytest.raises(OturumHatasi):
+            o.aktarim_izni_ver(ozet, SURUM, saglayicilar)
+    assert o.aktarim_izni is None
+    izin = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, ("OpenRouter", "Google Gemini"))
+    assert izin.onay is o.cv_onayi and izin.onizleme_ozeti == s.onizleme.ozet
+    assert (izin.metin_surumu, izin.saglayicilar) == (SURUM, ("OpenRouter", "Google Gemini"))
+    assert s.onizleme.maskeli_metin not in repr(izin)
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        lambda o: o.cv_yukle(cv_onizleme_hazirla("Beceriler: Java")),  # yeni CV
+        lambda o: o.cv_yukle(o.onizleme),  # aynı metin yeniden yüklendi
+        lambda o: o.cv_degistir(o.onizleme.ozet, cv_onizleme_hazirla("Ek maskeli CV")),  # ek maskeleme
+        lambda o: o.cv_degistir(o.onizleme.ozet, None),  # ret
+        Oturum.cv_onayini_geri_al,
+        Oturum.aktarim_iznini_geri_cek,
+        Oturum.verileri_temizle,
+    ],
+)
+def test_izin_cv_onay_veya_oturum_degisince_gecersiz_olur(dolu, degistir):
+    izin, onay, yukleme = dolu.aktarim_izni, dolu.cv_onayi, dolu.yukleme_sayisi
+    assert dolu.izin_gecerli(izin, onay, yukleme)
+    degistir(dolu)
+    assert dolu.aktarim_izni is None and not dolu.izin_gecerli(izin, onay, yukleme)
+    assert bos(dolu, "cikarim", *SONUCLAR)
+
+
+def test_yeniden_onaylanan_ayni_metin_icin_yeni_izin_gerekir(s):
+    o = onayli(s)
+    izin = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.cv_onayini_geri_al()
+    o.cv_onayla(s.onizleme.ozet)
+    assert o.aktarim_izni is None and not o.izin_gecerli(izin, o.cv_onayi, o.yukleme_sayisi)
+
+
+def test_ayni_izin_yenilenmez_farkli_izin_sonucu_siler(s):
+    o = onayli(s)
+    izin = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=izin)
+    assert o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI) is izin and o.cikarim is not None
+    for surum, saglayicilar in (("yeni-surum", SAGLAYICI), ("yeni-surum", ("OpenRouter", "Google Gemini"))):
+        yeni = o.aktarim_izni_ver(s.onizleme.ozet, surum, saglayicilar)
+        assert yeni is not izin and o.cikarim is None and not o.izin_gecerli(izin, o.cv_onayi, o.yukleme_sayisi)
+        izin = yeni
+
+
+def test_izin_geri_cekilince_sonuc_silinir_gec_kalan_geri_cekme_yeni_izni_silmez(s):
+    o = onayli(s)
+    eski = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=eski)
+    o.aktarim_iznini_geri_cek()
+    assert o.aktarim_izni is None and o.cikarim is None and o.cv_onayi is not None
+    yeni = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    assert yeni is not eski
+    o.aktarim_iznini_geri_cek(eski)
+    assert o.aktarim_izni is yeni
+
+
+def test_cikarim_yalnizca_basladigi_izne_kaydedilir(s):
+    o = onayli(s)
+    eski = o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    o.aktarim_iznini_geri_cek()
+    with pytest.raises(OturumHatasi, match="Aktarım izni"):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=eski)
+    o.aktarim_izni_ver(s.onizleme.ozet, SURUM, SAGLAYICI)
+    with pytest.raises(OturumHatasi):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=eski)
+    assert o.cikarim is None
+
+
+def test_cikarim_izin_verilmeden_kaydedilemez(s):
+    o = onayli(s)
+    with pytest.raises(TypeError):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet)
+    with pytest.raises(TypeError):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi)
+    # Oturumda geçerli izin olsa bile kayıt, izni kendisi doğrular.
+    izin_al(o)
+    with pytest.raises(OturumHatasi, match="Aktarım izni"):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=None)
+    assert o.cikarim is None
+
+
+def test_cikarim_baska_oturumun_izniyle_kaydedilemez(s):
+    o, baska = onayli(s), onayli(s)
+    izin_al(o)
+    with pytest.raises(OturumHatasi, match="Aktarım izni"):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=izin_al(baska))
+    assert o.cikarim is None and baska.cikarim is None
+
+
+def test_cikarim_onay_degisince_eski_izinle_kaydedilemez(s):
+    o = onayli(s)
+    eski = izin_al(o)
+    o.cv_onayini_geri_al()
+    o.cv_onayla(s.onizleme.ozet)
+    for izin in (eski, None):
+        with pytest.raises(OturumHatasi):
+            o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=izin)
+    yeni = izin_al(o)
+    with pytest.raises(OturumHatasi):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=eski)
+    assert o.cikarim is None
+    # Güncel nesnelere ait olmayan, elle kurulmuş izin de kabul edilmez.
+    sahte = modul.AktarimIzni(o.cv_onayi, s.onizleme.ozet, SURUM, SAGLAYICI)
+    with pytest.raises(OturumHatasi, match="Aktarım izni"):
+        o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, izin=sahte)
+    o.cikarim_kaydet(cikarim_yap(s.cv), s.onizleme.ozet, onay=o.cv_onayi, izin=yeni)
+    assert o.cikarim is not None and o.aktarim_izni is yeni
+
+
+def test_saglayici_adlari_istemci_kurmadan_okunur(monkeypatch):
+    def yasak(*_, **__):
+        raise AssertionError("istemci kurulmamalı")
+
+    for hedef in ("app.oturum.SinirliIstemci", "app.oturum.istemci_olustur", "openai.OpenAI"):
+        monkeypatch.setattr(hedef, yasak)
+    assert modul.saglayici_adlarini_oku(LLM_ORTAMI) == ("OpenRouter",)
+    assert modul.saglayici_adlarini_oku(LLM_ORTAMI | YEDEK_ORTAMI) == ("OpenRouter", "Google Gemini")
+    for ad, deger in (LLM_ORTAMI | YEDEK_ORTAMI).items():
+        monkeypatch.setenv(ad, deger)
+    assert modul.saglayici_adlarini_oku() == ("OpenRouter", "Google Gemini")
+
+
+@pytest.mark.parametrize(
+    "ortam", [{}, {"LLM_PROVIDER": "openrouter"}, LLM_ORTAMI | {"LLM_YEDEK_PROVIDER": "gemini"}]
+)
+def test_saglayici_ayari_eksikse_anahtar_icermeyen_hata_verir(ortam):
+    with pytest.raises(LLMYapilandirmaHatasi) as hata:
+        modul.saglayici_adlarini_oku(ortam)
+    assert ANAHTAR not in str(hata.value)

@@ -3,6 +3,8 @@
 Streamlit yeni bir etkileşimde eski betiğin bitmesini beklemez; model yanıtı beklenirken kullanıcı
 CV'yi değiştirebilir veya düğmeye yeniden basabilir. Bu yüzden:
 
+- Ekranlar analizi yalnızca `analizi_baslat` ile başlatır. Bu işlev CV onayını, açık aktarım iznini
+  ve sağlayıcı yapılandırmasını denetler; ancak hepsi geçerliyse istemciyi kurup `cv_analiz_et`'i çağırır.
 - `cv_analiz_et` girdileri baştan alır, sonucu aynı girdinin özetiyle kaydeder ve sonuç döndürmez.
 - Ekranlar sonucu yalnızca `analiz_gorunumu` ile, oturumdaki güncel CV için okur.
 """
@@ -15,15 +17,54 @@ from typing import Any, Literal
 
 import streamlit as st
 
-from app.oturum import Oturum, OturumHatasi, SinirliIstemci, oturum_al
+from app.oturum import (
+    AktarimIzni,
+    Oturum,
+    OturumHatasi,
+    SinirliIstemci,
+    istemci_olustur,
+    oturum_al,
+    saglayici_adlarini_oku,
+)
 from app.yukleme import yukleme_takibi_al
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, GozdenGecirmeOnayi, cv_bilgilerini_cikar
 from core.llm import IslemIptalHatasi, LLMHatasi
 
 _TAKIP_ANAHTARI = "beai_analiz_takibi"
 _GENEL_HATA = "Analiz tamamlanamadı. Lütfen yeniden deneyin."
+_IZIN_YOK = "Analiz için maskeli CV metnini onaylayıp veri aktarımına açıkça izin verin."
+_SAGLAYICI_DEGISTI = (
+    "Yapay zekâ sağlayıcı yapılandırması, izin verdiğiniz andan farklı. İzniniz geçersiz sayıldı; "
+    "güncel sağlayıcıları inceleyip yeniden izin verin."
+)
+_IZIN_ESKIDI = (
+    "Yapay zekâ sağlayıcıları veya bilgilendirme metni, izin verdiğiniz andan farklı. İzniniz geri çekildi ve "
+    "analiz sonucu silindi; güncel bilgileri okuyup yeniden izin verin."
+)
 
-AnalizDurumu = Literal["cv_yok", "onay_bekliyor", "hazir", "suruyor", "tamamlandi", "hata"]
+# Bilgilendirme değişirse sürüm de değişmelidir; eski sürüme verilmiş izinle analiz başlatılmaz.
+BILGILENDIRME_SURUMU = "2026-12-taslak-1"
+BILGILENDIRME_TASLAK_NOTU = "Bu metin taslaktır; hukuki incelemesi henüz yapılmamıştır."
+
+
+def aktarim_bilgilendirmesi(saglayicilar: tuple[str, ...]) -> tuple[str, ...]:
+    """Analizden önce gösterilen KVKK ve yapay zekâ bilgilendirmesi (taslak)."""
+    return (
+        "Aktarılacak veri: yalnızca incelediğiniz ve onayladığınız maskeli CV metni. Yüklediğiniz dosyanın "
+        "kendisi ve dosya adı gönderilmez.",
+        "Amaç: CV’nizdeki bilgilerin yapay zekâ ile yapılandırılması ve analiz edilmesi.",
+        f"Kullanılacak yapay zekâ sağlayıcıları: {', '.join(saglayicilar)}. İlk sağlayıcıya geçici olarak "
+        "ulaşılamazsa aynı metin listedeki sonraki sağlayıcıya gönderilebilir.",
+        "Veriler Türkiye dışındaki sistemlerde işlenebilir. Sağlayıcıların veri işleme ve saklama koşulları "
+        "birbirinden farklı olabilir.",
+        "Otomatik maskeleme bütün kişisel verileri kesin olarak kaldırmayabilir; metinde kalan bilgiler de aktarılır.",
+        "Yapay zekâ çıktıları hatalı olabilir. Sonuçları kontrol etmek ve son kararı vermek size aittir.",
+        "İzninizi istediğiniz zaman geri çekebilirsiniz. Geri çektiğinizde süren analiz durdurulur ve analiz "
+        "sonucu bu oturumdan silinir.",
+    )
+
+
+AnalizDurumu = Literal["cv_yok", "onay_bekliyor", "izin_bekliyor", "hazir", "suruyor", "tamamlandi", "hata"]
 
 
 class AnalizSuruyorHatasi(OturumHatasi):
@@ -35,18 +76,21 @@ class AnalizTakibi:
     """Tek oturumun süren analizleri ve hataları; CV içeriği değil yalnızca özeti tutulur."""
 
     _surenler: set[str] = field(default_factory=set)
-    # önizleme özeti → (analizin başladığı onay, güvenli mesaj)
-    _hatalar: dict[str, tuple[GozdenGecirmeOnayi | None, str]] = field(default_factory=dict)
+    # önizleme özeti → (analizin başladığı aktarım izni, güvenli mesaj)
+    _hatalar: dict[str, tuple[object | None, str]] = field(default_factory=dict)
     _kilit: Any = field(default_factory=Lock)
 
-    def oku(self, ozet: str, onay: GozdenGecirmeOnayi | None) -> tuple[bool, str | None]:
-        """Bu CV'nin analizi sürüyor mu ve bu onayla yapılan son deneme hangi mesajla başarısız oldu?"""
+    def oku(self, ozet: str, onay: object | None) -> tuple[bool, str | None]:
+        """Bu CV'nin analizi sürüyor mu ve bu izinle yapılan son deneme hangi mesajla başarısız oldu?
+
+        `onay`, analizin bağlı olduğu nesnedir (aktarım izni); hata yalnızca aynı nesne için gösterilir.
+        """
         with self._kilit:
             hata_onayi, mesaj = self._hatalar.get(ozet, (None, None))
             return ozet in self._surenler, mesaj if hata_onayi is onay else None
 
     @contextmanager
-    def calistir(self, ozet: str, onay: GozdenGecirmeOnayi | None = None) -> Iterator[None]:
+    def calistir(self, ozet: str, onay: object | None = None) -> Iterator[None]:
         """Aynı CV için tek analize izin verir. Kilit, analiz boyunca tutulmaz."""
         with self._kilit:
             if ozet in self._surenler:
@@ -102,46 +146,106 @@ def oturum_verilerini_sil() -> None:
             del st.session_state[anahtar]
 
 
-def cv_analiz_et(oturum: Oturum, istemci: SinirliIstemci, takip: AnalizTakibi) -> None:
-    """Onaylı CV'yi analiz edip sonucu oturuma kaydeder; CV zaten analiz edildiyse istek göndermez.
-
-    Analiz sürerken CV veya onayı değişirse süren bağlantı kapatılır, düzeltme ve yedek dahil yeni
-    istek gönderilmez, sonuç kaydedilmez ve OturumHatasi verir.
-    İçeride Streamlit çağrısı yapılmaz: yarıda kalan betik ilk Streamlit çağrısında durdurulur ve
-    tamamlanan analizin sonucu kaybolurdu.
-    """
-    onizleme, onay, yukleme = oturum.analiz_girdisi()
+def _izinli_girdi(oturum: Oturum) -> tuple[Any, GozdenGecirmeOnayi, AktarimIzni, int]:
+    """Onaylı ve izinli girdiyi okur; izin güncel onaya, metne ve bilgilendirme sürümüne ait olmalıdır."""
+    onizleme, onay, izin, yukleme = oturum.aktarim_girdisi()
     if onizleme is None or onay is None or onay.onizleme_ozeti != onizleme.ozet:
         raise OturumHatasi("Önce maskeli CV metnini onaylayın.")
-    with takip.calistir(onizleme.ozet, onay):
+    if (
+        izin is None or izin.onay is not onay or izin.onizleme_ozeti != onizleme.ozet
+        or izin.metin_surumu != BILGILENDIRME_SURUMU
+    ):  # fmt: skip
+        raise OturumHatasi(_IZIN_YOK)
+    return onizleme, onay, izin, yukleme
+
+
+def _izin_guncel(izin: AktarimIzni) -> bool:
+    """İzin güncel bilgilendirme sürümüne ve sağlayıcı ayarına mı ait? Ayar okunamazsa güvenli tarafta kalır."""
+    if izin.metin_surumu != BILGILENDIRME_SURUMU:
+        return False
+    try:
+        return saglayici_adlarini_oku() == izin.saglayicilar
+    except Exception:  # Ayar doğrulanamıyorsa verinin nereye gideceği de doğrulanamaz.
+        return False
+
+
+def _izin_suruyor(oturum: Oturum, izin: AktarimIzni, onay: GozdenGecirmeOnayi, yukleme: int) -> bool:
+    """Analizin başladığı izin hâlâ geçerli mi? Her HTTP isteğinden önce, yanıt beklenirken ve kayıttan
+    hemen önce sorulur. Sürüm veya sağlayıcı ayarı değiştiyse ya da okunamıyorsa izin geri çekilir.
+    """
+    if not oturum.izin_gecerli(izin, onay, yukleme):
+        return False
+    if _izin_guncel(izin):
+        return True
+    oturum.aktarim_iznini_geri_cek(izin)
+    return False
+
+
+def cv_analiz_et(oturum: Oturum, istemci: SinirliIstemci, takip: AnalizTakibi) -> None:
+    """Onaylı ve izinli CV'yi analiz edip sonucu oturuma kaydeder; CV zaten analiz edildiyse istek göndermez.
+
+    Analiz sürerken CV, onayı veya aktarım izni değişirse ya da sağlayıcı ayarı veya bilgilendirme sürümü
+    izinden farklılaşırsa süren bağlantı kapatılır, düzeltme ve yedek dahil yeni istek gönderilmez, sonuç
+    kaydedilmez ve OturumHatasi verir. Son iki durumda izin de geri çekilir.
+    İçeride Streamlit çağrısı yapılmaz: yarıda kalan betik ilk Streamlit çağrısında durdurulur ve
+    tamamlanan analizin sonucu kaybolurdu. Ekranlar bu işlevi değil `analizi_baslat`'ı kullanır.
+    """
+    onizleme, onay, izin, yukleme = _izinli_girdi(oturum)
+    with takip.calistir(onizleme.ozet, izin):
         # Denetim burada yapılır: önceki analiz, sonucunu kaydetmeden takipten çıkmaz.
         if oturum.cikarim is not None:
             return
         try:
             cikarim = cv_bilgilerini_cikar(
-                onizleme, istemci.izinle(lambda: oturum.onay_gecerli(onay, yukleme)), onay
+                onizleme, istemci.izinle(lambda: _izin_suruyor(oturum, izin, onay, yukleme)), onay
             )
         except IslemIptalHatasi:
             cikarim = None
-        if cikarim is None:
-            raise OturumHatasi("CV veya onayı değiştiği için analiz durduruldu.")
-        oturum.cikarim_kaydet(cikarim, onizleme.ozet, onay=onay)
+        # Yanıt geldikten sonra da yeniden sorulur: ayar, son denetimle kayıt arasında değişmiş olabilir.
+        if cikarim is None or not _izin_suruyor(oturum, izin, onay, yukleme):
+            raise OturumHatasi("CV, onayı veya aktarım izni değiştiği için analiz durduruldu.")
+        oturum.cikarim_kaydet(cikarim, onizleme.ozet, onay=onay, izin=izin)
+
+
+def analizi_baslat(oturum: Oturum, takip: AnalizTakibi) -> None:
+    """Ekranların kullandığı tek analiz giriş noktası.
+
+    Sırasıyla CV onayını, aktarım iznini ve iznin güncel metne ait olduğunu denetler; sağlayıcı
+    yapılandırmasını yeniden okur ve kullanıcıya gösterilen listeyle karşılaştırır. İstemci kurulduktan
+    sonra istemcinin gerçek sağlayıcıları da karşılaştırılır. Uyuşmazlıkta izin geçersiz sayılır ve
+    hiçbir istek gönderilmez. Hata mesajları CV içeriği veya API anahtarı taşımaz.
+    """
+    _, _, izin, _ = _izinli_girdi(oturum)
+    if saglayici_adlarini_oku() != izin.saglayicilar:
+        oturum.aktarim_iznini_geri_cek(izin)
+        raise OturumHatasi(_SAGLAYICI_DEGISTI)
+    istemci = istemci_olustur(oturum)
+    if istemci.saglayici_adlari != izin.saglayicilar:
+        oturum.aktarim_iznini_geri_cek(izin)
+        raise OturumHatasi(_SAGLAYICI_DEGISTI)
+    cv_analiz_et(oturum, istemci, takip)
 
 
 def analiz_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> AnalizGorunumu:
     """Güncel CV'nin analiz durumunu verir; başka CV'nin sonucu veya hatası gösterilmez."""
     while True:
-        onizleme, onay = oturum.onizleme, oturum.cv_onayi
+        onizleme, onay, izin = oturum.onizleme, oturum.cv_onayi, oturum.aktarim_izni
         # Takip sonuçtan önce okunur; arada biten analiz "hazir" gibi görünmez.
-        suruyor, hata = takip.oku(onizleme.ozet, onay) if onizleme is not None else (False, None)
+        suruyor, hata = takip.oku(onizleme.ozet, izin) if onizleme is not None else (False, None)
         cikarim = oturum.cikarim
-        if onizleme is oturum.onizleme and onay is oturum.cv_onayi:
-            break  # Okuma sırasında CV ve onayı değişmedi; değerler birbirine aittir.
+        if onizleme is oturum.onizleme and onay is oturum.cv_onayi and izin is oturum.aktarim_izni:
+            break  # Okuma sırasında CV, onay ve izin değişmedi; değerler birbirine aittir.
 
     if onizleme is None:
         return AnalizGorunumu("cv_yok")
     if onay is None:
         return AnalizGorunumu("onay_bekliyor")
+    if izin is None or izin.onay is not onay:
+        return AnalizGorunumu("izin_bekliyor")
+    if not _izin_guncel(izin):
+        # Eski izinle alınmış sonuç gösterilmez, oturumda da bırakılmaz.
+        oturum.aktarim_iznini_geri_cek(izin)
+        return AnalizGorunumu("izin_bekliyor", hata=_IZIN_ESKIDI)
     if cikarim is not None:
         return AnalizGorunumu("tamamlandi", cikarim=cikarim)
     if suruyor:
