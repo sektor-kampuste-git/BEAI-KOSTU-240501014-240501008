@@ -218,10 +218,10 @@ streamlit run app/main.py
 
 Bu komut mevcut Streamlit başlığını ve geliştirme aşaması mesajını gösterir; CV yükleme veya ilan analizi başlatmaz. Uygulamayı durdurmak için Terminal'de Ctrl+C kullanın.
 
-Tüm proje testlerini çalıştırmak için sanal ortam etkinken:
+Standart test paketini (ayrılmış değerlendirme seti hariç) çalıştırmak için sanal ortam etkinken:
 
 ~~~bash
-python -m pytest -q
+python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py
 ~~~
 
 Son yerel çalıştırma (06.12.2026, PROJ-04 branch'i): Python 3.12.16 ile 1149 testin tamamı geçti; gerçek API çağrısı yapılmadı. PROJ-04 için GitHub Actions doğrulaması PR ile görülecektir.
@@ -258,7 +258,9 @@ Hazır doğrulayıcılar (core/cv_model.py): desteklenen maskelenmemiş kişisel
 
 ### Eval metrikleri ve sonuçları
 
-Eval veri kümesi ve ölçüm sonuçları henüz yok. Hedef: Faker ile üretilmiş sentetik CV'lerden **en az 30 vaka, en az 5'i zorlayıcı** (gizli talimat, bozuk CV, kişisel veri içeren CV vb.); hakem model elle etiketlenmiş vakalarla kalibre edilecek. Aşağıdakiler ölçülecek metriklerdir, sonuç değildir.
+CV çıkarımındaki kaynak denetimi için çevrimdışı bir değerlendirme ve sentetik bir kayıt bölme ölçümü (B-dar) yapıldı; ayrıntılar ve sınırları [evals/README.md](evals/README.md) içindedir. Kayıt bölme ölçümünde (180 sentetik senaryo) G-D grubunda 360 alanın 360'ı korundu; G-E grubunda 136 alanda bilgi kaybı ve 4 tam sızma bulundu. Bu sorunlar 2.5c öncesi sürümde de vardı; 2.5c yeni bir gerileme oluşturmadı. 2.5c entegrasyonu sonrası son tam test sonucu (`python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py`): 2906 passed, 1 skipped; bu komut ayrılmış değerlendirme setini çalıştırmaz. Ayrılmış set henüz çalıştırılmadı; etiketlerin Elif Yıldız tarafından kontrolü bekleniyor.
+
+Ürün düzeyindeki LLM eval veri kümesi ve sonuçları henüz yok. Hedef: Faker ile üretilmiş sentetik CV'lerden **en az 30 vaka, en az 5'i zorlayıcı** (gizli talimat, bozuk CV, kişisel veri içeren CV vb.); hakem model elle etiketlenmiş vakalarla kalibre edilecek. Aşağıdakiler ölçülecek metriklerdir, sonuç değildir.
 
 | Metrik | Hedef veya tanım | Sonuç |
 |---|---|---|
@@ -336,6 +338,9 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 - `openrouter/free` ve `gemini-flash-lite-latest` dinamik modellerdir; sonuçlar birebir tekrarlanabilir değildir.
 - İlan veri kümesi 32 sentetik ilanla sınırlıdır.
 - requirements.txt paket sürümlerini sabitlemez.
+- CV'deki işler kayıtlara bölünürken bazı düzenlerde bilgi kayboluyor. Sentetik ölçümde, başlık ile tarih arasına tarihsiz bir iş kaydı girdiğinde 4 senaryoda başka bir işin bilgisi denetimden geçti (tam sızma). Ayrıntı: [evals/README.md](evals/README.md).
+- İş kaydı içindeki "Yetenekler: Excel, SAP" satırı bazı konumlarda kayboluyor; kök neden kesinleşmedi.
+- "henüz profesyonel olarak kullanmadım" gibi ifadeler beceriyi düşürmez; profesyonel deneyim şartı ayrı değerlendirilmelidir. Kısaltılmış "profesyonel" şartıyla ilgili bilinen bir sınırlama vardır.
 
 ## 14. Gelecek çalışmalar
 
