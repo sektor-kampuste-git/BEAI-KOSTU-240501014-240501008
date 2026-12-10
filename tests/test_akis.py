@@ -1,7 +1,9 @@
 """app/akis.py testleri. CV'ler sentetik, model sahtedir; ağ kullanılmaz."""
 
+import re
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
+from pathlib import Path
 from threading import Event
 
 import pytest
@@ -20,7 +22,7 @@ from app.oturum import Oturum, OturumHatasi
 from core.cv_analiz import CVCikarimSonucu, cv_onizleme_hazirla
 from core.cv_model import CVYapisi
 from core.llm import LLMHatasi, LLMYapilandirmaHatasi
-from core.rag import manuel_ilan_olustur
+from core.rag import Gereksinim, IlanGereksinimleri, kanitlari_dogrula, manuel_ilan_olustur
 from tests.test_llm_yerel_sunucu import ANAHTAR, damlatan, ham, json_yanit
 from tests.test_oturum import ikili, istekler, paralel, sinirli, sonuclar, yedekli  # noqa: F401
 
@@ -706,3 +708,179 @@ def test_tamamlanan_analiz_degisiklikten_sonra_gosterilmez_ve_silinir(o, takip, 
     else:
         o.aktarim_izni_ver(A.ozet, "yeni-surum", ("OpenRouter",))
     assert analiz_gorunumu(o, takip).durum == "hazir"
+
+
+# --- İlan seçimi: yerel arama, manuel ilan, gereksinim görünümü ---
+
+
+@pytest.fixture
+def modelsiz(monkeypatch):
+    """İlan akışında istemci, embedding veya gereksinim çıkarımı kullanılırsa test başarısız olur."""
+    cagrilar = []
+
+    def yasak(*_, **__):
+        cagrilar.append("yasak")
+        raise AssertionError("ilan akışı modele veya embedding sağlayıcısına istek göndermemeli")
+
+    for hedef in ("core.llm.LLMIstemcisi.__init__", "core.llm.LLMIstemcisi.yapilandirilmis_yanit",
+                  "core.llm.LLMIstemcisi.embed", "app.oturum.ilan_indeksi", "app.akis.istemci_olustur",
+                  "core.rag.ilan_gereksinimlerini_cikar", "core.cv_analiz.cv_arama_sorgusu"):  # fmt: skip
+        monkeypatch.setattr(hedef, yasak)
+    # Embedding ayarlı olsa bile arama yerel kalmalıdır.
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "gemini")
+    monkeypatch.setenv("EMBEDDING_API_KEY", "sahte-anahtar")
+    yield cagrilar
+    assert cagrilar == []
+
+
+def test_ilan_aramasi_kullanici_sorgusuyla_yerel_yapilir(modelsiz):
+    sonuclar = akis.ilan_ara("  Veri   Analisti ")
+    assert "ILN-004" in [ilan.id for ilan, _ in sonuclar] and len(sonuclar) <= 5
+    assert all(ilan.kaynak == "sentetik" and atif.ilan_id == ilan.id and atif.alinti for ilan, atif in sonuclar)
+    assert not akis._yerel_ilan_indeksi().hibrit_aktif
+
+
+@pytest.mark.parametrize("sorgu", ["", "   ", "\n\t", "a" * (akis.ARAMA_SINIRI + 1)])
+def test_bos_veya_cok_uzun_sorgu_reddedilir(modelsiz, sorgu):
+    with pytest.raises(OturumHatasi) as hata:
+        akis.ilan_ara(sorgu)
+    assert "a" * 20 not in str(hata.value)
+
+
+def test_ilan_akisi_cv_sorgusu_veya_gereksinim_cikarimi_kullanmaz():
+    kaynak = Path(akis.__file__).read_text(encoding="utf-8")
+    for yasak in (r"cv_arama_sorgusu", r"ilan_gereksinimlerini_cikar", r"(?<!\w)ilan_indeksi\(", r"embedder\s*="):
+        assert not re.search(yasak, kaynak), yasak
+
+
+def test_secilen_ilan_oturuma_kaydedilir_bilinmeyen_ilan_reddedilir(modelsiz):
+    o = Oturum()
+    for kimlik in ("ILN-999", "MAN-000000000000", ""):
+        with pytest.raises(OturumHatasi):
+            akis.ilan_sec(o, kimlik)
+    assert o.ilan is None
+    ilan = akis.ilan_sec(o, "ILN-004")
+    gorunum = akis.ilan_gorunumu(o)
+    assert o.ilan is ilan and gorunum.ilan is ilan
+    assert gorunum.gereksinimler is o.gereksinimler and o.gereksinimler.ilan_id == "ILN-004"
+
+
+def gereksinim_kaydet(o, ilan):
+    o.gereksinimleri_kaydet(
+        kanitlari_dogrula(
+            ilan,
+            IlanGereksinimleri(
+                ilan_id=ilan.id,
+                zorunlu_beceriler=[Gereksinim(ifade="SQL", kanit="SQL, Excel ve Power BI ile raporlama konusunda yetkinlik.")],
+            ),
+        )
+    )
+    return o.gereksinimler
+
+
+def test_ilan_degisince_eski_gereksinimler_gecersizlesir(modelsiz):
+    o = Oturum()
+    gereksinimler = gereksinim_kaydet(o, akis.ilan_sec(o, "ILN-004"))
+    assert akis.ilan_gorunumu(o).gereksinimler is gereksinimler and gereksinimler.zorunlu_beceriler
+    akis.ilan_sec(o, "ILN-004")  # Aynı ilan yeniden seçilirse sonuçlar korunur.
+    assert akis.ilan_gorunumu(o).gereksinimler is gereksinimler
+    for degistir, beklenen in ((lambda: akis.ilan_sec(o, "ILN-005"), "ILN-005"),
+                               (lambda: akis.manuel_ilan_ekle(o, baslik="A", sirket="", pozisyon="", aciklama="SQL"), None)):
+        eski = gereksinim_kaydet(o, akis.ilan_sec(o, "ILN-004"))
+        degistir()
+        yeni = akis.ilan_gorunumu(o).gereksinimler
+        # Eski ilanın gereksinimleri kalmaz; sentetik ilan kendi hazır verisini, manuel ilan hiçbir veri almaz.
+        assert yeni is o.gereksinimler and yeni is not eski
+        assert (yeni.ilan_id if yeni is not None else None) == beklenen
+
+
+def test_manuel_ilan_maskelenir_ve_yalnizca_oturuma_kaydedilir(modelsiz):
+    o = Oturum()
+    ilan = akis.manuel_ilan_ekle(
+        o, baslik=" Veri  Mühendisi ", sirket="", pozisyon="Kıdemli",
+        aciklama="Python aranır.\nBaşvuru: ik@ornek.com veya 0532 123 45 67 · TCKN 10000000146",
+    )  # fmt: skip
+    assert o.ilan is ilan and ilan.kaynak == "manuel" and ilan.baslik == "Veri Mühendisi" and ilan.sirket == "Belirtilmedi"
+    assert ilan.metin.startswith("Pozisyon: Kıdemli\nPython aranır.")
+    for gizli in ("ik@ornek.com", "0532 123 45 67", "10000000146"):
+        assert gizli not in ilan.metin
+    # Manuel ilan ortak arama dizinine girmez; başka oturum onu göremez.
+    assert all(i.kaynak == "sentetik" for i, _ in akis.ilan_ara("veri mühendisi python"))
+    assert ilan not in akis.sentetik_ilanlar()
+
+
+@pytest.mark.parametrize(
+    "alanlar, mesaj",
+    [
+        ({"baslik": "", "aciklama": "Python"}, "İlan başlığı"),
+        ({"baslik": "Analist", "aciklama": "  \n "}, "İlan açıklaması"),
+        ({"baslik": "A" * (akis.MANUEL_ALAN_SINIRI + 1), "aciklama": "Python"}, "çok uzun"),
+        ({"baslik": "Analist", "aciklama": "P" * (akis.MANUEL_ACIKLAMA_SINIRI + 1)}, "çok uzun"),
+    ],
+)
+def test_manuel_ilan_alanlari_denetlenir(modelsiz, alanlar, mesaj):
+    o = Oturum()
+    with pytest.raises(OturumHatasi, match=mesaj) as hata:
+        akis.manuel_ilan_ekle(o, sirket="", pozisyon="", **alanlar)
+    assert o.ilan is None and "AAAAAAAAAA" not in str(hata.value) and "PPPPPPPPPP" not in str(hata.value)
+
+
+def test_ilan_akisi_istek_hakki_kullanmaz_ve_gereksinim_cikarmaz(modelsiz):
+    o = Oturum()
+    yukle(o, A)
+    akis.ilan_ara("backend")
+    akis.ilan_sec(o, "ILN-001")
+    akis.manuel_ilan_ekle(o, baslik="Analist", sirket="", pozisyon="", aciklama="SQL bilgisi")
+    assert o.kullanilan_istek == 0 and o.gereksinimler is None and o.kullanim_kayitlari == []
+    assert o.cikarim is None and o.aktarim_izni is not None  # CV akışına dokunulmaz.
+
+
+# --- Statik ilan gereksinimleri ---
+
+
+def test_sentetik_ilan_secilince_hazir_gereksinimler_bagimsiz_kopya_olarak_kaydedilir(modelsiz):
+    o, diger = Oturum(), Oturum()
+    akis.ilan_sec(o, "ILN-004")
+    akis.ilan_sec(diger, "ILN-004")
+    ortak = akis._statik_gereksinimler()["ILN-004"]
+    g = o.gereksinimler
+    assert g == ortak and g is not ortak and g is not diger.gereksinimler
+    assert g.zorunlu_beceriler[0] is not ortak.zorunlu_beceriler[0]
+    assert [m.ifade for m in g.zorunlu_beceriler] == ["SQL", "Excel", "Power BI"]
+    assert (g.min_deneyim_yili, g.deneyim_kaniti) == (2, "En az 2 yıl ilgili deneyim.")
+    # Bir oturumdaki değişiklik ortak veriyi ve diğer oturumu etkilemez.
+    g.zorunlu_beceriler.clear()
+    assert ortak.zorunlu_beceriler and diger.gereksinimler.zorunlu_beceriler
+    assert o.kullanilan_istek == diger.kullanilan_istek == 0
+
+
+def test_statik_veri_tek_onbellekten_okunur(modelsiz, monkeypatch):
+    akis._statik_gereksinimler()
+    monkeypatch.setattr(akis, "statik_gereksinimleri_yukle", lambda *_: pytest.fail("önbellek kullanılmadı"))
+    o = Oturum()
+    for kimlik in ("ILN-001", "ILN-021", "ILN-001"):
+        akis.ilan_sec(o, kimlik)
+    assert o.gereksinimler.ilan_id == "ILN-001"
+    assert akis._statik_gereksinimler()["ILN-021"].min_deneyim_yili == 0
+
+
+def test_manuel_ilan_statik_gereksinim_almaz(modelsiz):
+    o = Oturum()
+    akis.ilan_sec(o, "ILN-004")
+    # Başlığı sentetik ilanla aynı olsa da manuel ilan hazır veriyle eşleştirilmez.
+    akis.manuel_ilan_ekle(o, baslik="Veri Analisti", sirket="", pozisyon="", aciklama="SQL, Excel ve Power BI")
+    assert o.ilan.kaynak == "manuel" and o.gereksinimler is None and akis.ilan_gorunumu(o).gereksinimler is None
+
+
+def test_hazir_veri_yuklenemezse_eski_veya_kismi_gereksinim_yazilmaz(modelsiz, monkeypatch):
+    o = Oturum()
+    akis.ilan_sec(o, "ILN-004")
+
+    def bozuk():
+        raise ValueError("bozuk veri")
+
+    monkeypatch.setattr(akis, "_statik_gereksinimler", bozuk)
+    with pytest.raises(OturumHatasi) as hata:
+        akis.ilan_sec(o, "ILN-005")
+    assert str(hata.value) == akis.GEREKSINIM_GOSTERILEMEDI
+    assert o.ilan.id == "ILN-005" and o.gereksinimler is None and akis.ilan_gorunumu(o).gereksinimler is None

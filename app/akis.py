@@ -25,10 +25,21 @@ from app.oturum import (
     istemci_olustur,
     oturum_al,
     saglayici_adlarini_oku,
+    sentetik_ilanlar,
 )
 from app.yukleme import yukleme_takibi_al
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, GozdenGecirmeOnayi, cv_bilgilerini_cikar
 from core.llm import IslemIptalHatasi, LLMHatasi
+from core.rag import (
+    MAX_ILAN_ALANI,
+    MAX_ILAN_METNI,
+    Ilan,
+    IlanGereksinimleri,
+    IlanIndeksi,
+    KaynakAtfi,
+    manuel_ilan_olustur,
+    statik_gereksinimleri_yukle,
+)
 
 _TAKIP_ANAHTARI = "beai_analiz_takibi"
 _GENEL_HATA = "Analiz tamamlanamadı. Lütfen yeniden deneyin."
@@ -253,3 +264,113 @@ def analiz_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> AnalizGorunumu:
     if hata is not None:
         return AnalizGorunumu("hata", hata=hata)
     return AnalizGorunumu("hazir")
+
+
+# --- İlan seçimi ---
+#
+# Arama yalnızca yereldir: sorguyu kullanıcı yazar, embedding kullanılmaz ve sorgu dışarı gönderilmez.
+# Sentetik ilanların gereksinimleri `data/ilan_gereksinimleri.json` dosyasından okunur; model çağrısı yoktur.
+# Manuel ilanın gereksinimlerini çıkarmak ilan metnini yapay zekâ sağlayıcısına göndermeyi gerektirir. CV
+# analizi için verilen aktarım izni bu amacı kapsamadığından manuel ilanlar için gereksinim üretilmez.
+
+ARAMA_SINIRI = 200  # karakter
+MANUEL_ACIKLAMA_SINIRI = MAX_ILAN_METNI - MAX_ILAN_ALANI - 20  # "Pozisyon: …" satırına yer kalır.
+MANUEL_ALAN_SINIRI = MAX_ILAN_ALANI
+_SONUC_SAYISI = 5
+HAZIR_GEREKSINIM_YOK = (
+    "Bu ilan için hazır gereksinim bilgisi yok. Kendi eklediğiniz ilanların gereksinimleri henüz "
+    "çıkarılamıyor; bu işlem ilan metninin yapay zekâ sağlayıcısına gönderilmesini gerektirir."
+)
+GEREKSINIM_GOSTERILEMEDI = "Bu ilanın gereksinim bilgisi şu anda gösterilemiyor. Lütfen ilanı yeniden seçin."
+
+
+@st.cache_resource(show_spinner=False)
+def _yerel_ilan_indeksi() -> IlanIndeksi:
+    """Yalnızca sentetik ilanların seyrek (yerel) arama dizini. Embedder verilmez; ağ kullanılmaz.
+
+    `oturum.ilan_indeksi` embedding ayarı varsa sorguyu sağlayıcıya gönderebilir; bu yüzden kullanılmaz.
+    Manuel ilanlar kullanıcıya aittir ve bu ortak dizine girmez.
+    """
+    return IlanIndeksi(list(sentetik_ilanlar()))
+
+
+def ilan_ara(sorgu: str) -> list[tuple[Ilan, KaynakAtfi]]:
+    """Kullanıcının yazdığı sorguyla örnek ilanlarda yerel arama yapar."""
+    sorgu = " ".join(str(sorgu).split())
+    if not sorgu:
+        raise OturumHatasi("Aramak için bir meslek veya pozisyon yazın.")
+    if len(sorgu) > ARAMA_SINIRI:
+        raise OturumHatasi(f"Arama ifadesi en fazla {ARAMA_SINIRI} karakter olabilir.")
+    indeks = _yerel_ilan_indeksi()
+    if indeks.hibrit_aktif:  # Savunma: dizin embedder'sız kurulur.
+        raise OturumHatasi("İlan araması şu anda kullanılamıyor.")
+    ilanlar = {ilan.id: ilan for ilan in sentetik_ilanlar()}
+    return [(ilanlar[a.ilan_id], a) for a in indeks.ara(sorgu, limit=_SONUC_SAYISI).sonuclar if a.ilan_id in ilanlar]
+
+
+@st.cache_resource(show_spinner=False)
+def _statik_gereksinimler() -> dict[str, IlanGereksinimleri]:
+    """Sentetik ilanların doğrulanmış hazır gereksinimleri. Ortak önbellekte yalnızca sentetik veri vardır."""
+    return statik_gereksinimleri_yukle(sentetik_ilanlar())
+
+
+def ilan_sec(oturum: Oturum, ilan_id: str) -> Ilan:
+    """Örnek ilanı kimliğiyle seçer ve hazır gereksinimlerinin bağımsız kopyasını oturuma kaydeder.
+
+    İlan değişirse önceki ilana ait gereksinim ve sonuçlar `ilan_ayarla` ile silinir. Aynı ilan yeniden
+    seçilirse kayıtlı gereksinimler korunur. Hazır veri yüklenemezse ilan gereksinimsiz kalır.
+    """
+    ilan = next((i for i in sentetik_ilanlar() if i.id == ilan_id), None)
+    if ilan is None:
+        raise OturumHatasi("Seçilen ilan bulunamadı. Lütfen yeniden arayın.")
+    oturum.ilan_ayarla(ilan)
+    mevcut = oturum.gereksinimler
+    if mevcut is not None and mevcut.ilan_id == ilan.id:
+        return ilan
+    try:
+        # Kopya: oturumdaki nesne ortak önbellekteki nesneyle paylaşılmaz.
+        oturum.gereksinimleri_kaydet(_statik_gereksinimler()[ilan.id].model_copy(deep=True))
+    except ValueError:
+        # Bozuk veri ya da kayıt sırasında başka ilanın seçilmesi: eski veya kısmi sonuç yazılmaz.
+        raise OturumHatasi(GEREKSINIM_GOSTERILEMEDI) from None
+    return ilan
+
+
+def manuel_ilan_ekle(oturum: Oturum, *, baslik: str, sirket: str, pozisyon: str, aciklama: str) -> Ilan:
+    """Kullanıcının ilanını maskeleyip yalnızca bu oturuma kaydeder ve seçer.
+
+    İletişim bilgileri `manuel_ilan_olustur` ile maskelenir. Hata mesajları ilan içeriği taşımaz.
+    """
+    baslik, sirket, pozisyon = (" ".join(str(deger).split()) for deger in (baslik, sirket, pozisyon))
+    aciklama = str(aciklama).strip()
+    eksik = [ad for ad, deger in (("İlan başlığı", baslik), ("İlan açıklaması", aciklama)) if not deger]
+    if eksik:
+        raise OturumHatasi(f"Şu alanları doldurun: {', '.join(eksik)}.")
+    if max(len(baslik), len(sirket), len(pozisyon)) > MANUEL_ALAN_SINIRI or len(aciklama) > MANUEL_ACIKLAMA_SINIRI:
+        raise OturumHatasi("İlan kaydedilemedi: alanlardan biri çok uzun.")
+    metin = f"Pozisyon: {pozisyon}\n{aciklama}" if pozisyon else aciklama
+    try:
+        ilan = manuel_ilan_olustur(metin, baslik=baslik, sirket=sirket or "Belirtilmedi")
+    except ValueError:
+        raise OturumHatasi("İlan kaydedilemedi: alanlar boş veya çok uzun.") from None
+    oturum.ilan_ayarla(ilan)
+    return ilan
+
+
+@dataclass(frozen=True, repr=False)  # repr manuel ilan içeriğini loglara taşıyabilir.
+class IlanGorunumu:
+    """Seçili ilan ve yalnızca o ilana ait gereksinimler."""
+
+    ilan: Ilan | None
+    gereksinimler: IlanGereksinimleri | None = None
+
+
+def ilan_gorunumu(oturum: Oturum) -> IlanGorunumu:
+    """Seçili ilanı verir; başka ilana ait gereksinimler gösterilmez."""
+    while True:
+        ilan, gereksinimler = oturum.ilan, oturum.gereksinimler
+        if ilan is oturum.ilan and gereksinimler is oturum.gereksinimler:
+            break  # Okuma sırasında ilan değişmedi; değerler birbirine aittir.
+    if ilan is None or gereksinimler is None or gereksinimler.ilan_id != ilan.id:
+        return IlanGorunumu(ilan)
+    return IlanGorunumu(ilan, gereksinimler)

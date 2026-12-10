@@ -22,6 +22,7 @@ from core.cv_analiz import CVCikarimSonucu, CVOnizleme, cv_onizleme_hazirla
 from core.cv_metin import MAX_DOSYA_BOYUTU
 from core.cv_model import CVYapisi
 from core.llm import LLMYapilandirmaHatasi
+from core.rag import Gereksinim, IlanGereksinimleri, kanitlari_dogrula
 
 KOK = Path(__file__).resolve().parent.parent
 SAYFALAR = ["Ana Sayfa", "Analizler", "Kariyer Araçları", "Hakkımızda", "Oturumum"]
@@ -143,10 +144,15 @@ def test_sayfa_degisince_oturum_korunur(at):
     assert "yüklü bir CV var" in metin and "Python" not in metin
 
 
+KARIYER_DUGMELERI = ["İlan Ara", "İlanı Ekle"]
+
+
 def test_hazir_olmayan_araclar_hazirlaniyor_olarak_gosterilir(at):
     icerik = html(ac(at, "Kariyer Araçları"))
-    assert icerik.count('class="beai-kart"') == icerik.count(">Hazırlanıyor<") == 3
-    assert "Mülakat" not in icerik and not at.button
+    # İlan arama ve ekleme kullanılabilir; uyum skoru ve öneriler henüz hazır değildir.
+    assert icerik.count('class="beai-kart"') == icerik.count(">Hazırlanıyor<") == 2
+    assert "İş Eşleştirme" not in icerik and "Mülakat" not in icerik
+    assert [d.label for d in at.button] == KARIYER_DUGMELERI
 
 
 @pytest.mark.parametrize("ad", SAYFALAR)
@@ -155,7 +161,8 @@ def test_sayfalarda_sahte_puan_ve_calismayan_islev_yoktur(at, ad):
     metin = re.sub(r"<style>.*?</style>", "", html(at), flags=re.DOTALL) + "".join(m.value for m in at.markdown)
     assert not re.search(r"%\s?\d|\d\s?%", metin)
     assert not any(ifade in metin for ifade in ("Tüm Analizler", "Karşılaştırma", "Verilerimi Sil"))
-    assert not at.button
+    # Yalnızca çalışan işlevlerin düğmesi vardır: Kariyer Araçları'nda ilan arama ve ekleme.
+    assert [d.label for d in at.button] == (KARIYER_DUGMELERI if ad == "Kariyer Araçları" else [])
 
 
 def test_analizler_yalnizca_modelin_cikardigi_bolumleri_tanitir(at):
@@ -454,7 +461,9 @@ def test_ekran_kodu_analiz_baslatan_islevleri_icermez():
     kaynak = "".join((KOK / "app" / ad).read_text(encoding="utf-8") for ad in ("ekranlar.py", "main.py", "yukleme.py"))
     assert not re.search(
         r"cv_analiz_et|istemci_olustur|cv_bilgilerini_cikar|LLMIstemcisi|SinirliIstemci|yapilandirilmis_yanit"
-        r"|izinle|cikarim_kaydet|openai|OpenAI",
+        r"|izinle|cikarim_kaydet|openai|OpenAI"
+        r"|ilan_gereksinimlerini_cikar|IlanIndeksi|ilan_indeksi|cv_arama_sorgusu|embed|manuel_ilan_olustur"
+        r"|gereksinimleri_kaydet|statik_gereksinimleri_yukle|_statik_gereksinimler",
         kaynak,
     )
     ekran = (KOK / "app" / "ekranlar.py").read_text(encoding="utf-8")
@@ -623,3 +632,219 @@ def test_analiz_hata_mesajlari_cv_veya_anahtar_icermez(inceleme, monkeypatch, ha
     assert any(beklenen in unescape(m) for m in mesajlar)
     assert not any(gizli in unescape(m) for m in mesajlar for gizli in ("sk-test", "Deneme", "talimatları", "alert(1)"))
     assert oturum(inceleme).cikarim is None
+
+
+# --- Kariyer Araçları: ilan arama, manuel ilan ve seçili ilan ---
+
+
+@pytest.fixture
+def kariyer(at, monkeypatch, ihlaller):
+    """Kariyer Araçları sayfası. Embedding ayarı olsa bile istemci kurulmaz, dışarı istek gitmez."""
+
+    def yasak(*_, **__):
+        ihlaller.append("yasak")
+        raise AssertionError("yapay zekâ istemcisi, embedding veya ağ kullanıldı")
+
+    for hedef in ("core.llm.LLMIstemcisi.__init__", "core.llm.LLMIstemcisi.yapilandirilmis_yanit",
+                  "core.llm.LLMIstemcisi.embed", "app.oturum.istemci_olustur", "app.akis.istemci_olustur",
+                  "app.oturum.ilan_indeksi", "core.rag.ilan_gereksinimlerini_cikar",
+                  "core.cv_analiz.cv_arama_sorgusu"):  # fmt: skip
+        monkeypatch.setattr(hedef, yasak)
+    monkeypatch.setattr(socket.socket, "connect", yasak)
+    monkeypatch.setattr(socket, "getaddrinfo", yasak)
+    monkeypatch.setenv("EMBEDDING_PROVIDER", "gemini")
+    monkeypatch.setenv("EMBEDDING_API_KEY", "sahte-anahtar")
+    yield ac(at, "Kariyer Araçları")
+    assert oturum(at).kullanilan_istek == 0 and not ihlaller
+
+
+def ara(at, sorgu):
+    at.text_input(key="beai_ilan_sorgusu").input(sorgu)
+    return bas(at, "İlan Ara")
+
+
+def manuel_ekle(at, baslik="", sirket="", pozisyon="", aciklama=""):
+    for anahtar, deger in (("manuel_baslik", baslik), ("manuel_sirket", sirket), ("manuel_pozisyon", pozisyon)):
+        at.text_input(key=anahtar).input(deger)
+    at.text_area(key="manuel_aciklama").input(aciklama)
+    return bas(at, "İlanı Ekle")
+
+
+def sec(at, ilan_id):
+    at.button(key=f"ilan_sec_{ilan_id}").click().run()
+    assert not at.exception
+    return at
+
+
+def test_ilan_aramasi_kullanicinin_sorgusuyla_yerel_yapilir(kariyer):
+    assert kariyer.text_input(key="beai_ilan_sorgusu").value == ""  # Sorgu CV'den doldurulmaz.
+    metin = gorunen(ara(kariyer, "veri analisti"))
+    assert "Veri Analisti" in metin and "Örnek Perakende A.Ş. (kurgusal)" in metin and "Hibrit" in metin
+    assert "Kaynak:</strong> ILN-004" in metin and "Örnek ilan" in metin
+    sonuclar = kariyer.session_state["beai_ilan_sonuclari"]
+    assert sonuclar and all(ilan.kaynak == "sentetik" and atif.ilan_id == ilan.id for ilan, atif in sonuclar)
+    assert [d.label for d in kariyer.button].count("Bu İlanı Seç") == len(sonuclar)
+    assert not akis._yerel_ilan_indeksi().hibrit_aktif
+
+
+@pytest.mark.parametrize("sorgu", ["", "   "])
+def test_bos_sorgu_reddedilir(kariyer, sorgu):
+    metin = gorunen(ara(kariyer, sorgu))
+    assert "Aramak için bir meslek veya pozisyon yazın." in metin
+    assert "beai_ilan_sonuclari" not in kariyer.session_state and "Bu İlanı Seç" not in metin
+
+
+def test_secilen_ilan_oturuma_kaydedilir_ve_gosterilir(kariyer):
+    sec(ara(kariyer, "veri analisti"), "ILN-004")
+    assert oturum(kariyer).ilan.id == "ILN-004"
+    metin = gorunen(kariyer)
+    assert "Seçili ilan" in metin and "SQL, Excel ve Power BI" in metin
+    assert kariyer.button(key="ilan_sec_ILN-004").disabled and kariyer.button(key="ilan_sec_ILN-004").label == "Seçili İlan"
+    # Hazır gereksinimler modele istek gönderilmeden gösterilir.
+    assert oturum(kariyer).gereksinimler.ilan_id == "ILN-004"
+    assert f"İlandaki dayanak: “{IKINCI_SATIR}”" in metin and akis.HAZIR_GEREKSINIM_YOK not in metin
+    bas(kariyer, "İlan Seçimini Kaldır")
+    assert oturum(kariyer).ilan is None and "Seçili ilan" not in gorunen(kariyer)
+
+
+def test_manuel_ilan_maskelenir_secilir_ve_ortak_aramaya_girmez(kariyer):
+    manuel_ekle(
+        kariyer, baslik="Veri Mühendisi", sirket="Deneme Teknoloji (kurgusal)", pozisyon="Kıdemli Veri Mühendisi",
+        aciklama="Python ve SQL deneyimi aranır.\nBaşvuru: ik@ornek.com veya 0532 123 45 67",
+    )  # fmt: skip
+    ilan = oturum(kariyer).ilan
+    assert ilan.kaynak == "manuel" and ilan.id.startswith("MAN-") and ilan.baslik == "Veri Mühendisi"
+    assert ilan.metin.startswith("Pozisyon: Kıdemli Veri Mühendisi\nPython ve SQL")
+    metin = html(kariyer)
+    for gizli in ("ik@ornek.com", "0532 123 45 67"):
+        assert gizli not in ilan.metin and gizli not in metin
+    assert "İlanınız eklendi ve seçildi." in gorunen(kariyer) and "Sizin eklediğiniz ilan" in gorunen(kariyer)
+    # Form alanlarında metin bırakılmaz; ilan yalnızca bu oturumdadır.
+    assert all(kariyer.text_input(key=a).value == "" for a in ("manuel_baslik", "manuel_sirket", "manuel_pozisyon"))
+    assert kariyer.text_area(key="manuel_aciklama").value == ""
+    sonuclar = ara(kariyer, "veri mühendisi").session_state["beai_ilan_sonuclari"]
+    assert all(i.kaynak == "sentetik" for i, _ in sonuclar) and oturum(kariyer).ilan is ilan
+
+
+@pytest.mark.parametrize("alanlar", [{}, {"baslik": "Veri Mühendisi"}, {"aciklama": "Python"}])
+def test_manuel_ilanin_zorunlu_alanlari_denetlenir(kariyer, alanlar):
+    metin = gorunen(manuel_ekle(kariyer, **alanlar))
+    assert "Şu alanları doldurun" in metin and oturum(kariyer).ilan is None
+    # Hatalı gönderimde yazılanlar silinmez; kullanıcı düzeltebilir.
+    assert kariyer.text_input(key="manuel_baslik").value == alanlar.get("baslik", "")
+
+
+IKINCI_SATIR = "SQL, Excel ve Power BI ile raporlama konusunda yetkinlik."
+
+
+def test_gereksinimler_kanitla_gosterilir_ilan_degisince_gizlenir(kariyer):
+    o = oturum(kariyer)
+    ilan = akis.ilan_sec(o, "ILN-004")
+    o.gereksinimleri_kaydet(
+        kanitlari_dogrula(
+            ilan,
+            IlanGereksinimleri(
+                ilan_id=ilan.id,
+                zorunlu_beceriler=[Gereksinim(ifade="SQL", kanit=IKINCI_SATIR)],
+                diller=[Gereksinim(ifade="İngilizce", kanit="Yabancı dil: İngilizce (orta).")],
+            ),
+        )
+    )
+    metin = gorunen(kariyer.run())
+    assert "Zorunlu beceriler" in metin and f"İlandaki dayanak: “{IKINCI_SATIR}”" in metin and "Diller" in metin
+    assert akis.HAZIR_GEREKSINIM_YOK not in metin
+    sec(ara(kariyer, "veri bilimci"), "ILN-005")
+    metin = gorunen(kariyer)
+    # Eski ilanın gereksinimleri gösterilmez; yeni ilanın kendi hazır gereksinimleri gösterilir.
+    assert o.ilan.id == "ILN-005" and o.gereksinimler.ilan_id == "ILN-005"
+    # Arama kartları önceki ilanı listeleyebilir; denetim gereksinim bölümünde yapılır.
+    bolum = metin.split('aria-label="İlan gereksinimleri"', 1)[1]
+    assert IKINCI_SATIR not in bolum and "Power BI" not in bolum
+    assert "İlandaki dayanak: “Python, scikit-learn, makine öğrenmesi modelleri ve SQL konusunda yetkinlik.”" in metin
+
+
+SALDIRI_ILAN = "<script>alert(1)</script>"
+
+
+def test_ilan_alanlari_html_olarak_kacislanir(kariyer):
+    manuel_ekle(kariyer, baslik=SALDIRI_ILAN, sirket="<b>Şirket</b>", aciklama=f"{SALDIRI_ILAN}\n<img src=x onerror=alert(1)>")
+    govde = html(kariyer)
+    assert "<script>alert(1)" not in govde and "<img src=x" not in govde and "<b>Şirket</b>" not in govde
+    assert "&lt;script&gt;alert(1)&lt;/script&gt;" in govde and oturum(kariyer).ilan.baslik == SALDIRI_ILAN
+
+
+def test_cv_analizi_olsa_bile_arama_sorgusu_cvden_uretilmez(kariyer):
+    o = oturum(kariyer)
+    onizleme = cv_onizleme_hazirla(CV_METNI)
+    o.cv_ayarla(onizleme)
+    o.cv_onayla(onizleme.ozet)
+    izin = o.aktarim_izni_ver(onizleme.ozet, akis.BILGILENDIRME_SURUMU, SAGLAYICILAR)
+    o.cikarim_kaydet(
+        CVCikarimSonucu(cv=CVYapisi(teknik_beceriler=[{"ad": "Python"}]), dogrulanamayan_alanlar=[]),
+        onizleme.ozet, izin=izin,
+    )  # fmt: skip
+    kariyer.run()
+    # Sayfa kendiliğinden arama yapmaz; sorgu alanı boştur ve `cv_arama_sorgusu` çağrılmaz (fixture).
+    assert "beai_ilan_sonuclari" not in kariyer.session_state
+    assert kariyer.text_input(key="beai_ilan_sorgusu").value == ""
+    ara(kariyer, "backend geliştirici")
+    assert kariyer.session_state["beai_ilan_sonuclari"] and o.kullanilan_istek == 0
+
+
+# --- Statik ilan gereksinimlerinin gösterimi ---
+
+
+def dayanaklar(metin):
+    return re.findall(r"İlandaki dayanak: “(.*?)”", metin)
+
+
+def test_sentetik_ilanin_hazir_gereksinimleri_butun_bolumleriyle_kanitla_gosterilir(kariyer):
+    sec(ara(kariyer, "veri analisti"), "ILN-004")
+    metin = gorunen(kariyer)
+    bolum = metin.split('aria-label="İlan gereksinimleri"', 1)[1]
+    for baslik in ("Zorunlu beceriler", "Tercih edilen beceriler", "Eğitim", "Diller", "Deneyim"):
+        assert f"<h4>{baslik}</h4>" in bolum
+    assert "En az 2 yıl" in bolum and "<li>SQL<br>" in bolum and "<li>A/B testi<br>" in bolum
+    g = oturum(kariyer).gereksinimler
+    beklenen = [m.kanit for a in ("zorunlu_beceriler", "tercih_edilen_beceriler", "egitim", "diller") for m in getattr(g, a)]
+    # Her maddenin kanıtı gösterilir ve seçili ilanın metninden birebir gelir.
+    assert dayanaklar(bolum) == [*beklenen, g.deneyim_kaniti]
+    assert all(k in oturum(kariyer).ilan.metin for k in dayanaklar(bolum))
+
+
+def test_deneyim_sarti_olmayan_ve_dil_sarti_zorunlu_olmayan_ilan(kariyer):
+    sec(ara(kariyer, "müşteri hizmetleri temsilcisi"), "ILN-021")
+    bolum = gorunen(kariyer).split('aria-label="İlan gereksinimleri"', 1)[1]
+    assert "Deneyim şartı yok" in bolum and "En az 0" not in bolum
+    assert "<h4>Diller</h4>" not in bolum and "Zorunlu değil" not in "".join(dayanaklar(bolum))
+
+
+def test_manuel_ilanda_hazir_gereksinim_olmadigi_belirtilir_eski_gereksinim_gosterilmez(kariyer):
+    sec(ara(kariyer, "veri analisti"), "ILN-004")
+    manuel_ekle(kariyer, baslik="Veri Analisti", aciklama="SQL, Excel ve Power BI ile raporlama konusunda yetkinlik.")
+    metin = gorunen(kariyer)
+    assert oturum(kariyer).ilan.kaynak == "manuel" and oturum(kariyer).gereksinimler is None
+    assert "Bu ilan için hazır gereksinim bilgisi yok." in metin and akis.HAZIR_GEREKSINIM_YOK in metin
+    assert 'aria-label="İlan gereksinimleri"' not in metin and not dayanaklar(metin)
+
+
+def test_gereksinim_ifade_ve_kanitlari_html_olarak_kacislanir(kariyer):
+    o = oturum(kariyer)
+    ilan = akis.manuel_ilan_ekle(o, baslik="Geliştirici", sirket="", pozisyon="", aciklama="- <b>Python</b> bilgisi.")
+    o.gereksinimleri_kaydet(
+        kanitlari_dogrula(ilan, IlanGereksinimleri(zorunlu_beceriler=[Gereksinim(ifade="Python", kanit="<b>Python</b> bilgisi.")]))
+    )
+    assert o.gereksinimler.zorunlu_beceriler  # Madde doğrulamadan geçti; gösterim test ediliyor.
+    govde = html(kariyer.run())
+    assert "<b>Python</b>" not in govde and "&lt;b&gt;Python&lt;/b&gt; bilgisi." in govde
+
+
+def test_hazir_veri_yuklenemezse_ilan_gereksinimsiz_ve_aciklamayla_gosterilir(kariyer, monkeypatch):
+    def bozuk():
+        raise ValueError("bozuk veri")
+
+    monkeypatch.setattr(akis, "_statik_gereksinimler", bozuk)
+    sec(ara(kariyer, "veri analisti"), "ILN-004")
+    metin = gorunen(kariyer)
+    assert oturum(kariyer).ilan.id == "ILN-004" and oturum(kariyer).gereksinimler is None
+    assert akis.GEREKSINIM_GOSTERILEMEDI in metin and "bozuk veri" not in metin and not dayanaklar(metin)

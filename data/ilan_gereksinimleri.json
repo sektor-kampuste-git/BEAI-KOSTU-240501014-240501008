@@ -1,0 +1,1273 @@
+{
+  "ILN-001": {
+    "ilan_id": "ILN-001",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Python",
+        "kanit": "Python, Django, PostgreSQL ve REST API geliştirme konusunda yetkinlik."
+      },
+      {
+        "ifade": "Django",
+        "kanit": "Python, Django, PostgreSQL ve REST API geliştirme konusunda yetkinlik."
+      },
+      {
+        "ifade": "PostgreSQL",
+        "kanit": "Python, Django, PostgreSQL ve REST API geliştirme konusunda yetkinlik."
+      },
+      {
+        "ifade": "REST API",
+        "kanit": "Python, Django, PostgreSQL ve REST API geliştirme konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Docker",
+        "kanit": "Docker, Redis ve Celery."
+      },
+      {
+        "ifade": "Redis",
+        "kanit": "Docker, Redis ve Celery."
+      },
+      {
+        "ifade": "Celery",
+        "kanit": "Docker, Redis ve Celery."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Bilgisayar Mühendisliği veya ilgili bölüm lisans",
+        "kanit": "Eğitim: Bilgisayar Mühendisliği veya ilgili bölüm lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-002": {
+    "ilan_id": "ILN-002",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Java",
+        "kanit": "Java, Spring Boot, mikroservis mimarisi ve Oracle konusunda yetkinlik."
+      },
+      {
+        "ifade": "Spring Boot",
+        "kanit": "Java, Spring Boot, mikroservis mimarisi ve Oracle konusunda yetkinlik."
+      },
+      {
+        "ifade": "mikroservis mimarisi",
+        "kanit": "Java, Spring Boot, mikroservis mimarisi ve Oracle konusunda yetkinlik."
+      },
+      {
+        "ifade": "Oracle",
+        "kanit": "Java, Spring Boot, mikroservis mimarisi ve Oracle konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Kafka",
+        "kanit": "Kafka ve Kubernetes."
+      },
+      {
+        "ifade": "Kubernetes",
+        "kanit": "Kafka ve Kubernetes."
+      }
+    ],
+    "min_deneyim_yili": 5,
+    "deneyim_kaniti": "En az 5 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Mühendislik fakülteleri lisans",
+        "kanit": "Eğitim: Mühendislik fakülteleri lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-003": {
+    "ilan_id": "ILN-003",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "JavaScript",
+        "kanit": "JavaScript, TypeScript, React ve CSS konusunda yetkinlik."
+      },
+      {
+        "ifade": "TypeScript",
+        "kanit": "JavaScript, TypeScript, React ve CSS konusunda yetkinlik."
+      },
+      {
+        "ifade": "React",
+        "kanit": "JavaScript, TypeScript, React ve CSS konusunda yetkinlik."
+      },
+      {
+        "ifade": "CSS",
+        "kanit": "JavaScript, TypeScript, React ve CSS konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Next.js",
+        "kanit": "Next.js ve birim testi (Jest)."
+      },
+      {
+        "ifade": "birim testi",
+        "kanit": "Next.js ve birim testi (Jest)."
+      },
+      {
+        "ifade": "Jest",
+        "kanit": "Next.js ve birim testi (Jest)."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-004": {
+    "ilan_id": "ILN-004",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "SQL",
+        "kanit": "SQL, Excel ve Power BI ile raporlama konusunda yetkinlik."
+      },
+      {
+        "ifade": "Excel",
+        "kanit": "SQL, Excel ve Power BI ile raporlama konusunda yetkinlik."
+      },
+      {
+        "ifade": "Power BI",
+        "kanit": "SQL, Excel ve Power BI ile raporlama konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Python",
+        "kanit": "Python (pandas) ve A/B testi."
+      },
+      {
+        "ifade": "pandas",
+        "kanit": "Python (pandas) ve A/B testi."
+      },
+      {
+        "ifade": "A/B testi",
+        "kanit": "Python (pandas) ve A/B testi."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "İstatistik, Ekonomi veya Endüstri Mühendisliği lisans",
+        "kanit": "Eğitim: İstatistik, Ekonomi veya Endüstri Mühendisliği lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-005": {
+    "ilan_id": "ILN-005",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Python",
+        "kanit": "Python, scikit-learn, makine öğrenmesi modelleri ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "scikit-learn",
+        "kanit": "Python, scikit-learn, makine öğrenmesi modelleri ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "makine öğrenmesi modelleri",
+        "kanit": "Python, scikit-learn, makine öğrenmesi modelleri ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "SQL",
+        "kanit": "Python, scikit-learn, makine öğrenmesi modelleri ve SQL konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Spark",
+        "kanit": "Spark ve MLOps deneyimi."
+      },
+      {
+        "ifade": "MLOps",
+        "kanit": "Spark ve MLOps deneyimi."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-006": {
+    "ilan_id": "ILN-006",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Python",
+        "kanit": "Python, PyTorch, doğal dil işleme ve Transformer modelleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "PyTorch",
+        "kanit": "Python, PyTorch, doğal dil işleme ve Transformer modelleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "doğal dil işleme",
+        "kanit": "Python, PyTorch, doğal dil işleme ve Transformer modelleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "Transformer modelleri",
+        "kanit": "Python, PyTorch, doğal dil işleme ve Transformer modelleri konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Türkçe NLP",
+        "kanit": "Türkçe NLP ve RAG sistemleri."
+      },
+      {
+        "ifade": "RAG sistemleri",
+        "kanit": "Türkçe NLP ve RAG sistemleri."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Bilgisayar Mühendisliği lisans",
+        "kanit": "Eğitim: Bilgisayar Mühendisliği lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-007": {
+    "ilan_id": "ILN-007",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Linux",
+        "kanit": "Linux, Docker, Kubernetes ve CI/CD süreçleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "Docker",
+        "kanit": "Linux, Docker, Kubernetes ve CI/CD süreçleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "Kubernetes",
+        "kanit": "Linux, Docker, Kubernetes ve CI/CD süreçleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "CI/CD süreçleri",
+        "kanit": "Linux, Docker, Kubernetes ve CI/CD süreçleri konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Terraform",
+        "kanit": "Terraform ve AWS."
+      },
+      {
+        "ifade": "AWS",
+        "kanit": "Terraform ve AWS."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-008": {
+    "ilan_id": "ILN-008",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Dart",
+        "kanit": "Dart, Flutter ve REST API entegrasyonu konusunda yetkinlik."
+      },
+      {
+        "ifade": "Flutter",
+        "kanit": "Dart, Flutter ve REST API entegrasyonu konusunda yetkinlik."
+      },
+      {
+        "ifade": "REST API entegrasyonu",
+        "kanit": "Dart, Flutter ve REST API entegrasyonu konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Firebase",
+        "kanit": "Firebase ve uygulama mağazası yayın süreçleri."
+      },
+      {
+        "ifade": "uygulama mağazası yayın süreçleri",
+        "kanit": "Firebase ve uygulama mağazası yayın süreçleri."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-009": {
+    "ilan_id": "ILN-009",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Swift",
+        "kanit": "Swift, SwiftUI ve Xcode konusunda yetkinlik."
+      },
+      {
+        "ifade": "SwiftUI",
+        "kanit": "Swift, SwiftUI ve Xcode konusunda yetkinlik."
+      },
+      {
+        "ifade": "Xcode",
+        "kanit": "Swift, SwiftUI ve Xcode konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Combine",
+        "kanit": "Combine ve birim testi."
+      },
+      {
+        "ifade": "birim testi",
+        "kanit": "Combine ve birim testi."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-010": {
+    "ilan_id": "ILN-010",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Manuel test",
+        "kanit": "Manuel test, test senaryosu yazımı ve hata takibi (Jira) konusunda yetkinlik."
+      },
+      {
+        "ifade": "test senaryosu yazımı",
+        "kanit": "Manuel test, test senaryosu yazımı ve hata takibi (Jira) konusunda yetkinlik."
+      },
+      {
+        "ifade": "hata takibi",
+        "kanit": "Manuel test, test senaryosu yazımı ve hata takibi (Jira) konusunda yetkinlik."
+      },
+      {
+        "ifade": "Jira",
+        "kanit": "Manuel test, test senaryosu yazımı ve hata takibi (Jira) konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Selenium",
+        "kanit": "Selenium ile otomasyon testi."
+      },
+      {
+        "ifade": "otomasyon testi",
+        "kanit": "Selenium ile otomasyon testi."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-011": {
+    "ilan_id": "ILN-011",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Ağ güvenliği",
+        "kanit": "Ağ güvenliği, SIEM araçları ve olay müdahalesi konusunda yetkinlik."
+      },
+      {
+        "ifade": "SIEM araçları",
+        "kanit": "Ağ güvenliği, SIEM araçları ve olay müdahalesi konusunda yetkinlik."
+      },
+      {
+        "ifade": "olay müdahalesi",
+        "kanit": "Ağ güvenliği, SIEM araçları ve olay müdahalesi konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "CEH veya OSCP sertifikası",
+        "kanit": "CEH veya OSCP sertifikası."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Bilgisayar veya Elektrik-Elektronik Mühendisliği lisans",
+        "kanit": "Eğitim: Bilgisayar veya Elektrik-Elektronik Mühendisliği lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-012": {
+    "ilan_id": "ILN-012",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "PostgreSQL",
+        "kanit": "PostgreSQL, yedekleme, performans ayarı ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "yedekleme",
+        "kanit": "PostgreSQL, yedekleme, performans ayarı ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "performans ayarı",
+        "kanit": "PostgreSQL, yedekleme, performans ayarı ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "SQL",
+        "kanit": "PostgreSQL, yedekleme, performans ayarı ve SQL konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "MongoDB",
+        "kanit": "MongoDB deneyimi."
+      }
+    ],
+    "min_deneyim_yili": 4,
+    "deneyim_kaniti": "En az 4 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-013": {
+    "ilan_id": "ILN-013",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Figma",
+        "kanit": "Figma, kullanıcı araştırması ve prototipleme konusunda yetkinlik."
+      },
+      {
+        "ifade": "kullanıcı araştırması",
+        "kanit": "Figma, kullanıcı araştırması ve prototipleme konusunda yetkinlik."
+      },
+      {
+        "ifade": "prototipleme",
+        "kanit": "Figma, kullanıcı araştırması ve prototipleme konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Tasarım sistemi oluşturma",
+        "kanit": "Tasarım sistemi oluşturma deneyimi."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Görsel İletişim Tasarımı veya ilgili bölüm lisans",
+        "kanit": "Eğitim: Görsel İletişim Tasarımı veya ilgili bölüm lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-014": {
+    "ilan_id": "ILN-014",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Adobe Photoshop",
+        "kanit": "Adobe Photoshop, Illustrator ve marka kimliği tasarımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "Illustrator",
+        "kanit": "Adobe Photoshop, Illustrator ve marka kimliği tasarımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "marka kimliği tasarımı",
+        "kanit": "Adobe Photoshop, Illustrator ve marka kimliği tasarımı konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "After Effects",
+        "kanit": "After Effects ile hareketli grafik."
+      },
+      {
+        "ifade": "hareketli grafik",
+        "kanit": "After Effects ile hareketli grafik."
+      }
+    ],
+    "min_deneyim_yili": 1,
+    "deneyim_kaniti": "En az 1 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Grafik Tasarım lisans veya ön lisans",
+        "kanit": "Eğitim: Grafik Tasarım lisans veya ön lisans."
+      }
+    ],
+    "diller": []
+  },
+  "ILN-015": {
+    "ilan_id": "ILN-015",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Google Ads",
+        "kanit": "Google Ads, Meta reklamları ve Google Analytics konusunda yetkinlik."
+      },
+      {
+        "ifade": "Meta reklamları",
+        "kanit": "Google Ads, Meta reklamları ve Google Analytics konusunda yetkinlik."
+      },
+      {
+        "ifade": "Google Analytics",
+        "kanit": "Google Ads, Meta reklamları ve Google Analytics konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "SEO",
+        "kanit": "SEO ve içerik pazarlaması."
+      },
+      {
+        "ifade": "içerik pazarlaması",
+        "kanit": "SEO ve içerik pazarlaması."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "İşletme veya İletişim lisans",
+        "kanit": "Eğitim: İşletme veya İletişim lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-016": {
+    "ilan_id": "ILN-016",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Sosyal medya içerik planlama",
+        "kanit": "Sosyal medya içerik planlama ve topluluk yönetimi konusunda yetkinlik."
+      },
+      {
+        "ifade": "topluluk yönetimi",
+        "kanit": "Sosyal medya içerik planlama ve topluluk yönetimi konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Canva",
+        "kanit": "Canva ve temel video kurgu."
+      },
+      {
+        "ifade": "temel video kurgu",
+        "kanit": "Canva ve temel video kurgu."
+      }
+    ],
+    "min_deneyim_yili": 1,
+    "deneyim_kaniti": "En az 1 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-017": {
+    "ilan_id": "ILN-017",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Genel muhasebe",
+        "kanit": "Genel muhasebe, vergi beyannameleri ve Logo muhasebe programı konusunda yetkinlik."
+      },
+      {
+        "ifade": "vergi beyannameleri",
+        "kanit": "Genel muhasebe, vergi beyannameleri ve Logo muhasebe programı konusunda yetkinlik."
+      },
+      {
+        "ifade": "Logo muhasebe programı",
+        "kanit": "Genel muhasebe, vergi beyannameleri ve Logo muhasebe programı konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "SMMM stajı",
+        "kanit": "SMMM stajı."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "İktisadi ve İdari Bilimler lisans",
+        "kanit": "Eğitim: İktisadi ve İdari Bilimler lisans."
+      }
+    ],
+    "diller": []
+  },
+  "ILN-018": {
+    "ilan_id": "ILN-018",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Finansal raporlama",
+        "kanit": "Finansal raporlama, bütçe planlama ve ileri düzey Excel konusunda yetkinlik."
+      },
+      {
+        "ifade": "bütçe planlama",
+        "kanit": "Finansal raporlama, bütçe planlama ve ileri düzey Excel konusunda yetkinlik."
+      },
+      {
+        "ifade": "ileri düzey Excel",
+        "kanit": "Finansal raporlama, bütçe planlama ve ileri düzey Excel konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "SAP FI modülü",
+        "kanit": "SAP FI modülü."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "İşletme, İktisat veya Finans lisans",
+        "kanit": "Eğitim: İşletme, İktisat veya Finans lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-019": {
+    "ilan_id": "ILN-019",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Işe alım süreçleri",
+        "kanit": "Işe alım süreçleri, mülakat planlama ve özlük işlemleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "mülakat planlama",
+        "kanit": "Işe alım süreçleri, mülakat planlama ve özlük işlemleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "özlük işlemleri",
+        "kanit": "Işe alım süreçleri, mülakat planlama ve özlük işlemleri konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Bordro bilgisi",
+        "kanit": "Bordro bilgisi."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-020": {
+    "ilan_id": "ILN-020",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Müşteri ilişkileri",
+        "kanit": "Müşteri ilişkileri, teklif hazırlama ve saha satışı konusunda yetkinlik."
+      },
+      {
+        "ifade": "teklif hazırlama",
+        "kanit": "Müşteri ilişkileri, teklif hazırlama ve saha satışı konusunda yetkinlik."
+      },
+      {
+        "ifade": "saha satışı",
+        "kanit": "Müşteri ilişkileri, teklif hazırlama ve saha satışı konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "CRM yazılımı kullanımı",
+        "kanit": "CRM yazılımı kullanımı ve B sınıfı ehliyet."
+      },
+      {
+        "ifade": "B sınıfı ehliyet",
+        "kanit": "CRM yazılımı kullanımı ve B sınıfı ehliyet."
+      }
+    ],
+    "min_deneyim_yili": 1,
+    "deneyim_kaniti": "En az 1 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans veya ön lisans",
+        "kanit": "Eğitim: Lisans veya ön lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-021": {
+    "ilan_id": "ILN-021",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Etkili iletişim",
+        "kanit": "Etkili iletişim, çağrı merkezi deneyimi ve temel bilgisayar kullanımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "çağrı merkezi deneyimi",
+        "kanit": "Etkili iletişim, çağrı merkezi deneyimi ve temel bilgisayar kullanımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "temel bilgisayar kullanımı",
+        "kanit": "Etkili iletişim, çağrı merkezi deneyimi ve temel bilgisayar kullanımı konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "CRM sistemleri",
+        "kanit": "CRM sistemleri."
+      }
+    ],
+    "min_deneyim_yili": 0,
+    "deneyim_kaniti": "Deneyim şartı aranmamaktadır.",
+    "egitim": [
+      {
+        "ifade": "Lise veya ön lisans",
+        "kanit": "Eğitim: Lise veya ön lisans."
+      }
+    ],
+    "diller": []
+  },
+  "ILN-022": {
+    "ilan_id": "ILN-022",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Agile/Scrum",
+        "kanit": "Agile/Scrum, proje planlama ve paydaş yönetimi konusunda yetkinlik."
+      },
+      {
+        "ifade": "proje planlama",
+        "kanit": "Agile/Scrum, proje planlama ve paydaş yönetimi konusunda yetkinlik."
+      },
+      {
+        "ifade": "paydaş yönetimi",
+        "kanit": "Agile/Scrum, proje planlama ve paydaş yönetimi konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "PMP veya PSM sertifikası",
+        "kanit": "PMP veya PSM sertifikası."
+      }
+    ],
+    "min_deneyim_yili": 5,
+    "deneyim_kaniti": "En az 5 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Mühendislik lisans",
+        "kanit": "Eğitim: Mühendislik lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-023": {
+    "ilan_id": "ILN-023",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Gereksinim analizi",
+        "kanit": "Gereksinim analizi, süreç modelleme (BPMN) ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "süreç modelleme",
+        "kanit": "Gereksinim analizi, süreç modelleme (BPMN) ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "BPMN",
+        "kanit": "Gereksinim analizi, süreç modelleme (BPMN) ve SQL konusunda yetkinlik."
+      },
+      {
+        "ifade": "SQL",
+        "kanit": "Gereksinim analizi, süreç modelleme (BPMN) ve SQL konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Jira",
+        "kanit": "Jira ve Confluence."
+      },
+      {
+        "ifade": "Confluence",
+        "kanit": "Jira ve Confluence."
+      }
+    ],
+    "min_deneyim_yili": 3,
+    "deneyim_kaniti": "En az 3 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-024": {
+    "ilan_id": "ILN-024",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Ürün yol haritası",
+        "kanit": "Ürün yol haritası, kullanıcı geri bildirimi analizi ve önceliklendirme konusunda yetkinlik."
+      },
+      {
+        "ifade": "kullanıcı geri bildirimi analizi",
+        "kanit": "Ürün yol haritası, kullanıcı geri bildirimi analizi ve önceliklendirme konusunda yetkinlik."
+      },
+      {
+        "ifade": "önceliklendirme",
+        "kanit": "Ürün yol haritası, kullanıcı geri bildirimi analizi ve önceliklendirme konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Veri odaklı karar alma",
+        "kanit": "Veri odaklı karar alma ve A/B testi."
+      },
+      {
+        "ifade": "A/B testi",
+        "kanit": "Veri odaklı karar alma ve A/B testi."
+      }
+    ],
+    "min_deneyim_yili": 4,
+    "deneyim_kaniti": "En az 4 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lisans",
+        "kanit": "Eğitim: Lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-025": {
+    "ilan_id": "ILN-025",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "SolidWorks",
+        "kanit": "SolidWorks, teknik resim ve üretim süreçleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "teknik resim",
+        "kanit": "SolidWorks, teknik resim ve üretim süreçleri konusunda yetkinlik."
+      },
+      {
+        "ifade": "üretim süreçleri",
+        "kanit": "SolidWorks, teknik resim ve üretim süreçleri konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Lean üretim",
+        "kanit": "Lean üretim ve AutoCAD."
+      },
+      {
+        "ifade": "AutoCAD",
+        "kanit": "Lean üretim ve AutoCAD."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Makine Mühendisliği lisans",
+        "kanit": "Eğitim: Makine Mühendisliği lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-026": {
+    "ilan_id": "ILN-026",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "C",
+        "kanit": "C, mikrodenetleyiciler ve devre tasarımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "mikrodenetleyiciler",
+        "kanit": "C, mikrodenetleyiciler ve devre tasarımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "devre tasarımı",
+        "kanit": "C, mikrodenetleyiciler ve devre tasarımı konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "STM32",
+        "kanit": "STM32 ve RTOS."
+      },
+      {
+        "ifade": "RTOS",
+        "kanit": "STM32 ve RTOS."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Elektrik-Elektronik Mühendisliği lisans",
+        "kanit": "Eğitim: Elektrik-Elektronik Mühendisliği lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-027": {
+    "ilan_id": "ILN-027",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Tedarik zinciri planlama",
+        "kanit": "Tedarik zinciri planlama, stok yönetimi ve Excel konusunda yetkinlik."
+      },
+      {
+        "ifade": "stok yönetimi",
+        "kanit": "Tedarik zinciri planlama, stok yönetimi ve Excel konusunda yetkinlik."
+      },
+      {
+        "ifade": "Excel",
+        "kanit": "Tedarik zinciri planlama, stok yönetimi ve Excel konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "SAP MM modülü",
+        "kanit": "SAP MM modülü."
+      }
+    ],
+    "min_deneyim_yili": 2,
+    "deneyim_kaniti": "En az 2 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Lojistik veya Endüstri Mühendisliği lisans",
+        "kanit": "Eğitim: Lojistik veya Endüstri Mühendisliği lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  },
+  "ILN-028": {
+    "ilan_id": "ILN-028",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Python veya Java temel bilgisi",
+        "kanit": "Python veya Java temel bilgisi ve Git konusunda yetkinlik."
+      },
+      {
+        "ifade": "Git",
+        "kanit": "Python veya Java temel bilgisi ve Git konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Web geliştirme projeleri",
+        "kanit": "Web geliştirme projeleri."
+      }
+    ],
+    "min_deneyim_yili": 0,
+    "deneyim_kaniti": "Deneyim şartı aranmamaktadır.",
+    "egitim": [
+      {
+        "ifade": "Bilgisayar Mühendisliği 3. veya 4. sınıf öğrencisi",
+        "kanit": "Eğitim: Bilgisayar Mühendisliği 3. veya 4. sınıf öğrencisi."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-029": {
+    "ilan_id": "ILN-029",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "SQL ve Excel temel bilgisi",
+        "kanit": "SQL ve Excel temel bilgisi konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Python",
+        "kanit": "Python ve veri görselleştirme."
+      },
+      {
+        "ifade": "veri görselleştirme",
+        "kanit": "Python ve veri görselleştirme."
+      }
+    ],
+    "min_deneyim_yili": 0,
+    "deneyim_kaniti": "Deneyim şartı aranmamaktadır.",
+    "egitim": [
+      {
+        "ifade": "İstatistik, Matematik veya Mühendislik öğrencisi",
+        "kanit": "Eğitim: İstatistik, Matematik veya Mühendislik öğrencisi."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (okuma)."
+      }
+    ]
+  },
+  "ILN-030": {
+    "ilan_id": "ILN-030",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Windows",
+        "kanit": "Windows, ağ temelleri ve donanım sorun giderme konusunda yetkinlik."
+      },
+      {
+        "ifade": "ağ temelleri",
+        "kanit": "Windows, ağ temelleri ve donanım sorun giderme konusunda yetkinlik."
+      },
+      {
+        "ifade": "donanım sorun giderme",
+        "kanit": "Windows, ağ temelleri ve donanım sorun giderme konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Active Directory",
+        "kanit": "Active Directory."
+      }
+    ],
+    "min_deneyim_yili": 1,
+    "deneyim_kaniti": "En az 1 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Bilgisayar Programcılığı ön lisans",
+        "kanit": "Eğitim: Bilgisayar Programcılığı ön lisans."
+      }
+    ],
+    "diller": []
+  },
+  "ILN-031": {
+    "ilan_id": "ILN-031",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "AWS veya Azure",
+        "kanit": "AWS veya Azure, bulut mimarisi tasarımı ve güvenlik konusunda yetkinlik."
+      },
+      {
+        "ifade": "bulut mimarisi tasarımı",
+        "kanit": "AWS veya Azure, bulut mimarisi tasarımı ve güvenlik konusunda yetkinlik."
+      },
+      {
+        "ifade": "güvenlik",
+        "kanit": "AWS veya Azure, bulut mimarisi tasarımı ve güvenlik konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "Kubernetes",
+        "kanit": "Kubernetes ve Terraform."
+      },
+      {
+        "ifade": "Terraform",
+        "kanit": "Kubernetes ve Terraform."
+      }
+    ],
+    "min_deneyim_yili": 6,
+    "deneyim_kaniti": "En az 6 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Mühendislik lisans",
+        "kanit": "Eğitim: Mühendislik lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (iyi)."
+      }
+    ]
+  },
+  "ILN-032": {
+    "ilan_id": "ILN-032",
+    "zorunlu_beceriler": [
+      {
+        "ifade": "Türkçe dil bilgisi",
+        "kanit": "Türkçe dil bilgisi, editörlük ve SEO uyumlu metin yazımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "editörlük",
+        "kanit": "Türkçe dil bilgisi, editörlük ve SEO uyumlu metin yazımı konusunda yetkinlik."
+      },
+      {
+        "ifade": "SEO uyumlu metin yazımı",
+        "kanit": "Türkçe dil bilgisi, editörlük ve SEO uyumlu metin yazımı konusunda yetkinlik."
+      }
+    ],
+    "tercih_edilen_beceriler": [
+      {
+        "ifade": "WordPress kullanımı",
+        "kanit": "WordPress kullanımı."
+      }
+    ],
+    "min_deneyim_yili": 1,
+    "deneyim_kaniti": "En az 1 yıl ilgili deneyim.",
+    "egitim": [
+      {
+        "ifade": "Türk Dili ve Edebiyatı veya İletişim lisans",
+        "kanit": "Eğitim: Türk Dili ve Edebiyatı veya İletişim lisans."
+      }
+    ],
+    "diller": [
+      {
+        "ifade": "İngilizce",
+        "kanit": "Yabancı dil: İngilizce (orta)."
+      }
+    ]
+  }
+}

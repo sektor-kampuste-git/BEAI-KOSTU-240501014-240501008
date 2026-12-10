@@ -23,8 +23,11 @@ from core.rag import (
     IlanIndeksi,
     ilan_gereksinimlerini_cikar,
     ilanlari_yukle,
+    VARSAYILAN_GEREKSINIM_YOLU,
     kanitlari_dogrula,
     korunan_ozellik_iceriyor,
+    manuel_ilan_olustur,
+    statik_gereksinimleri_yukle,
     tokenlestir,
 )
 
@@ -1015,3 +1018,145 @@ def test_bilgi_beyani_icermeyen_olumsuz_cumle_beceri_kaniti_degildir(cumle):
     assert not ifade_geciyor("Docker", cumle, True)
     # Beceri ayrıca listelenmişse cümle onu silmez.
     assert ifade_geciyor("Docker", f"Beceriler: Python, Docker\nHakkımda\n{cumle}", True)
+
+
+# --- Sentetik ilanların statik gereksinimleri ---
+
+LISTELER = ("zorunlu_beceriler", "tercih_edilen_beceriler", "egitim", "diller")
+
+
+@pytest.fixture(scope="module")
+def statik(ilanlar):
+    return statik_gereksinimleri_yukle(ilanlar)
+
+
+def ham_veri():
+    return json.loads(VARSAYILAN_GEREKSINIM_YOLU.read_text("utf-8"))
+
+
+def yukle_bozuk(tmp_path, ilanlar, veri=None, metin=None):
+    yol = tmp_path / "ilan_gereksinimleri.json"
+    yol.write_text(metin if metin is not None else json.dumps(veri, ensure_ascii=False), encoding="utf-8")
+    with pytest.raises(ValueError) as hata:
+        statik_gereksinimleri_yukle(ilanlar, yol)
+    return str(hata.value)
+
+
+def test_statik_gereksinimler_32_ilanin_tamamini_kapsar(ilanlar, statik):
+    assert len(ilanlar) == 32 and set(statik) == {f"ILN-{n:03d}" for n in range(1, 33)} == {i.id for i in ilanlar}
+    assert all(g.ilan_id == kimlik and g.zorunlu_beceriler for kimlik, g in statik.items())
+
+
+def test_statik_gereksinimlerde_madde_atilmaz_korunan_ozellik_yoktur(ilanlar, statik):
+    for ilan in ilanlar:
+        ham = IlanGereksinimleri.model_validate(ham_veri()[ilan.id])
+        dogrulanmis = kanitlari_dogrula(ilan, ham)
+        assert dogrulanmis == ham == statik[ilan.id]
+        assert dogrulanmis.atilan_madde_sayisi == dogrulanmis.korunan_ozellik_nedeniyle_atilan == 0
+
+
+def test_her_kanit_kendi_ilaninin_metninden_birebir_gelir(ilanlar, statik):
+    for ilan in ilanlar:
+        g = statik[ilan.id]
+        baska = [i.metin for i in ilanlar if i.id != ilan.id]
+        for madde in (m for alan in LISTELER for m in getattr(g, alan)):
+            assert madde.kanit in ilan.metin
+            assert all(k.lower() in madde.kanit.lower() for k in re.findall(r"[^\W_]+", madde.ifade))
+        assert g.deneyim_kaniti in ilan.metin and re.search(rf"\b{g.min_deneyim_yili}\b|aranmamaktadır", g.deneyim_kaniti)
+        # Deneyim satırı ilanlar arasında ortak olabilir; beceri satırı ilana özgüdür.
+        assert g.zorunlu_beceriler[0].kanit not in baska
+
+
+def test_statik_veri_ilan_metnindeki_kurallara_uyar(ilanlar, statik):
+    for ilan in ilanlar:
+        g = statik[ilan.id]
+        if "Deneyim şartı aranmamaktadır." in ilan.metin:
+            assert g.min_deneyim_yili == 0
+        if "Yabancı dil: Zorunlu değil." in ilan.metin:
+            assert g.diller == []
+        # Lokasyon ve çalışma şekli gereksinim sayılmaz; tercih maddeleri deneyim yılı üretmez.
+        assert not any("Lokasyon" in m.kanit or "Çalışma şekli" in m.kanit for a in LISTELER for m in getattr(g, a))
+        assert "Tercih" not in (g.deneyim_kaniti or "") and g.deneyim_kaniti.startswith(("En az", "Deneyim şartı"))
+    # Tercih sebebindeki yıl belirtmeyen deneyim ifadesi deneyim şartı olmaz.
+    assert [m.ifade for m in statik["ILN-012"].tercih_edilen_beceriler] == ["MongoDB"]
+    assert statik["ILN-012"].min_deneyim_yili == 4
+    # "Yüksek lisans tercih sebebi" zorunlu eğitim şartı değildir; belirsiz olduğu için boş bırakılır.
+    assert statik["ILN-005"].egitim == []
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        lambda v: v.pop("ILN-032"),  # eksik
+        lambda v: v.update({"ILN-033": {**v["ILN-001"], "ilan_id": "ILN-033"}}),  # fazla
+        lambda v: v.update({"MAN-0123456789ab": {**v["ILN-001"], "ilan_id": "MAN-0123456789ab"}}),  # manuel
+        lambda v: v["ILN-002"].update({"ilan_id": "ILN-003"}),  # kayıt içi kimlik tutarsız
+    ],
+    ids=["eksik", "fazla", "manuel", "yanlis_ilan_id"],
+)
+def test_eksik_fazla_veya_yanlis_kimlik_reddedilir(tmp_path, ilanlar, degistir):
+    veri = ham_veri()
+    degistir(veri)
+    yukle_bozuk(tmp_path, ilanlar, veri)
+
+
+def test_yinelenen_kimlik_reddedilir(tmp_path, ilanlar):
+    metin = VARSAYILAN_GEREKSINIM_YOLU.read_text("utf-8")
+    ilk = json.dumps({"ILN-001": ham_veri()["ILN-001"]}, ensure_ascii=False)[1:-1]
+    yukle_bozuk(tmp_path, ilanlar, metin="{" + ilk + "," + metin.lstrip()[1:])
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        # Kanıt başka ilanın metninden: kaynak ilanda geçmez.
+        lambda v: v["ILN-001"]["zorunlu_beceriler"][0].update(kanit=v["ILN-002"]["zorunlu_beceriler"][0]["kanit"]),
+        # İfade kanıtta geçmeyen bir beceri: uydurma madde atılır.
+        lambda v: v["ILN-001"]["zorunlu_beceriler"].append({"ifade": "Kubernetes", "kanit": v["ILN-001"]["zorunlu_beceriler"][0]["kanit"]}),
+        # Kanıt birebir değil.
+        lambda v: v["ILN-004"]["diller"][0].update(kanit="Yabancı dil: İngilizce (ileri)."),
+        # Yıl kanıtta yazmıyor.
+        lambda v: v["ILN-004"].update(min_deneyim_yili=5),
+        # Olumsuz şart dil gereksinimi yapılamaz.
+        lambda v: v["ILN-014"]["diller"].append({"ifade": "Yabancı dil", "kanit": "Yabancı dil: Zorunlu değil."}),
+        # Dosyada sayaç sıfır olmalı.
+        lambda v: v["ILN-001"].update(atilan_madde_sayisi=1),
+        # Modelde olmayan alan.
+        lambda v: v["ILN-001"].update(lokasyon="İstanbul"),
+        # Tip hatası.
+        lambda v: v["ILN-001"].update(zorunlu_beceriler="Python"),
+    ],
+    ids=["baska_ilan_kaniti", "uydurma_ifade", "birebir_olmayan", "yil_kanitsiz", "olumsuz_dil", "sayac", "fazla_alan", "tip"],
+)
+def test_bozuk_kanit_veya_kayit_reddedilir(tmp_path, ilanlar, degistir):
+    veri = ham_veri()
+    degistir(veri)
+    mesaj = yukle_bozuk(tmp_path, ilanlar, veri)
+    assert "Python" not in mesaj and "İngilizce" not in mesaj  # Mesaj veri içeriği taşımaz.
+
+
+def test_korunan_ozellige_dayanan_madde_reddedilir(tmp_path, ilanlar):
+    ilan = next(i for i in ilanlar if i.id == "ILN-001")
+    satir = "Python, Django, PostgreSQL ve REST API geliştirme konusunda yetkinlik."
+    korunan = ilan.model_copy(update={"metin": ilan.metin.replace(satir, satir + "\n- Askerliğini yapmış olmak.")})
+    assert korunan_ozellik_iceriyor("Askerliğini yapmış olmak.")
+    veri = ham_veri()
+    veri["ILN-001"]["zorunlu_beceriler"].append({"ifade": "Askerliğini yapmış olmak", "kanit": "Askerliğini yapmış olmak."})
+    assert "korunan" in yukle_bozuk(tmp_path, [korunan if i.id == "ILN-001" else i for i in ilanlar], veri)
+
+
+@pytest.mark.parametrize("metin", ["", "{", "[]", "null", '{"ILN-001": ', "\ufeff{}"])
+def test_bozuk_json_reddedilir(tmp_path, ilanlar, metin):
+    yukle_bozuk(tmp_path, ilanlar, metin=metin)
+
+
+def test_okunamayan_dosya_reddedilir(tmp_path, ilanlar):
+    with pytest.raises(ValueError, match="okunamadı"):
+        statik_gereksinimleri_yukle(ilanlar, tmp_path / "yok.json")
+
+
+def test_statik_gereksinimler_yalnizca_sentetik_ilanlar_icin_yuklenir(ilanlar):
+    manuel = manuel_ilan_olustur("- Python bilgisi.", baslik="Geliştirici")
+    for liste in ([*ilanlar, manuel], [*ilanlar, ilanlar[0]]):
+        with pytest.raises(ValueError):
+            statik_gereksinimleri_yukle(liste)

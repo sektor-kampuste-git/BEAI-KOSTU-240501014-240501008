@@ -14,7 +14,7 @@ import uuid
 import zlib
 from bisect import bisect_left, bisect_right
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Literal, Self
 
@@ -32,6 +32,7 @@ from core.kisisel_veri import kisisel_veri_kalmis, kisisel_verileri_maskele
 from core.llm import LLMHatasi, LLMIstemcisi, embedding_dogrula
 
 VARSAYILAN_ILAN_YOLU = Path(__file__).resolve().parent.parent / "data" / "ilanlar.json"
+VARSAYILAN_GEREKSINIM_YOLU = Path(__file__).resolve().parent.parent / "data" / "ilan_gereksinimleri.json"
 KOLEKSIYON = "ilanlar"
 _KOK_UZUNLUGU = 5
 _SEYREK_BOYUT = 2**20
@@ -916,3 +917,64 @@ def ilan_gereksinimlerini_cikar(ilan: Ilan, istemci: LLMIstemcisi) -> IlanGereks
         IlanGereksinimleri, ILAN_SISTEM_ISTEMI, f"<ilan>\n{metin}\n</ilan>"
     )
     return kanitlari_dogrula(ilan, IlanGereksinimleri.model_validate(yanit.model_dump()))
+
+
+# --- Sentetik ilanların önceden hazırlanmış (statik) gereksinimleri ---
+
+
+def _yinelenen_anahtari_reddet(ciftler: list[tuple[str, object]]) -> dict:
+    sozluk = dict(ciftler)
+    if len(sozluk) != len(ciftler):
+        raise ValueError("yinelenen anahtar")
+    return sozluk
+
+
+def statik_gereksinimleri_yukle(
+    ilanlar: Iterable[Ilan], yol: Path = VARSAYILAN_GEREKSINIM_YOLU
+) -> dict[str, IlanGereksinimleri]:
+    """Sentetik ilanların hazır gereksinimlerini okur ve katı biçimde doğrular; model çağrısı yapmaz.
+
+    Veri, ilan metinlerinden kurallarla hazırlanmıştır. Dosya ile ilanlar ayrışırsa sessizce
+    devam edilmez; şu durumlarda ValueError verilir:
+    - dosya okunamaz, geçerli JSON değildir veya yinelenen anahtar içerir,
+    - kimlik kümesi sentetik ilanlarla birebir aynı değildir (eksik, fazla, manuel kimlik),
+    - kayıt modele uymaz veya içindeki `ilan_id` anahtarıyla aynı değildir,
+    - bir kanıt ilan metninde birebir geçmez,
+    - `kanitlari_dogrula` tek bir maddeyi bile atar ya da korunan özelliğe dayanan madde bulur.
+    Hata mesajları yalnızca sentetik ilan kimliği içerir.
+    """
+    sentetik: dict[str, Ilan] = {}
+    for ilan in ilanlar:
+        if ilan.kaynak != "sentetik" or ilan.id in sentetik:
+            raise ValueError("Statik gereksinimler yalnızca benzersiz sentetik ilanlar için yüklenir.")
+        sentetik[ilan.id] = ilan
+    try:
+        ham = json.loads(yol.read_text("utf-8"), object_pairs_hook=_yinelenen_anahtari_reddet)
+    except (OSError, ValueError):
+        raise ValueError("Statik gereksinim dosyası okunamadı veya geçerli değil.") from None
+    if not isinstance(ham, dict):
+        raise ValueError("Statik gereksinim dosyası ilan kimliğine göre bir nesne olmalıdır.")
+    if set(ham) != set(sentetik):
+        raise ValueError("Statik gereksinim kimlikleri sentetik ilanlarla birebir eşleşmiyor.")
+
+    sonuc: dict[str, IlanGereksinimleri] = {}
+    for kimlik, kayit in ham.items():
+        try:
+            gereksinimler = IlanGereksinimleri.model_validate(kayit)
+        except ValidationError:
+            raise ValueError(f"{kimlik} için statik gereksinim kaydı modele uymuyor.") from None
+        if gereksinimler.ilan_id != kimlik:
+            raise ValueError(f"{kimlik} için kayıttaki ilan kimliği tutarsız.")
+        ilan = sentetik[kimlik]
+        kanitlar = [m.kanit for alan in _LISTE_ALANLARI for m in getattr(gereksinimler, alan)]
+        kanitlar += [gereksinimler.deneyim_kaniti] if gereksinimler.deneyim_kaniti else []
+        if not all(kanit in ilan.metin for kanit in kanitlar):
+            raise ValueError(f"{kimlik} için bir kanıt ilan metninde birebir geçmiyor.")
+        dogrulanmis = kanitlari_dogrula(ilan, gereksinimler)
+        if (
+            gereksinimler.atilan_madde_sayisi or gereksinimler.korunan_ozellik_nedeniyle_atilan
+            or dogrulanmis != gereksinimler
+        ):  # fmt: skip
+            raise ValueError(f"{kimlik} için doğrulanamayan veya korunan özelliğe dayanan madde var.")
+        sonuc[kimlik] = dogrulanmis
+    return sonuc

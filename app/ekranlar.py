@@ -26,14 +26,23 @@ from app.bilesenler import (
     tanim_paneli,
 )
 from app.akis import (
+    ARAMA_SINIRI,
     BILGILENDIRME_SURUMU,
     BILGILENDIRME_TASLAK_NOTU,
+    GEREKSINIM_GOSTERILEMEDI,
+    HAZIR_GEREKSINIM_YOK,
+    MANUEL_ACIKLAMA_SINIRI,
+    MANUEL_ALAN_SINIRI,
     AnalizGorunumu,
     AnalizTakibi,
     aktarim_bilgilendirmesi,
     analiz_gorunumu,
     analiz_takibi_al,
     analizi_baslat,
+    ilan_ara,
+    ilan_gorunumu,
+    ilan_sec,
+    manuel_ilan_ekle,
 )
 from app.oturum import Oturum, OturumHatasi, oturum_al, saglayici_adlarini_oku, sinirlari_yukle
 from app.yukleme import YuklemeTakibi, dosyayi_isle, yukleme_takibi_al
@@ -78,12 +87,6 @@ _ANALIZ_BOLUMLERI = (
     ("Yabancı diller", "Dil ve CV’de yazıyorsa seviyesi"),
 )
 _ARACLAR = (
-    (
-        "İş Eşleştirme",
-        "CV’nize uygun ilanları bulmanıza yardımcı olacak.",
-        "canta",
-        ("Örnek ilanlar arasında arama", "Kendi bulduğunuz ilanın metnini ekleme"),
-    ),
     (
         "Rol Uyum Skoru",
         "Seçtiğiniz ilanın gereksinimlerini CV’nizle karşılaştıracak.",
@@ -489,15 +492,186 @@ def analizler() -> None:
         )
 
 
+_ILAN_MESAJI = "beai_ilan_mesaji"
+_SORGU = "beai_ilan_sorgusu"
+_SONUCLAR = "beai_ilan_sonuclari"
+_MANUEL_ALANLAR = ("manuel_baslik", "manuel_sirket", "manuel_pozisyon", "manuel_aciklama")
+
+
+def _ilan_mesaji(metin: str, tur: str) -> None:
+    st.session_state[_ILAN_MESAJI] = (metin, tur)
+
+
+def _ilan_aramasi_yap() -> None:
+    """Yalnızca kullanıcının yazdığı sorguyla yerel arama yapar; sorgu CV'den üretilmez."""
+    try:
+        st.session_state[_SONUCLAR] = ilan_ara(st.session_state.get(_SORGU, ""))
+    except OturumHatasi as hata:
+        st.session_state.pop(_SONUCLAR, None)
+        _ilan_mesaji(str(hata), "hata")
+    except Exception:
+        st.session_state.pop(_SONUCLAR, None)
+        _ilan_mesaji("İlan araması tamamlanamadı. Lütfen yeniden deneyin.", "hata")
+
+
+def _ilan_sec(oturum: Oturum, ilan_id: str) -> None:
+    try:
+        ilan_sec(oturum, ilan_id)
+    except OturumHatasi as hata:
+        _ilan_mesaji(str(hata), "hata")
+
+
+def _manuel_ilan_ekle(oturum: Oturum) -> None:
+    baslik, sirket, pozisyon, aciklama = (st.session_state.get(ad, "") for ad in _MANUEL_ALANLAR)
+    try:
+        manuel_ilan_ekle(oturum, baslik=baslik, sirket=sirket, pozisyon=pozisyon, aciklama=aciklama)
+    except OturumHatasi as hata:
+        _ilan_mesaji(str(hata), "hata")
+        return
+    except Exception:
+        _ilan_mesaji("İlan kaydedilemedi. Lütfen yeniden deneyin.", "hata")
+        return
+    for ad in _MANUEL_ALANLAR:  # Girilen metin kaydedildi; form alanlarında bırakılmaz.
+        st.session_state[ad] = ""
+    _ilan_mesaji("İlanınız eklendi ve seçildi. İletişim bilgileri otomatik maskelendi.", "tamam")
+
+
+def _ilan_bilgisi(ilan) -> str:
+    kaynak = "Örnek ilan" if ilan.kaynak == "sentetik" else "Sizin eklediğiniz ilan"
+    parcalar = [ilan.sirket, ilan.sehir, ilan.calisma_sekli, kaynak]
+    return " · ".join(escape(p) for p in parcalar if p)
+
+
+def _ozet(metin: str, sinir: int = 280) -> str:
+    metin = " ".join(metin.split())
+    return metin if len(metin) <= sinir else metin[: sinir - 1].rstrip() + "…"
+
+
+def _ilan_kart(ilan, atif) -> Html:
+    return Html(
+        f'<article class="beai-ilan" aria-label="İlan: {escape(ilan.baslik)}">'
+        f"<h3>{escape(ilan.baslik)}</h3>"
+        f'<p class="beai-not">{_ilan_bilgisi(ilan)}</p>'
+        f"<p>{escape(_ozet(ilan.metin))}</p>"
+        f'<p class="beai-not"><strong>Kaynak:</strong> {escape(atif.ilan_id)} · “{escape(atif.alinti)}”</p>'
+        "</article>"
+    )
+
+
+def _ilan_arama(oturum: Oturum) -> None:
+    st.html('<h2>Örnek ilanlarda ara</h2><p class="beai-not">Aramayı yalnızca yazdığınız ifadeyle, bu sunucuda '
+            "yaparız; sorgunuz yapay zekâ sağlayıcısına gönderilmez. İlanlar kurgusaldır.</p>")
+    with st.form("ilan_ara", border=False):
+        st.text_input(
+            "Meslek veya pozisyon", key=_SORGU, max_chars=ARAMA_SINIRI, autocomplete="off",
+            placeholder="Örneğin veri analisti",
+        )  # fmt: skip
+        st.form_submit_button("İlan Ara", on_click=_ilan_aramasi_yap)
+    sonuclar = st.session_state.get(_SONUCLAR)
+    if sonuclar is None:
+        return
+    if not sonuclar:
+        st.html(_durum_kutusu("Aramanızla eşleşen örnek ilan bulunamadı.", "hata"))
+        return
+    secili = oturum.ilan
+    for ilan, atif in sonuclar:
+        with st.container(key=f"ilan_{ilan.id}"):
+            st.html(_ilan_kart(ilan, atif))
+            st.button(
+                "Seçili İlan" if secili is not None and secili.id == ilan.id else "Bu İlanı Seç",
+                key=f"ilan_sec_{ilan.id}", on_click=_ilan_sec, args=(oturum, ilan.id),
+                disabled=secili is not None and secili.id == ilan.id,
+            )  # fmt: skip
+
+
+def _manuel_ilan(oturum: Oturum) -> None:
+    st.html('<h2>Kendi ilanınızı ekleyin</h2><p class="beai-not">İlan yalnızca bu oturumda tutulur ve başka '
+            "kullanıcılarla paylaşılmaz. E-posta ve telefon gibi iletişim bilgileri otomatik maskelenir.</p>")
+    baslik, sirket, pozisyon, aciklama = _MANUEL_ALANLAR
+    with st.form("manuel_ilan", border=False):
+        st.text_input("İlan başlığı", key=baslik, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
+        st.text_input("Şirket (isteğe bağlı)", key=sirket, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
+        st.text_input("Pozisyon (isteğe bağlı)", key=pozisyon, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
+        st.text_area("İlan açıklaması", key=aciklama, max_chars=MANUEL_ACIKLAMA_SINIRI)
+        st.form_submit_button("İlanı Ekle", on_click=_manuel_ilan_ekle, args=(oturum,))
+
+
+def _gereksinim_listesi(baslik: str, maddeler) -> str:
+    if not maddeler:
+        return ""
+    ogeler = [
+        f'{escape(m.ifade)}<br><span class="beai-not">İlandaki dayanak: “{escape(m.kanit)}”</span>' for m in maddeler
+    ]
+    return f"<h4>{escape(baslik)}</h4>" + _liste(ogeler)
+
+
+def _deneyim_metni(yil: int) -> str:
+    return "Deneyim şartı yok" if yil == 0 else f"En az {yil} yıl"
+
+
+def _gereksinimler(gereksinimler) -> Html:
+    govde = "".join(
+        _gereksinim_listesi(baslik, maddeler)
+        for baslik, maddeler in (
+            ("Zorunlu beceriler", gereksinimler.zorunlu_beceriler),
+            ("Tercih edilen beceriler", gereksinimler.tercih_edilen_beceriler),
+            ("Eğitim", gereksinimler.egitim),
+            ("Diller", gereksinimler.diller),
+        )
+    )
+    if gereksinimler.min_deneyim_yili is not None and gereksinimler.deneyim_kaniti:
+        govde += (
+            f"<h4>Deneyim</h4><p>{_deneyim_metni(gereksinimler.min_deneyim_yili)}<br>"
+            f'<span class="beai-not">İlandaki dayanak: “{escape(gereksinimler.deneyim_kaniti)}”</span></p>'
+        )
+    govde = govde or "<p>İlanda doğrulanabilen gereksinim bulunamadı.</p>"
+    return Html(
+        f'<section class="beai-gereksinimler" aria-label="İlan gereksinimleri"><h3>Gereksinimler</h3>{govde}</section>'
+    )
+
+
+def _secili_ilan(oturum: Oturum) -> None:
+    gorunum = ilan_gorunumu(oturum)
+    ilan = gorunum.ilan
+    if ilan is None:
+        st.html(
+            bilgi_kutusu("Henüz ilan seçmediniz. Arama sonuçlarından birini seçin veya kendi ilanınızı ekleyin.")
+        )
+        return
+    with st.container(key="secili_ilan"):
+        st.html(
+            '<section class="beai-secili-ilan" aria-label="Seçili ilan"><h2>Seçili ilan</h2>'
+            f"<h3>{escape(ilan.baslik)}</h3><p class=\"beai-not\">{_ilan_bilgisi(ilan)}</p></section>"
+            + Html(
+                '<div class="beai-metin" role="region" aria-label="İlan metni" tabindex="0">'
+                + escape(ilan.metin).replace("\n", "&#10;")
+                + "</div>"
+            )
+        )
+        if gorunum.gereksinimler is not None:
+            st.html(_gereksinimler(gorunum.gereksinimler))
+        else:
+            # Manuel ilanlar hazır veriyle eşleştirilmez; sentetik ilanda veri yoksa bu ayrıca belirtilir.
+            st.html(bilgi_kutusu(HAZIR_GEREKSINIM_YOK if ilan.kaynak == "manuel" else GEREKSINIM_GOSTERILEMEDI))
+        st.button("İlan Seçimini Kaldır", on_click=oturum.ilan_ayarla, args=(None,))
+
+
 def kariyer_araclari() -> None:
-    with _sayfa("Kariyer Araçları", "Bu araçlar hazırlanıyor ve henüz kullanılamaz."):
+    oturum = oturum_al()
+    with _sayfa("Kariyer Araçları", "Örnek ilanlarda arayın veya kendi bulduğunuz ilanı ekleyin."):
+        mesaj = st.session_state.pop(_ILAN_MESAJI, None)
+        if mesaj is not None:
+            st.html(_durum_kutusu(*mesaj))
+        _ilan_arama(oturum)
+        _manuel_ilan(oturum)
+        _secili_ilan(oturum)
         etiket = durum_etiketi("Hazırlanıyor", "vurgu")
         st.html(
             kart_izgarasi(
                 kart(ad, metin, simge=simge, maddeler=maddeler, etiket=etiket)
                 for ad, metin, simge, maddeler in _ARACLAR
             )
-            + bilgi_kutusu("Araçlar, CV analizinizin tamamlanmasından sonra sırayla kullanılacak.")
+            + bilgi_kutusu("Bu araçlar hazırlanıyor ve henüz kullanılamaz.")
         )
 
 

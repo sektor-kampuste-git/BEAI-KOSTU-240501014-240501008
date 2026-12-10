@@ -34,7 +34,7 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte işler; dosya güvenlik sınırları mevcut; PDF için OCR yok |
 | Kişisel veri maskeleme | Hazır modül | core/kisisel_veri.py, tests/test_kisisel_veri.py | Dokuz kişisel veri kategorisi için desen tabanlı maskeleme |
 | LLM ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, core/rag.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel); kanıt alıntısı ilanda birebir geçmeyen madde atılır |
-| RAG/ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, tests/test_rag.py | 32 sentetik ilan, hibrit (RRF) arama, kaynak atıfı; eval yok |
+| RAG/ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, data/ilan_gereksinimleri.json, tests/test_rag.py | 32 sentetik ilan, hibrit (RRF) arama, kaynak atıfı; 32 ilanın kanıtlı statik gereksinimleri; eval yok |
 | Uyum skoru, CV önerileri ve başvuru paketi | Hazır modül; tek seferlik canlı testte başarılı | core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri | Arayüze bağlı değil; eval yok, 70 puanlık eşik kalibre edilmedi |
 | Sürekli entegrasyon | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; main üzerinde son çalışma (PROJ-03, 5b7800f) başarılı, PROJ-04 PR ile doğrulanacak |
 
@@ -134,7 +134,7 @@ Sistematik maliyet ölçümü yapılmadı. PROJ-04 canlı testindeki ücretsiz m
 
 | Araç | Kullanıldığı iş | Bizim yaptığımız |
 |---|---|---|
-| Claude (Claude Code dahil) | PROJ-03 modüllerinin ve testlerinin yazımı; PROJ-04 canlı doğrulaması, bulunan dört hatanın düzeltilmesi, regresyon testleri ve belge güncellemesi; ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
+| Claude (Claude Code dahil) | PROJ-03 modüllerinin ve testlerinin yazımı; PROJ-05 ilan seçimi ekranı ve 32 sentetik ilanın statik gereksinim verisinin kurallarla hazırlanması; PROJ-04 canlı doğrulaması, bulunan dört hatanın düzeltilmesi, regresyon testleri ve belge güncellemesi; ödev isterlerinin incelenmesi, ilk issue listesi taslağı, README ve TESLIM ilk taslakları, dokümanların ödev isterlerine göre kontrolü ve düzeltilmesi | Kapsam kararını (otomatik başvuru yok) biz verdik; issue planını kendimiz sadeleştirdik; her metni okuyup onayladık |
 | Codex | Kod yazımı: `core/` modülleri ve testler | Üretilen kodu inceledik, testleri çalıştırdık, gerekli düzeltmeleri yaptık |
 | ChatGPT | Proje ve issue analizi, README ve TESLIM düzenlemeleri, AGENTS.md ve teknik spec taslakları | Öğrenci dosyaları oluşturdu, terminal çıktılarını kontrol etti; son inceleme devam ediyor |
 
@@ -157,6 +157,7 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 4. 70 puanlık uyum eşiği geçicidir ve kalibre edilmemiştir; ayrıntılar ve devredilen işler aşağıdaki PROJ-04 bölümündedir.
 5. 2.5c'nin A/B/C entegrasyonu tamamlandı; önerilen B-dar kuralı kaynak koda uygulanmadı. Kayıt bölmede bilinen bilgi kayıpları ("Yetenekler: Excel, SAP" satırı, kök nedeni kesinleşmedi; başlık ile tarih arasındaki tarihsiz iş kayıtları) ve sentetik ölçümdeki 4 tam sızma devam ediyor; bunlar 2.5c öncesi sürümde de vardı.
 6. Ayrılmış değerlendirme seti çalıştırılmadı; Elif Yıldız'ın etiket kontrolü bekleniyor.
+7. Manuel ilanlar için hazır gereksinim verisi yoktur; manuel ilan gereksinim çıkarımı ayrı bilgilendirme ve izin gerektirdiğinden arayüzde kullanılmıyor. Sentetik ilanların statik gereksinimleri otomatik doğrulamadan geçti; ekip incelemesi henüz yapılmadı.
 
 
 ### PROJ-02 — CV işleme ve güvenlik doğrulaması
@@ -299,3 +300,14 @@ Skor 85,0 çıktı ve onaylı paket oluşturulup doğrulandı. Skor eksik gereks
 | Paket | `basvuru_paketi_olustur(..., oneriler, PaketOnayi(taslak_ozeti=taslak.ozet, onaylandi=True), referans_tarihi=...)`; eşik altında `dusuk_uyum_onayi=True` da gerekir |
 
 Aynı akışta `referans_tarihi` değişmemelidir. Ek olarak `PaketHatasi` yakalanmalıdır.
+
+### PROJ-05 — İlan seçimi ve sentetik ilanların statik gereksinimleri
+
+- **Kariyer Araçları ekranı:** Kullanıcı örnek (sentetik) ilanlarda kendi yazdığı meslek veya pozisyon ifadesiyle arama yapar. Arama yalnızca yerel seyrek aramadır: embedding kullanılmaz, sorgu CV'den üretilmez ve dışarı gönderilmez. Kullanıcı kendi bulduğu ilanı da ekleyebilir; manuel ilandaki iletişim bilgileri `manuel_ilan_olustur` ile maskelenir ve ilan yalnızca o tarayıcı oturumunda tutulur.
+- **Statik gereksinim verisi:** `data/ilan_gereksinimleri.json`, 32 sentetik ilanın (ILN-001–ILN-032) tamamı için `IlanGereksinimleri` modeliyle uyumlu, toplam 215 gereksinim maddesi içerir. Sentetik ilan seçildiğinde bu veri model çağrısı yapılmadan gösterilir ve oturuma kaydedilir.
+- **Hazırlama kuralları:** Gereksinimler ilan metinlerinden kurallarla çıkarıldı: "En az N yıl ilgili deneyim" → N yıl; "Deneyim şartı aranmamaktadır" → 0 yıl; "… konusunda yetkinlik" satırı → zorunlu beceriler; "Tercih sebebi" maddeleri → tercih edilen beceriler (yıl yazmayan deneyim ifadeleri deneyim şartı sayılmadı); "Eğitim:" → eğitim; "Yabancı dil: İngilizce (…)" → dil ("Zorunlu değil" dil şartı sayılmadı). Çalışma şekli ve lokasyon gereksinim sayılmadı. Belirsiz bilgi boş bırakıldı (ör. ILN-005'teki "Yüksek lisans tercih sebebi" zorunlu eğitim şartı yapılmadı).
+- **Kanıt:** Her maddenin `kanit` alanı ilgili ilanın metninden birebir alıntıdır. `core.rag.statik_gereksinimleri_yukle` dosyayı yüklerken kimliklerin sentetik ilanlarla birebir eşleştiğini, her kanıtın kendi ilanının metninde geçtiğini ve mevcut `kanitlari_dogrula` denetimini kontrol eder. Tek bir madde atılırsa, korunan özellik bulunursa ya da eksik, fazla, yinelenen veya manuel kimlik varsa yükleme hata verir; kısmi veriyle devam edilmez. Güncel veride atılan madde sayısı 0, korunan özellik nedeniyle atılan madde sayısı 0'dır.
+- **Önbellek:** Ortak önbellekte yalnızca sentetik ilan verisi tutulur. Her oturum gereksinimlerin bağımsız bir kopyasını alır; ilan değişince önceki ilanın gereksinimleri silinir.
+- **Manuel ilanlar kapsam dışıdır:** Manuel ilanlar için hazır gereksinim verisi yoktur; ekranda "Bu ilan için hazır gereksinim bilgisi yok." mesajı gösterilir. Manuel ilanın gereksinimlerini çıkarmak ilan metninin yapay zekâ sağlayıcısına gönderilmesini gerektirir; CV analizi için verilen aktarım izni bu amacı kapsamadığından bu işlem yapılmaz.
+- **Yapay zekâ desteği:** Statik veri, geliştirme sırasında Claude Code desteğiyle hazırlandı. Gereksinim ifadeleri yukarıdaki kurallara göre belirlendi; kanıt satırları ilan metninden program yardımıyla birebir kopyalandı ve her kayıt otomatik doğrulamadan geçirildi. Veri hazırlığında ve testlerde gerçek CV, gerçek LLM API çağrısı veya embedding kullanılmadı. Kayıtların ekip tarafından insan incelemesi henüz yapılmadı.
+- **Doğrulama:** Testler sentetik veriyle ve ağ kullanmadan çalışır. `python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py` sonucu (10.12.2026): 3027 passed, 1 skipped. Bu bir LLM eval sonucu değildir; uyum skoru bu ekrana henüz bağlanmadı.
