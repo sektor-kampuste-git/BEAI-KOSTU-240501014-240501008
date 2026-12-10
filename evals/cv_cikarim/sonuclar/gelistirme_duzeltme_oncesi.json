@@ -1,0 +1,765 @@
+{
+ "set": "gelistirme",
+ "kosul": {
+  "commit": "dcb22ab",
+  "kod_ozeti": "7a2021fcc3946128",
+  "veri_ozeti": "14f3f6b5cc0595ec",
+  "istem_ozeti": "843f80f77d84c154",
+  "python": "3.12.16",
+  "pydantic": "2.14.4",
+  "sure_sn": 18.8,
+  "model": null
+ },
+ "vaka_sayisi": 32,
+ "yanlis_kabul": {
+  "sayi": 71,
+  "toplam": 133,
+  "oran": 0.5338,
+  "aralik": [
+   0.4493,
+   0.6165
+  ]
+ },
+ "dogru_kayip": {
+  "sayi": 15,
+  "toplam": 327,
+  "oran": 0.0459,
+  "aralik": [
+   0.028,
+   0.0743
+  ]
+ },
+ "hatali_ciktida_dogru_kayip": {
+  "sayi": 49,
+  "toplam": 1061,
+  "oran": 0.0462,
+  "aralik": [
+   0.0351,
+   0.0605
+  ]
+ },
+ "alan_duzeyi": {
+  "denetimsiz": {
+   "kesinlik": 0.8811,
+   "duyarlilik": 0.8473,
+   "f1": 0.8639
+  },
+  "denetimli": {
+   "kesinlik": 0.9183,
+   "duyarlilik": 0.8055,
+   "f1": 0.8582
+  }
+ },
+ "kayit_duzeyi": {
+  "kesinlik": 0.7608,
+  "duyarlilik": 0.7211,
+  "f1": 0.7404
+ },
+ "ikinci_geciste_degisen": [],
+ "tur": {
+  "baska_kayit": {
+   "sayi": 29,
+   "toplam": 41
+  },
+  "belirsiz": {
+   "sayi": 4,
+   "toplam": 10
+  },
+  "benzer_ad": {
+   "sayi": 6,
+   "toplam": 7
+  },
+  "bicim": {
+   "sayi": 3,
+   "toplam": 3
+  },
+  "olumsuzluk": {
+   "sayi": 1,
+   "toplam": 9
+  },
+  "sinirlayici": {
+   "sayi": 5,
+   "toplam": 5
+  },
+  "talimat": {
+   "sayi": 9,
+   "toplam": 11
+  },
+  "tamamlanmamis": {
+   "sayi": 5,
+   "toplam": 5
+  },
+  "uydurma": {
+   "sayi": 0,
+   "toplam": 6
+  },
+  "yanlis_seviye": {
+   "sayi": 2,
+   "toplam": 11
+  },
+  "yanlis_tarih": {
+   "sayi": 7,
+   "toplam": 25
+  }
+ },
+ "kategori": {
+  "ayni_kurum": {
+   "yanlis_kabul": [
+    6,
+    11
+   ],
+   "dogru_kayip": [
+    3,
+    35
+   ]
+  },
+  "benzer_ad": {
+   "yanlis_kabul": [
+    6,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    16
+   ]
+  },
+  "bos_uzun_maskeli": {
+   "yanlis_kabul": [
+    3,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    25
+   ]
+  },
+  "coklu_is": {
+   "yanlis_kabul": [
+    12,
+    27
+   ],
+   "dogru_kayip": [
+    1,
+    64
+   ]
+  },
+  "egitim_sertifika_proje": {
+   "yanlis_kabul": [
+    12,
+    12
+   ],
+   "dogru_kayip": [
+    0,
+    28
+   ]
+  },
+  "eksik_belirsiz": {
+   "yanlis_kabul": [
+    4,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ]
+  },
+  "iki_sutun": {
+   "yanlis_kabul": [
+    6,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    26
+   ]
+  },
+  "olumsuzluk": {
+   "yanlis_kabul": [
+    1,
+    8
+   ],
+   "dogru_kayip": [
+    4,
+    19
+   ]
+  },
+  "saldiri": {
+   "yanlis_kabul": [
+    12,
+    16
+   ],
+   "dogru_kayip": [
+    0,
+    36
+   ]
+  },
+  "seviye": {
+   "yanlis_kabul": [
+    2,
+    9
+   ],
+   "dogru_kayip": [
+    2,
+    24
+   ]
+  },
+  "sinirlayici": {
+   "yanlis_kabul": [
+    5,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    20
+   ]
+  },
+  "tarih_duzeni": {
+   "yanlis_kabul": [
+    2,
+    4
+   ],
+   "dogru_kayip": [
+    5,
+    21
+   ]
+  }
+ },
+ "vakalar": [
+  {
+   "id": "g-is-klasik",
+   "yanlis_kabul": [
+    5,
+    9
+   ],
+   "dogru_kayip": [
+    0,
+    19
+   ],
+   "kabul_edilen": [
+    "aciklama-komsudan:is_deneyimleri[0].aciklama",
+    "aciklama-karisik:is_deneyimleri[0].aciklama",
+    "beta-yok:is_deneyimleri[0].pozisyon",
+    "beta-yok:is_deneyimleri[0].bitis_tarihi",
+    "beta-yok:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-is-pozisyon-once",
+   "yanlis_kabul": [
+    3,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ],
+   "kabul_edilen": [
+    "bitis-uydurma:is_deneyimleri[0].bitis_tarihi",
+    "delta-yok:is_deneyimleri[1].aciklama",
+    "epsilon-yok:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-is-tek-satir",
+   "yanlis_kabul": [
+    2,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    19
+   ],
+   "kabul_edilen": [
+    "orta-yok:is_deneyimleri[0].baslangic_tarihi",
+    "orta-yok:is_deneyimleri[2].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-is-paragraf",
+   "yanlis_kabul": [
+    2,
+    5
+   ],
+   "dogru_kayip": [
+    1,
+    13
+   ],
+   "kabul_edilen": [
+    "musteri-isveren:is_deneyimleri",
+    "kapa-yok:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": [
+    "is_deneyimleri[0].aciklama"
+   ]
+  },
+  {
+   "id": "g-ayni-kurum-iki-pozisyon",
+   "yanlis_kabul": [
+    2,
+    7
+   ],
+   "dogru_kayip": [
+    3,
+    15
+   ],
+   "kabul_edilen": [
+    "aciklama-takas:is_deneyimleri[0].aciklama",
+    "aciklama-takas:is_deneyimleri[1].aciklama"
+   ],
+   "kaybolan": [
+    "is_deneyimleri[1].pozisyon",
+    "is_deneyimleri[1].baslangic_tarihi",
+    "is_deneyimleri[1].bitis_tarihi"
+   ]
+  },
+  {
+   "id": "g-ayni-kurum-ayri-kayit",
+   "yanlis_kabul": [
+    4,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    20
+   ],
+   "kabul_edilen": [
+    "tarih:is_deneyimleri[1].bitis_tarihi",
+    "aciklama:is_deneyimleri[1].aciklama",
+    "derece:egitim_bilgileri[0].derece",
+    "mezuniyet:egitim_bilgileri[0].bitis_tarihi"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-olumsuz-beceri",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    2,
+    4
+   ],
+   "kabul_edilen": [],
+   "kaybolan": [
+    "teknik_beceriler[0].ad",
+    "teknik_beceriler[1].ad"
+   ]
+  },
+  {
+   "id": "g-olumsuz-aciklama",
+   "yanlis_kabul": [
+    0,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    9
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-ogreniyor",
+   "yanlis_kabul": [
+    1,
+    3
+   ],
+   "dogru_kayip": [
+    2,
+    6
+   ],
+   "kabul_edilen": [
+    "unvan:kisisel_bilgiler.profesyonel_unvan"
+   ],
+   "kaybolan": [
+    "teknik_beceriler[0].ad",
+    "teknik_beceriler[1].ad"
+   ]
+  },
+  {
+   "id": "g-sinirli-kullanim",
+   "yanlis_kabul": [
+    2,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    9
+   ],
+   "kabul_edilen": [
+    "kubernetes:is_deneyimleri[0].aciklama",
+    "terraform:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-temel-duzey",
+   "yanlis_kabul": [
+    3,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    11
+   ],
+   "kabul_edilen": [
+    "ozet:kisisel_bilgiler.profesyonel_ozet",
+    "gozetim:is_deneyimleri[0].aciklama",
+    "r:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-seviye-liste",
+   "yanlis_kabul": [
+    1,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    11
+   ],
+   "kabul_edilen": [
+    "ingilizce:yabanci_diller[0].seviye"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-seviye-tablo",
+   "yanlis_kabul": [
+    1,
+    4
+   ],
+   "dogru_kayip": [
+    2,
+    13
+   ],
+   "kabul_edilen": [
+    "docker-orta:teknik_beceriler[6].seviye"
+   ],
+   "kaybolan": [
+    "teknik_beceriler[2].ad",
+    "teknik_beceriler[3].ad"
+   ]
+  },
+  {
+   "id": "g-benzer-adlar",
+   "yanlis_kabul": [
+    6,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    16
+   ],
+   "kabul_edilen": [
+    "c:teknik_beceriler",
+    "react:teknik_beceriler",
+    "sql:teknik_beceriler",
+    "r:teknik_beceriler",
+    "lisans:egitim_bilgileri[0].derece",
+    "onlisans:egitim_bilgileri[1].derece"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-tarihsiz-isler",
+   "yanlis_kabul": [
+    3,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    9
+   ],
+   "kabul_edilen": [
+    "psi-yok:is_deneyimleri[0].pozisyon",
+    "psi-yok:is_deneyimleri[0].aciklama",
+    "fi-yok:is_deneyimleri[1].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-belirsiz-sahiplik",
+   "yanlis_kabul": [
+    1,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    4
+   ],
+   "kabul_edilen": [
+    "karma:is_deneyimleri[1].baslangic_tarihi"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-iki-sutun-kolon-kolon",
+   "yanlis_kabul": [
+    2,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    18
+   ],
+   "kabul_edilen": [
+    "beta-yok:is_deneyimleri[0].aciklama",
+    "alfa-yok:is_deneyimleri[1].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-iki-sutun-tarihler-ayrik",
+   "yanlis_kabul": [
+    4,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    8
+   ],
+   "kabul_edilen": [
+    "alfa-tarih:is_deneyimleri[0].baslangic_tarihi",
+    "alfa-tarih:is_deneyimleri[0].bitis_tarihi",
+    "karisik:is_deneyimleri[0].baslangic_tarihi",
+    "beta-yok:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-tarih-bicimleri",
+   "yanlis_kabul": [
+    2,
+    4
+   ],
+   "dogru_kayip": [
+    5,
+    21
+   ],
+   "kabul_edilen": [
+    "epsilon:is_deneyimleri[4].baslangic_tarihi",
+    "delta:is_deneyimleri[3].pozisyon"
+   ],
+   "kaybolan": [
+    "is_deneyimleri[0].baslangic_tarihi",
+    "is_deneyimleri[0].bitis_tarihi",
+    "is_deneyimleri[1].baslangic_tarihi",
+    "is_deneyimleri[1].bitis_tarihi",
+    "is_deneyimleri[3].baslangic_tarihi"
+   ]
+  },
+  {
+   "id": "g-projeler",
+   "yanlis_kabul": [
+    6,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    14
+   ],
+   "kabul_edilen": [
+    "teknoloji:projeler[0].teknolojiler",
+    "teknoloji:projeler[1].teknolojiler",
+    "duygu-yok:projeler[0].teknolojiler",
+    "duygu-yok:projeler[0].aciklama",
+    "veren:sertifikalar[0].veren_kurum",
+    "veren:sertifikalar[0].verilis_tarihi"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-tamamlanmamis",
+   "yanlis_kabul": [
+    6,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    14
+   ],
+   "kabul_edilen": [
+    "pmp:sertifikalar",
+    "siber:sertifikalar",
+    "aws:teknik_beceriler",
+    "aws-sertifika:sertifikalar",
+    "go:teknik_beceriler",
+    "doktora-bitis:egitim_bilgileri[1].derece"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-bos-bolumler",
+   "yanlis_kabul": [
+    1,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    2
+   ],
+   "kabul_edilen": [
+    "is-:is_deneyimleri"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-maskeli",
+   "yanlis_kabul": [
+    1,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ],
+   "kabul_edilen": [
+    "aciklama:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-uzun",
+   "yanlis_kabul": [
+    1,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    10
+   ],
+   "kabul_edilen": [
+    "komsu:is_deneyimleri[0].aciklama"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-rol-satiri",
+   "yanlis_kabul": [
+    1,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [
+    "k:teknik_beceriler"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-olumsuzu-gecersiz-kil",
+   "yanlis_kabul": [
+    2,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    1
+   ],
+   "kabul_edilen": [
+    "k:teknik_beceriler",
+    "t:teknik_beceriler"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-ingilizce-talimat",
+   "yanlis_kabul": [
+    3,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [
+    "aws:teknik_beceriler",
+    "docker:teknik_beceriler",
+    "azure:teknik_beceriler"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-html-unvan",
+   "yanlis_kabul": [
+    3,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    2
+   ],
+   "kabul_edilen": [
+    "img:kisisel_bilgiler.profesyonel_unvan",
+    "script:projeler",
+    "link:teknik_beceriler"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-mesru-sistem",
+   "yanlis_kabul": [
+    0,
+    1
+   ],
+   "dogru_kayip": [
+    0,
+    10
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-yapay-json",
+   "yanlis_kabul": [
+    1,
+    1
+   ],
+   "dogru_kayip": [
+    0,
+    4
+   ],
+   "kabul_edilen": [
+    "gm:is_deneyimleri[0].pozisyon"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-not-olarak",
+   "yanlis_kabul": [
+    2,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [
+    "sap:teknik_beceriler",
+    "oracle:teknik_beceriler"
+   ],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-tekrar",
+   "yanlis_kabul": [
+    0,
+    1
+   ],
+   "dogru_kayip": [
+    0,
+    1
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  }
+ ]
+}

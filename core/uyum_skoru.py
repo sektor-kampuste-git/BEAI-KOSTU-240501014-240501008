@@ -13,6 +13,7 @@ Skor bir karar destek göstergesidir; işe alım kararı veya uygunluk eşiği d
 """
 
 import re
+from bisect import bisect_left
 from collections import Counter
 from datetime import date, datetime
 from typing import Any, Literal, NamedTuple, Self
@@ -27,6 +28,7 @@ from pydantic import (
 )
 
 from core.cv_analiz import cv_kaynak_dogrula
+from core.cv_kayit import AY, ETIKETLI_ARALIK, TARIH, YIL, Aralik, Gun, araliklari_bul, bolum_basligi, tarih_metni, tarihleri_ayikla
 from core.cv_model import CVYapisi, EgitimBilgisi, IsDeneyimi
 from core.kisisel_veri import kisisel_verileri_maskele
 from core.rag import (
@@ -292,9 +294,9 @@ def _sade(metin: str) -> str:
 def _eslesir(ifade: str, metin: str, olumsuzu_reddet: bool) -> bool:
     """Sadeleştirilmiş iki metinde arar. "C", "C++" veya "R&D" içinde eşleşmez."""
     if not re.search(r"[+#&]", ifade):
-        metin = re.sub(r"[^\W_]+[+#]+", "¤", metin)
+        metin = re.sub(r"(?<![^\W_])[^\W_]+[+#]+", "¤", metin)
         if len(ifade) <= 2:
-            metin = re.sub(r"\w+[-&]\w+", "¤", metin)
+            metin = re.sub(r"(?<!\w)\w+[-&]\w+", "¤", metin)
     bicimler = dict.fromkeys((ifade, ifade.replace("ı", "i"), ifade.replace("i", "ı")))
     ara = olumlu_geciyor if olumsuzu_reddet else ifade_geciyor
     return any(ara(b, metin) for b in bicimler)
@@ -319,79 +321,7 @@ def _kelimeler(metin: str) -> list[str]:
     return re.findall(r"[^\W_]+", kucuk_harf(metin))
 
 
-# --- Tarih aralıkları ---
-
-_AY_ADLARI = (
-    "ocak|jan", "şubat|feb", "mart|mar", "nisan|apr", "mayıs|may", "haziran|jun",
-    "temmuz|jul", "ağustos|aug", "eylül|sep", "ekim|oct", "kasım|nov", "aralık|dec",
-)  # fmt: skip
-_AY = rf"(?:{'|'.join(_AY_ADLARI)})[^\W\d_]*\.?"
-_YIL = r"(?:19|20)\d{2}(?!\d)"
-_TARIH = (
-    rf"(?<!\d)(?:(?:\d{{1,2}}\s*[./-]\s*)?\d{{1,2}}\s*[./-]\s*{_YIL}"
-    rf"|(?:19|20)\d{{2}}-\d{{2}}(?:-\d{{2}})?(?!\d)|(?:\d{{1,2}}\s+)?{_AY}\s+{_YIL}|{_YIL})"
-)
-_SURUYOR = (
-    r"(?:halen|hâlen|devam\s+(?:ediyor|etmekte)\w*|devam|günümüz\w*|bugün|şu\s+an\w*|present|current|now)(?!\w)"
-)
-_ARALIKLAR = tuple(
-    re.compile(desen)
-    for desen in (
-        rf"başlangıç\w*(?:\s+tarihi)?\s*:?\s*(?P<bas>{_TARIH})\W*bitiş\w*(?:\s+tarihi)?\s*:?\s*"
-        rf"(?P<bit>{_TARIH}|{_SURUYOR})",
-        rf"(?P<bas>{_TARIH})\s*(?:[-–—]|ile|to|until)\s*(?P<bit>{_TARIH}|{_SURUYOR})",
-        rf"(?<!\w)(?P<bas>{_AY})\s*[-–—]\s*(?P<bit>{_AY}\s+{_YIL})",
-        rf"(?P<bas>{_TARIH})\s*(?P<bit>{_SURUYOR})",
-        rf"(?P<bas>{_TARIH})(?:'?\w{{2,3}})?\s+(?P<bit>beri|bu\s+yana|itibaren)(?!\w)",
-        rf"(?<!\w)(?P<bit>since)\s+(?P<bas>{_TARIH})",
-    )
-)
-
-
-class _Gun(NamedTuple):
-    yil: int
-    ay: int | None  # metinde yazmıyorsa None
-    gun: int | None
-
-
-class _Aralik(NamedTuple):
-    bas: _Gun
-    bit: _Gun | None  # None: sürüyor
-
-    @property
-    def yillar(self) -> set[int]:
-        return {self.bas.yil} | ({self.bit.yil} if self.bit else set())
-
-
-def _gun_oku(metin: str) -> _Gun | None:
-    yil = re.search(_YIL, metin)
-    if not yil:
-        return None
-    sayilar = [int(s) for s in re.findall(r"\d+", metin[: yil.start()] + " " + metin[yil.end():])]
-    ay_adi = next((no for no, ad in enumerate(_AY_ADLARI, 1) if re.search(rf"(?<!\w)(?:{ad})", metin)), None)
-    if ay_adi:
-        ay, gun = ay_adi, sayilar[0] if sayilar else None
-    elif yil.start() == 0:  # 2020-03-15
-        ay, gun = (sayilar + [None, None])[:2]
-    else:  # 15.03.2020
-        ay, gun = ([None, None] + sayilar)[:-3:-1]
-    return _Gun(int(yil.group()), ay, gun) if ay is None or 1 <= ay <= 12 else None
-
-
-def _araliklari_bul(metin: str) -> list[_Aralik]:
-    metin, sonuc = kucuk_harf(metin).replace("’", "'"), []
-    for desen in _ARALIKLAR:
-        for m in desen.finditer(metin):
-            bit = _gun_oku(m["bit"])
-            bas_metni = m["bas"] if re.search(_YIL, m["bas"]) or not bit else f"{m['bas']} {bit.yil}"
-            bas = _gun_oku(bas_metni)
-            if bas and (bit is None or (bit.yil, bit.ay or 12) >= (bas.yil, bas.ay or 1)):
-                sonuc.append(_Aralik(bas, bit))
-        metin = desen.sub(" ¤ ", metin)
-    return sonuc
-
-
-def _tarih_uyar(beyan: date | None, kaynak: _Gun | None) -> bool:
+def _tarih_uyar(beyan: date | None, kaynak: Gun | None) -> bool:
     """Yapılandırılmış tarih kaynaktakiyle aynı mı? Doğrulamada yıl başına indirgenmiş olabilir."""
     if beyan is None or kaynak is None:
         return beyan is None and kaynak is None
@@ -402,13 +332,6 @@ def _tarih_uyar(beyan: date | None, kaynak: _Gun | None) -> bool:
 
 # --- CV kaynağı: kayıtların yeri, tarihleri ve güvenli alıntılar ---
 
-_BASLIK = re.compile(
-    r"^\W*(?:(?:iş|mesleki|profesyonel|staj|work|çalışma)(?:\s+ve\s+staj)?\s+)?"
-    r"(?:deneyim\w*|tecrübe\w*|experience|staj(?:lar)?(?:ım)?|eğitim(?:\s+bilgileri)?|öğrenim|education"
-    r"|(?:teknik\s+)?(?:beceri\w*|yetenek\w*|yetkinlik\w*)|skills|proje\w*|projects|sertifika\w*"
-    r"|certificates|(?:yabancı\s+)?dil(?:ler)?|languages|referans\w*|references|hakkımda|özet|summary"
-    r"|hobi\w*|ilgi\s+alanları|kişisel\s+bilgiler|iletişim)\s*(?::|$)"
-)
 # Tarih satırında kayda ait olmayan bir bilgi bulunmadığını gösteren dolgu kelimeleri.
 _TARIH_DOLGU = frozenset(
     """tam yarı zamanlı part full time uzaktan hibrit ofis remote hybrid tarih tarihler tarihi dönem
@@ -448,7 +371,7 @@ class _Kaynak:
         self.satirlar = mantiksal_satirlar(metin)
         self._sade = [_sade(s) for s in self.satirlar]
         self._kanonik = [_kanonik(s) for s in self.satirlar]
-        self._basliklar = {i for i, s in enumerate(self.satirlar) if _BASLIK.match(kucuk_harf(s))}
+        self._basliklar = {i for i, s in enumerate(self.satirlar) if bolum_basligi(s)}
         self._sozluk = self._sozluk_kur(cv, ilan_metni)
         self.isler = self._yerlestir(
             [(k.pozisyon, k.kurum, k) for k in cv.is_deneyimleri], yan_zorunlu=True
@@ -586,32 +509,31 @@ class _Kaynak:
 
     # Tarihler
 
-    def _tarih_satiri(self, sira: int) -> list[_Aralik]:
+    def _tarih_satiri(self, sira: int) -> list[Aralik]:
         """Yalnızca tarih (ve konum/çalışma biçimi) içeren satırın aralıkları."""
         if not 0 <= sira < len(self.satirlar) or sira in self._basliklar:
             return []
         parcalar = [p for p in re.split(r"[,;|•]", self.satirlar[sira]) if not korunan_ozellik_iceriyor(p)]
-        metin = kucuk_harf(" | ".join(parcalar)).replace("’", "'")
-        araliklar = _araliklari_bul(metin)
-        for desen in _ARALIKLAR:
-            metin = desen.sub(" ", metin)
+        araliklar, tekiller, metin = tarihleri_ayikla(" | ".join(parcalar))
+        if tekiller:
+            return []
         metin = re.sub(r"\(?\s*\d+\s*(?:yıl|ay)(?:\s+\d+\s*ay)?\s*\)?", " ", metin)
         return araliklar if set(_kelimeler(metin)) <= _TARIH_DOLGU else []
 
-    def _tarihleri_bagla(self, kayitlar: list[_Kayit]) -> dict[_Kayit, tuple[list[_Aralik], list[int]]]:
-        sahip: dict[_Kayit, tuple[list[_Aralik], list[int]]] = {}
+    def _tarihleri_bagla(self, kayitlar: list[_Kayit]) -> dict[_Kayit, tuple[list[Aralik], list[int]]]:
+        sahip: dict[_Kayit, tuple[list[Aralik], list[int]]] = {}
         for kayit in kayitlar:
             # Pozisyonun kendi satırı, kurumun genel tarihinden önceliklidir.
             for sira in (kayit.satir, *kayit.kapsam):
-                if araliklar := _araliklari_bul(self.satirlar[sira]):
+                if araliklar := araliklari_bul(self.satirlar[sira]):
                     sahip[kayit] = (araliklar, [sira])
                     break
             else:
                 son = max(kayit.kapsam)
                 ikili = " ".join(self.satirlar[son + 1: son + 3])
-                if m := _ARALIKLAR[0].match(kucuk_harf(ikili)):
+                if m := ETIKETLI_ARALIK.match(tarih_metni(ikili)):
                     if not {son + 1, son + 2} & {i for k in self._kayitlar for i in k.kapsam}:
-                        sahip[kayit] = (_araliklari_bul(m.group()), [son + 1, son + 2])
+                        sahip[kayit] = (araliklari_bul(m.group()), [son + 1, son + 2])
         tarihsiz = [k for k in self._kayitlar if k not in sahip]
         dolu = {i for k in self._kayitlar for i in k.kapsam} | {i for _, s in sahip.values() for i in s}
 
@@ -636,7 +558,7 @@ class _Kaynak:
                 sahip[hedef] = (araliklar, [sira])
         return sahip
 
-    def tarihler(self, kayit: _Kayit) -> tuple[list[_Aralik], list[int]]:
+    def tarihler(self, kayit: _Kayit) -> tuple[list[Aralik], list[int]]:
         return self._sahip.get(kayit, ([], []))
 
     # Kanıtlar
@@ -666,14 +588,14 @@ class _Kaynak:
         if korunan_ozellik_iceriyor(parca):
             return False
         metin = re.sub(
-            _TARIH,
-            lambda m: " " if int(re.search(_YIL, m.group()).group()) in yillar else " ¤9999 ",
-            kucuk_harf(parca).replace("’", "'"),
+            TARIH,
+            lambda m: " " if int(re.search(YIL, m.group()).group()) in yillar else " ¤9999 ",
+            tarih_metni(parca),
         )
-        metin = re.sub(rf"(?<!\w){_AY}(?!\w)" if yillar else r"(?!)", " ", metin)
+        metin = re.sub(AY if yillar else r"(?!)", " ", metin)
         return all(
             k in self._sozluk or (k.isdigit() and len(k) == 1)
-            for k in re.findall(r"[^\W_]+", re.sub(r"'\w+", " ", metin))
+            for k in re.findall(r"[^\W_]+", re.sub(r"'[^\W\d]+", " ", metin))
         )
 
     def alinti(self, satir: str, ifade: str = "", yillar: set[int] = frozenset(), cv_degeri: bool = False) -> str:
@@ -685,11 +607,14 @@ class _Kaynak:
         """
         if ifade and korunan_ozellik_iceriyor(ifade):
             return _GIZLI
+        tarihli = tarih_metni(satir)  # "09/18 - 09/22" bölünmeden önce dört haneli yıla çevrilmelidir.
+        if not ifade and re.search(YIL, tarihli) and all(self._guvenli(p, yillar) for p in (satir, *_PARCA.split(tarihli))):
+            return satir.strip(" ,;|•")
         sinirlar = [0, *(x for m in _PARCA.finditer(satir) for x in m.span()), len(satir)]
         parcalar = list(zip(sinirlar[::2], sinirlar[1::2]))
         guvenli = [self._guvenli(satir[a:b], yillar) for a, b in parcalar]
         for no, (a, b) in enumerate(parcalar):
-            ilgili = _var(ifade, satir[a:b]) if ifade else re.search(_YIL, satir[a:b])
+            ilgili = _var(ifade, satir[a:b]) if ifade else re.search(YIL, tarih_metni(satir[a:b]))
             if not (ilgili and guvenli[no]):
                 continue
             bas = son = no
@@ -1183,6 +1108,29 @@ _DEVAM = re.compile(
     r"(?<!\w)(?:öğrenci\w*|halen|hâlen|devam\w*|günümüz|sınıf\w*|terk|present|ongoing|student)(?!\w)"
 )
 
+# Eğitimin tamamlanmadığını söyleyen ifadeler. `aday` süren eğitim olabilir; `basvuru` henüz başlamamıştır.
+_TAMAMLANMAMIS = re.compile(
+    r"(?<!\w)(?:(?P<aday>aday(?:[ıi](?:y[ıi]m)?|[ıi]m|lığı\w*|(?!\s*\w))|cand[iı]date(?!\s+(?!(?:[iı]n|at|of)\s)\w)|[iı]n\s+progress|sürüyor|tez\s+aşamasında)"
+    r"|(?P<basvuru>başvur(?:dum|du|uyorum|uldu|u(?:m|su\w*)?)|appl[iı]ed\s+(?:to|for))"
+    r"|(?:yarım\s+|yarıda\s+)?bırak(?:tı\w*|mış\w*|ıldı|ılmış\w*)|(?:yarım|yarıda)\s+kal(?:dı\w*|mış(?!\s*\w))|yarım(?=\W*$)"
+    r"|kay(?:ıt|dı\w*)\s+dondurma|dondu(?:rdu\w*|ruldu|r(?:ul)?muş\w*(?!\s+(?!durum)\w))?|tamamla(?:n|na|ya)?ma(?:dı|mış|dan)\w*"
+    r"|bitire?me(?:di|miş)\w*|bitmedi|diploma\w*\s+(?:yok|alma(?:dı|mış)\w*|alamadı\w*)|(?:beklenen|tahmini)\s+mezuniyet|mezuniyet\s+aşamasında\w*"
+    r"|kay(?:ıt|dı\w*)\s+sil(?:dir|in)\w*|(?:okul|üniversite|program|bölüm)\w*d[ae]n\s+(?:ayrıl|çekil)(?:dı|di|mış|miş)\w*"
+    r"|(?:eğitim|öğrenim|okul)\w*\s+ara\s+ver\w+|expected\s+graduat[iı]on|pursu[iı]ng|mezun\w*\s+(?:değ[iı]l\w*|ol(?:a|un)?ma(?:dı|mış)\w*)"
+    r"|dropped\s+out|(?:not|never)\s+(?:completed|f[iı]n[iı]shed)|(?:[iı]ncomplete|unf[iı]n[iı]shed)(?!\s+\w)|w[iı]thdrew)(?!\w)"
+)
+_OKUL_SOZU = re.compile(r"(?<!\w)(?:eğitim|öğrenim|okul|bölüm|program|üniversite|fakülte|kayıt|kayd|tez)\w*")
+_EK_SOZ = frozenset("bu henüz yapıldı yaptım yapılmıştır olarak değerlendiriliyor in at of".split())
+# Derecenin kendisi olmayan programlar ve konu adları: "Yandal programını tamamlamadım", "Lisans tezi: Aday ilaçlar"
+_BASKA_KONU = re.compile(
+    r"(?<!\w)(?:(?:okul|üniversite|fakülte)\w*\s+(?:takım|kulü[bp]|koro|dergi|gazete)|erasmus|değişim|yaz\s|kurs|sertifika|yan\s?dal|(?:çift\s)?ana\s?dal|doçent|doktora\s+sonrası"
+    r"|burs\w*\s+(?:programına\s+)?başvur|(?:tez|proje|konu|ders|ödül|danışman)\w*\s*:)"
+)
+_EGITIM_PARCASI = re.compile(r"[,;|•()]|\s[-–—/]\s|\.\s")
+_ANILAN_DERECE = re.compile(
+    "|".join(rf"(?P<d{no}>(?<!\w)(?:{desen}{'|doctoral' if no == _DOKTORA else ''})\w{{0,8}})" for desen, no in _DERECELER)
+)
+
 
 def _dereceler(metin: str) -> tuple[list[int], str]:
     """Metindeki dereceleri ve derece ifadeleri çıkarılmış metni döndürür."""
@@ -1310,14 +1258,49 @@ def _egitim_degerlendir(gereksinim: _Egitim, cv: CVYapisi, kaynak: _Kaynak, refe
     return _en_iyi(bulgular)
 
 
+def _tamamlanmamis(kayit: EgitimBilgisi, baglam: list[str]) -> Literal["aday", "yarida"] | None:
+    """Kaydın kendi derecesi için "doktora adayı", "yarım bıraktım" gibi bir ifade var mı?
+
+    "Lisans mezunu, doktora adayı" lisansı düşürmez: ifade kendi parçasındaki dereceye, orada yoksa
+    en son anılan dereceye aittir. Derece anmayan parçanın eğitimle ilgili olması gerekir.
+    """
+    kendi = set(_dereceler(kayit.derece or "")[0] or _dereceler(kayit.program or "")[0])
+    kendi_adlari = _EK_SOZ | set(_kelimeler(f"{kayit.program or ''} {kayit.kurum or ''}"))
+    son_derece, aday = None, False
+    for no, satir in enumerate(map(kucuk_harf, baglam)):
+        if no and kayit.kurum and "üniversite" in satir and not _var(kayit.kurum, satir):
+            break  # Modelin çıkarmadığı başka bir eğitim başlıyor.
+        for parca in _EGITIM_PARCASI.split(satir):
+            anilanlar = [(d.start(), int(d.lastgroup[1:])) for d in _ANILAN_DERECE.finditer(parca)]
+            kalan = _kelimeler(_OKUL_SOZU.sub(" ", _TAMAMLANMAMIS.sub(" ", parca)))
+            ilgisiz = any(not k.isdigit() and k not in kendi_adlari for k in kalan)
+            okulsuz = not _OKUL_SOZU.search(parca)
+            for m in () if _BASKA_KONU.search(parca) else _TAMAMLANMAMIS.finditer(parca):
+                # Kendinden önceki en yakın derece, yoksa parçadaki ilk derece
+                derece = anilanlar[max(bisect_left(anilanlar, (m.start(),)) - 1, 0)][1] if anilanlar else son_derece
+                if derece and kendi and derece not in kendi:
+                    continue
+                if not anilanlar and ilgisiz and (m["aday"] or m["basvuru"] or okulsuz):
+                    continue  # "Yılın girişimi ödülü adayı", "İşi yarım bıraktım"
+                # "Lisans adayı" henüz kayıtlı olmayabilir; doktora adayı yeterliği geçmiş öğrencidir.
+                if not m["aday"] or (m["aday"].startswith("aday") and (derece or min(kendi, default=None)) != _DOKTORA):
+                    return "yarida"
+                aday = True
+            son_derece = anilanlar[-1][1] if anilanlar else son_derece
+    return "aday" if aday else None
+
+
 def _mezuniyet(
-    kayit: EgitimBilgisi, baglam: list[str], araliklar: list[_Aralik], referans: date
+    kayit: EgitimBilgisi, baglam: list[str], araliklar: list[Aralik], referans: date
 ) -> Literal["mezun", "suruyor", "belirsiz"]:
     """Mezuniyet yalnızca kaydın kendi satırlarındaki bilgiye dayanır."""
     normal = satirli_normalize("\n".join(baglam))
     bas, bit = kayit.baslangic_tarihi, kayit.bitis_tarihi
     if re.search(r"(?<!\w)terk(?!\w)", normal):
         return "belirsiz"
+    if tamamlanmamis := _tamamlanmamis(kayit, baglam):
+        bitti = (bit and bit <= referans) or any(a.bit and a.bit.yil < referans.year for a in araliklar)
+        return "suruyor" if tamamlanmamis == "aday" and not bitti else "belirsiz"
     if _DEVAM.search(normal):
         return "suruyor"
     if araliklar:
@@ -1506,7 +1489,7 @@ def _ilgili_mi(
     return bool(zorunlular) and eslesen >= min(2, len(zorunlular))
 
 
-def _kesin_aylar(aralik: _Aralik, referans: date) -> set[int]:
+def _kesin_aylar(aralik: Aralik, referans: date) -> set[int]:
     """Aralığın kesin kapsadığı ay numaraları.
 
     Yalnızca yıl yazan tarihlerde kesin olan en kısa süre alınır

@@ -2,6 +2,7 @@
 
 import json
 import re
+import time
 import zlib
 
 import pytest
@@ -510,7 +511,7 @@ def test_manuel_ilan_indekste_aranabilir(ilanlar):
 
 # --- Ortak doğrulama katmanı: olumsuzluk, korunan özellik, ana dil (PROJ-04 öncesi) ---
 
-from core.rag import ifade_geciyor, olumsuz_ifade_iceriyor  # noqa: E402
+from core.rag import ifade_geciyor, mantiksal_satirlar, olumsuz_ifade_iceriyor  # noqa: E402
 
 
 def _dogrula(satirlar, **alanlar):
@@ -772,3 +773,245 @@ def test_birinci_kisi_korunan_ozellik_yakalanir(metin):
 )  # fmt: skip
 def test_birinci_kisi_kurallari_mesleki_ifadeyi_engellemez(metin):
     assert not korunan_ozellik_iceriyor(metin)
+
+
+# --- Alt satırdaki "henüz" ve tekrarlı metinde olumsuzluk denetimi ---
+
+
+@pytest.mark.parametrize(
+    "alt_satir",
+    ["Henüz sertifikam yok", "Henüz sertifikam yok.", "HENÜZ SERTİFİKAM YOK", "Henuz sertifikam yok", "Henüz yayınım yok",
+     "Henüz iş deneyimim yok", "Henüz mezun değilim", "Henüz Kubernetes bilmiyorum", "Henüz Almanca öğreniyorum",
+     "Henüz AWS sertifikam yok", "Henüz Kubernetes'i bilmiyorum", "Henüz Kubernetes deneyimim yok", "Henüz ehliyet almadım"],
+)  # fmt: skip
+def test_kendi_konusu_olan_henuz_satiri_ustteki_becerileri_olumsuz_yapmaz(alt_satir):
+    metin = f"Python, Java\n{alt_satir}"
+    assert mantiksal_satirlar(metin) == metin.split("\n")
+    assert all(ifade_geciyor(b, metin, olumsuzu_reddet=True) for b in ("Python", "Java"))
+
+
+@pytest.mark.parametrize(
+    "alt_satir",
+    ["henüz bilmiyorum", "Henüz bilmiyorum", "henüz öğreniyorum", "henüz deneyimim yok", "henüz hiç kullanmadım",
+     "henüz yeterince bilmiyorum", "henüz çok iyi bilmiyorum", "henüz tam olarak bilmiyorum", "henüz hakim değilim",
+     "henüz bu konuda deneyimsizim", "henüz bunları bilmiyorum",
+     "henüz kullanma fırsatım olmadı", "henüz öğrenme aşamasındayım", "henuz ogreniyorum", "henüz yetkin değilim",
+     "henüz başlangıç seviyesindeyim", "henüz derinlemesine bilmiyorum", "henüz net bilmiyorum",
+     "henüz pratiğim yok", "henüz kullanma becerim yok", "henüz Java kadar bilmiyorum", "Henüz Docker'ı bilmiyorum",
+     "henüz api yazmadım", "henüz anlayışım yok",
+     "henüz denemem yok", "henüz kabiliyetim yok", "henüz Java bilgimle kullanmadım",
+     "henüz", "bilmiyorum", "yok", "konusunda deneyimim yok"],
+)  # fmt: skip
+def test_alt_satira_kaymis_olumsuz_yuklem_ustteki_beceriye_aittir(alt_satir):
+    metin = f"Python, Docker\n{alt_satir}"
+    assert mantiksal_satirlar(metin) == [metin.replace("\n", " ")]
+    assert not ifade_geciyor("Docker", metin, olumsuzu_reddet=True)
+
+
+@pytest.mark.parametrize(
+    ("alt_satir", "kalan"),
+    [("Henüz İzmir ofisimiz yok", ["Python", "Java"]), ("henüz aranmamaktadır", []), ("henüz zorunlu değil", []), ("aranmamaktadır", []),
+     ("bilgisi gerekmez", []), ("Docker bilgisi gerekmez", ["Python", "Java"])],
+)  # fmt: skip
+def test_ilanda_alt_satirdaki_olumsuzluk_yalnizca_kendi_sartini_dusurur(alt_satir, kalan):
+    ilan = manuel_ilan_olustur(f"Aranan nitelikler:\n- Python, Java\n{alt_satir}", baslik="Geliştirici")
+    sartlar = [Gereksinim(ifade=b, kanit="Python, Java") for b in ("Python", "Java")]
+    sonuc = kanitlari_dogrula(ilan, IlanGereksinimleri(zorunlu_beceriler=sartlar))
+    assert [m.ifade for m in sonuc.zorunlu_beceriler] == kalan
+
+
+@pytest.mark.parametrize(
+    ("ifade", "metin", "beklenen"),
+    [("Python", "Java bilmiyorum, Python", True), ("Python", "Java deneyimim yok, Python, Go", True),
+     ("Python, Java", "Biliyorum Python, Java bilmiyorum", False)],
+)  # fmt: skip
+def test_olumsuzluk_virgulle_ayrilan_parcada_kalir(ifade, metin, beklenen):
+    assert ifade_geciyor(ifade, metin, olumsuzu_reddet=True) is beklenen
+
+
+@pytest.mark.parametrize(
+    ("metin", "beklenen"),
+    [("Go, " * 7000 + "bilmiyorum", False), ("Go, " * 7000 + "biliyorum", True), ("Go " * 9000 + "bilmiyorum", False),
+     ("Go bilmiyorum; " * 1900, False), ("Go bilmiyorum; " * 1900 + "Go biliyorum", True)],
+    ids=["virgullu", "olumlu", "virgulsuz", "cumleler", "sonda_olumlu"],
+)  # fmt: skip
+def test_tekrarli_metinde_olumsuzluk_denetimi_yavaslamaz(metin, beklenen):
+    bas = time.perf_counter()
+    assert ifade_geciyor("Go", metin, olumsuzu_reddet=True) is beklenen
+    assert time.perf_counter() - bas < 3
+
+
+# --- Üst satıra açıkça gönderme yapan uzun olumsuz satır ---
+
+
+@pytest.mark.parametrize(
+    "alt_satir",
+    ["henüz bu konuda yeterli deneyimim yok", "henüz bu konuda hiç deneyimim yok", "bu konuda yeterli deneyimim bulunmuyor",
+     "konusunda herhangi bir deneyimim yok", "ile ilgili hiçbir tecrübem bulunmamaktadır", "Bu araçları henüz bilmiyorum",
+     "Bu konuda deneyimim yok.", "HENÜZ BU KONUDA YETERLİ DENEYİMİM YOK", "henuz bu konuda yeterli tecrubem yok",
+     "Bunları daha önce hiç kullanmadım", "Bu alanda yeterince yetkin değilim", "bu teknolojileri kullanma imkânım olmadı",
+     "hakkında detaylı bilgim bulunmuyor", "Bu konuda Docker deneyimim yok", "bu konuda kendimi yeterli görmüyorum",
+     "Bu alanda hiç tecrübem olmadı", "bunlarla ilgili hiçbir deneyime sahip değilim", "Şu an için bu araçlara hakim değilim",
+     "henüz bu teknolojileri öğrenme fırsatı bulamadım", "Söz konusu teknolojilerde tecrübem bulunmamaktadır",
+     "Bunların hiçbirini kullanmıyorum", "Şimdiye kadar bu programları hiç denemedim", "Bu platformlarda hiç çalışmadım",
+     "Bu iki dilde yeterli bir becerim yok", "Bu konuda çok bilgili değilim", "Bu konuda henüz deneyimim henüz yok",
+     "Bunları sadece duydum, hiç kullanmadım", "Bu araçları tanımıyorum, deneyimim yok", "bu konuda yeterince tecrübe kazanamadım",
+     "bu araçla şimdiye dek hiç çalışmadım", "Bu dilleri iyi derecede bilmiyorum", "ile çalışma fırsatım henüz olmadı",
+     "Bu yazılımları kullanmayı bilmiyorum", "Bu konuda hiçbir fikrim yok"],
+)  # fmt: skip
+def test_ust_satira_gonderme_yapan_niteliksiz_yokluk_beceriyi_dusurur(alt_satir):
+    metin = f"Python, Docker\n{alt_satir}"
+    assert mantiksal_satirlar(metin) == [metin.replace("\n", " ")]
+    assert not any(ifade_geciyor(b, metin, olumsuzu_reddet=True) for b in ("Python", "Docker"))
+
+
+def _becerileri_korur(alt_satir):
+    metin = f"Python, Docker\n{alt_satir}"
+    return mantiksal_satirlar(metin) == metin.split("\n") and all(ifade_geciyor(b, metin, True) for b in ("Python", "Docker"))
+
+
+def test_ticari_amacla_kullanmamak_beceriyi_dusurmez():
+    for satir in ("Bu araçları ticari amaçla kullanmadım", "Bunları ticari olarak hiç kullanmadım", "henüz ticari amaçla kullanmadım"):
+        assert _becerileri_korur(satir), satir
+
+
+def test_satis_deneyimi_olmamasi_yalnizca_satisi_sinirlar():
+    for satir in ("Bu alanda satış deneyimim yok", "Bu alanda satış deneyimim olmadı", "bu konuda pazarlama tecrübem bulunmuyor"):
+        assert _becerileri_korur(satir), satir
+    assert not ifade_geciyor("satış deneyimi", "Python, Docker\nBu alanda satış deneyimim yok", True)
+
+
+def test_is_ortaminda_kullanmamak_beceriyi_dusurmez():
+    for satir in ("İş ortamında hiç kullanmadım", "bu teknolojiyi iş ortamında hiç kullanmadım", "henüz iş ortamında kullanmadım",
+                  "Bunları iş hayatında kullanmadım", "henüz canlıda kullanmadım", "henüz cloud ortamında kullanmadım", "Henüz şirket ortamında çalışmadım",
+                  "henüz Linux'ta kullanmadım"):  # fmt: skip
+        assert _becerileri_korur(satir), satir
+
+
+def test_profesyonel_projede_kullanmamak_beceriyi_dusurmez():
+    for satir in ("Profesyonel projede kullanma fırsatım olmadı", "henüz profesyonel bir projede kullanma fırsatım olmadı",
+                  "henüz profesyonel olarak kullanmadım", "konusunda profesyonel deneyimim yok", "Bu araçlarda profesyonel deneyimim olmadı"):  # fmt: skip
+        assert _becerileri_korur(satir), satir
+
+
+@pytest.mark.parametrize("satir", ["kullanarak bir proje geliştirmedim", "bu konuda pratik deneyimim yok", "Bu alanda uygulamalı tecrübem yok", "Bu konuda hiç proje yapmadım",
+                                   "Bunları okulda kullandım, deneyimim yok", "Bunları okulda kullandım, iş deneyimim yok"])
+def test_uygulama_deneyimi_olmamasi_beceriyi_dusurmez(satir):
+    assert _becerileri_korur(satir)
+
+
+@pytest.mark.parametrize(
+    "sinir", ["iş ortamında hiç kullanmadım", "ticari amaçla kullanmadım", "profesyonel deneyimim yok", "profesyonel projede kullanma fırsatım olmadı"]
+)
+def test_parantezdeki_deneyim_siniri_listelenen_beceriyi_dusurmez(sinir):
+    metin = f"Beceriler: Python, Docker ({sinir}), Git"
+    assert all(ifade_geciyor(b, metin, True) for b in ("Python", "Docker", "Git"))
+    assert not ifade_geciyor("profesyonel", metin, True) and not ifade_geciyor("iş ortamında", metin, True)
+
+
+def test_parantezdeki_yokluk_beceriyi_dusurur():
+    for yokluk in ("bilmiyorum", "hiç kullanmadım", "deneyimim yok"):
+        assert not ifade_geciyor("Docker", f"Beceriler: Python, Docker ({yokluk}), Git", True)
+
+
+@pytest.mark.parametrize("cumle", ["Docker'ı profesyonel projede kullanma fırsatım olmadı", "Docker ile profesyonel deneyimim olmadı", "Docker ile kesinti deneyimi olmadı"])
+def test_ayni_satirdaki_deneyim_siniri_yeni_kayip_olusturmaz(cumle):
+    assert ifade_geciyor("Docker", cumle, True)
+
+
+@pytest.mark.parametrize("cumle", ["Docker kullanma fırsatım olmadı", "Docker konusunda deneyimim olmadı"])
+def test_ayni_satirdaki_gecmis_zamanli_yokluk_olumsuzdur(cumle):
+    assert not ifade_geciyor("Docker", cumle, True)
+
+
+@pytest.mark.parametrize(
+    "alt_satir",
+    ["Satış alanında henüz iş deneyimim yok", "Seyahat engelim yok", "Sigara kullanmıyorum", "Askerlikle ilişiğim bulunmamaktadır",
+     "Bu projede hiçbir hata yaşanmadı", "Sabıka kaydım bulunmamaktadır", "Kubernetes konusunda yeterli deneyimim yok",
+     "Takım içinde hiçbir sorun yaşamadım", "Bu konuda hiçbir şikâyet almadım", "Bu alanda hata yapmadım", "Bu konuda sertifikam yok",
+     "Bu konuda bilgi eksiğim yok", "Bu konuda desteğe ihtiyacım yok", "Bu alanda kötü bir deneyimim yok",
+     "Bu araçları artık kullanmıyorum", "Bu alanda henüz Kubernetes bilmiyorum", "Bu alanda yöneticilik deneyimim yok",
+     "Bu programı geliştirirken hazır şablon kullanmadım", "Bu araçları öğrenmeden proje geliştirmedim",
+     "Bunların dışında yabancı dil bilmiyorum", "- Bu konuda yeterli deneyimim yok"],
+)  # fmt: skip
+def test_bagimsiz_uzun_olumsuz_satir_ustteki_beceriyi_dusurmez(alt_satir):
+    assert _becerileri_korur(alt_satir)
+
+
+@pytest.mark.parametrize("ust", ["Docker ile servis geliştirdim", "Docker ile çalıştım", "Docker kullanıyorum", "Docker."])
+def test_tamamlanmis_olumlu_cumle_alttaki_gondermeyle_dusmez(ust):
+    assert ifade_geciyor("Docker", f"{ust}\nBu konuda deneyimim yok", olumsuzu_reddet=True)
+
+
+def test_gondermeli_satir_yalnizca_bir_ust_satira_baglanir():
+    metin = "Java\nDocker, Yönetim\nbu konuda yeterli deneyimim yok\nGit"
+    assert [b for b in ("Java", "Docker", "Yönetim", "Git") if ifade_geciyor(b, metin, True)] == ["Java", "Git"]
+
+
+@pytest.mark.parametrize(
+    "metin",
+    ["Docker\n" + "bu konuda " * 3000 + "deneyimim yok", "Docker\nhenüz " + "projede " * 3700 + "bilmiyorum",
+     "Docker\n" + "henüz " * 5000 + "yok", "Docker\nbu " + "a" * 30000 + " yok", "Docker\n" + "bu konuda deneyimim yok\n" * 1250],
+    ids=["gonderme", "ortam", "giris", "uzun_kelime", "cok_satir"],
+)  # fmt: skip
+def test_gondermeli_satir_denetimi_uzun_metinde_yavaslamaz(metin):
+    bas = time.perf_counter()
+    mantiksal_satirlar(metin)
+    assert time.perf_counter() - bas < 1
+
+
+# --- Deneyim sınırı, açık bilmeme ve genel deneyim yokluğu ---
+
+
+@pytest.mark.parametrize("satir", ["İş ortamında deneyimim yok", "henüz iş deneyimim yok", "Profesyonel deneyimim yok", "henüz profesyonel deneyimim yok", "deneyimim profesyonel değil"])
+def test_is_ve_profesyonel_deneyim_eksikligi_beceri_eksikligi_degildir(satir):
+    assert _becerileri_korur(satir)
+
+
+@pytest.mark.parametrize(
+    "satir", ["bilmiyorum", "Bu araçları hiç bilmiyorum", "Bu konuda bilgim yok", "henüz pratik olarak bilmiyorum", "henüz profesyonelce bilmiyorum", "konusunda pratik bilgim yok"]
+)
+def test_bilmedigini_acikca_belirten_satir_beceriyi_dusurur(satir):
+    assert not ifade_geciyor("Docker", f"Python, Docker\n{satir}", True)
+    assert not ifade_geciyor("Docker", f"Python, Docker ({satir})", True)
+
+
+@pytest.mark.parametrize("yokluk", ["Deneyimim yok", "Henüz deneyimim yok", "Hiç tecrübem yok.", "henüz deneyimim bulunmuyor"])
+def test_genel_deneyim_yoklugu_baglamina_gore_yorumlanir(yokluk):
+    """Boş satırla ayrılan veya olumlu beyanı izleyen genel cümle, üstteki beceriyi anlatmaz; hemen altındaki anlatır."""
+    for metin in (f"Beceriler\nPython, Docker\n\n{yokluk}", f"Beceriler\nPython, Docker\n\nDeneyim\n{yokluk}", f"Docker biliyorum\n{yokluk}", f"Docker kullandım\n{yokluk}"):
+        assert ifade_geciyor("Docker", metin, True), metin
+        assert not any("Docker" in s and yokluk in s for s in mantiksal_satirlar(metin))
+    # Her satırın arası boşsa boş satır ayırmaz; "ilgileniyorum" beceri beyanı değildir.
+    for metin in (f"Python, Docker\n{yokluk}", f"Beceriler\n\nPython, Docker\n\n{yokluk}", f"Docker ile ilgileniyorum\n{yokluk}"):
+        assert not ifade_geciyor("Docker", metin, True), metin
+
+
+def test_boslukla_ayrilan_acik_gonderme_yine_ustteki_beceriyi_anlatir():
+    for satir in ("bu konuda deneyimim yok", "bilmiyorum"):
+        assert not ifade_geciyor("Docker", f"Beceriler\nPython, Docker\n\n{satir}", True)
+
+
+# --- Beceri bilgisi, uygulama deneyimi ve profesyonel deneyim ayrıdır ---
+
+
+@pytest.mark.parametrize(
+    "cumle",
+    ["Docker biliyorum. Deneyimim yok.", "Docker bilgim var ancak profesyonel deneyimim yok.", "Docker bilgim var, profesyonel deneyimim yok",
+     "Docker bilgisine sahibim, iş deneyimim yok", "Docker hakkında bilgi sahibiyim, hiç deneyimim yok", "Docker bilgim mevcut, iş ortamında kullanmadım",
+     "Docker öğrendim, iş ortamında kullanmadım", "Docker kullanabiliyorum, profesyonel deneyimim yok"],
+)  # fmt: skip
+def test_bilgi_beyani_deneyim_eksikligiyle_silinmez(cumle):
+    assert ifade_geciyor("Docker", cumle, True)
+    assert not ifade_geciyor("profesyonel deneyim", cumle, True) and not ifade_geciyor("iş deneyimi", cumle, True)
+
+
+@pytest.mark.parametrize(
+    "cumle",
+    ["Docker kullanmayı bilmiyorum.", "Docker'ı profesyonel düzeyde bilmiyorum, hiç kullanmadım.", "Docker konusunda deneyimim bulunmuyor.",
+     "Docker bilgim yok, Python bilgim var", "Docker bilmiyorum, Python bilgisine sahibim", "Docker bilmiyorum, Python öğrendim", "Docker kullanamıyorum"],
+)  # fmt: skip
+def test_bilgi_beyani_icermeyen_olumsuz_cumle_beceri_kaniti_degildir(cumle):
+    assert not ifade_geciyor("Docker", cumle, True)
+    # Beceri ayrıca listelenmişse cümle onu silmez.
+    assert ifade_geciyor("Docker", f"Beceriler: Python, Docker\nHakkımda\n{cumle}", True)

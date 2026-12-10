@@ -47,7 +47,7 @@ Kurulum, çalıştırma ve test yönergeleri için README.md dosyasındaki [7. K
 | RAG + hibrit arama + değerlendirme (H5) | Kısmen: RAG hazır, eval yok | core/rag.py, data/ilanlar.json, tests/test_rag.py | sadakat: — · kaynak isabeti: — (ölçülmedi) |
 | Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Belgeler hazırlandı | AGENTS.md, docs/spec.md | 2 teknik belge |
 | Araç çağıran ajan + bütçe / MCP (H7) | Hayır, kapsam dışı | — | Ödev "RAG veya araçlar" diyor, RAG seçildi; otomatik başvuru kapsam dışı |
-| Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/ (planlandı; şu an boş) | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
+| Eval seti + CI + red team + tracing (H8) | Kısmen: CI var | .github/workflows/ci.yml, evals/cv_cikarim/ (geliştirme seti ölçüldü; ayrılmış set çalıştırılmadı) | eval: —/— (hedef ≥ 30, en az 5 zorlayıcı) · red team: —/8 |
 | ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen: README §11 | README §11, docs/kullanim_senaryosu.md (planlandı) | geri ödeme ayı: — |
 
 "(planlandı)" işaretli dosya yolları henüz repoda yoktur ve mevcut kanıt değildir; işaretsiz yollar repoda bulunan dosyalardır.
@@ -65,7 +65,11 @@ PROJ-04 güncel sonucu (06.12.2026): Python 3.12.16 ile 1149 test başarılı.
 Streamlit başlangıç ekranı başarıyla açıldı.
 Bu sonuçlar LLM eval sonucu değildir.
 
-Eval seti ve red team henüz çalıştırılmadı, sonuç alanları ölçüm yapılınca doldurulacak. Hedef: en az 30 vaka (en az 5'i zorlayıcı), kaynak: Faker ile sentetik CV'ler + data/ilanlar.json; red team en az 8 saldırı.
+2.5c A/B/C entegrasyonu sonrası son tam test sonucu: `python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py` ile 2906 passed, 1 skipped. Bu komut ayrılmış değerlendirme setini çalıştırmaz; bu sonuç da LLM eval sonucu değildir.
+
+CV kaynak denetimi için geliştirme setiyle çevrimdışı ölçüm ve 180 sentetik senaryoluk kayıt bölme ölçümü (B-dar) yapıldı (ayrıntı: evals/README.md). Kayıt bölme ölçümünde G-D grubunda 360/360 alan korundu; G-E grubunda 136 alanda bilgi kaybı ve 4 tam sızma bulundu. Bu sorunlar 2.5c öncesi sürümde de vardı; 2.5c yeni bir gerileme oluşturmadı. Ayrılmış set henüz çalıştırılmadı; etiket kontrolü (Elif Yıldız) bekleniyor.
+
+LLM eval seti ve red team henüz çalıştırılmadı, sonuç alanları ölçüm yapılınca doldurulacak. Hedef: en az 30 vaka (en az 5'i zorlayıcı), kaynak: Faker ile sentetik CV'ler + data/ilanlar.json; red team en az 8 saldırı.
 
 ### Eval metrikleri
 
@@ -151,6 +155,8 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 2. Eval, red-team ve maliyet ölçümleri henüz yapılmadı.
 3. Başlıksız isimler ve çok satırlı adresler maskelenmeyebilir; yanlış pozitif ve yanlış negatif riski bulunuyor.
 4. 70 puanlık uyum eşiği geçicidir ve kalibre edilmemiştir; ayrıntılar ve devredilen işler aşağıdaki PROJ-04 bölümündedir.
+5. 2.5c'nin A/B/C entegrasyonu tamamlandı; önerilen B-dar kuralı kaynak koda uygulanmadı. Kayıt bölmede bilinen bilgi kayıpları ("Yetenekler: Excel, SAP" satırı, kök nedeni kesinleşmedi; başlık ile tarih arasındaki tarihsiz iş kayıtları) ve sentetik ölçümdeki 4 tam sızma devam ediyor; bunlar 2.5c öncesi sürümde de vardı.
+6. Ayrılmış değerlendirme seti çalıştırılmadı; Elif Yıldız'ın etiket kontrolü bekleniyor.
 
 
 ### PROJ-02 — CV işleme ve güvenlik doğrulaması
@@ -272,6 +278,7 @@ Skor 85,0 çıktı ve onaylı paket oluşturulup doğrulandı. Skor eksik gereks
 - CV alıntısındaki kelimelerden oluşan bir ifade, ilandaki gereksinim adını taşımıyorsa da "kanıtsız" sayılır.
 - "Lisans mezunu veya 5 yıl deneyim" gibi farklı türden seçenekler tek maddede gelirse puanlanmaz ve uyarı verilir; model bunları ayrı maddelere bölerse ikisi de şart sayılabilir.
 - Şart sınıflandırması ağırlıklı olarak Türkçe kalıplara dayanır.
+- Beceri (ör. Docker) ile "profesyonel deneyim" şartı ayrı değerlendirilmelidir: "henüz profesyonel olarak kullanmadım" beceri kanıtını düşürmez. Kısaltılmış "profesyonel" şartıyla ilgili bilinen bir sınırlama vardır.
 - 120 sn'lik varsayılan sınır yavaş ücretsiz modellerde işlemi kesebilir. Takılan DNS sorgusu sınırı bir miktar aşabilir.
 
 **Devredilen sorumluluklar**

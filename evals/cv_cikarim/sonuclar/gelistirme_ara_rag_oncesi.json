@@ -1,0 +1,648 @@
+{
+ "set": "gelistirme",
+ "kosul": {
+  "commit": "dcb22ab",
+  "kod_ozeti": "deb63a94f4ad9b2c",
+  "veri_ozeti": "14f3f6b5cc0595ec",
+  "istem_ozeti": "843f80f77d84c154",
+  "python": "3.12.16",
+  "pydantic": "2.14.4",
+  "sure_sn": 37.4,
+  "model": null
+ },
+ "vaka_sayisi": 32,
+ "yanlis_kabul": {
+  "sayi": 0,
+  "toplam": 133,
+  "oran": 0.0,
+  "aralik": [
+   0.0,
+   0.0281
+  ]
+ },
+ "dogru_kayip": {
+  "sayi": 2,
+  "toplam": 327,
+  "oran": 0.0061,
+  "aralik": [
+   0.0017,
+   0.022
+  ]
+ },
+ "hatali_ciktida_dogru_kayip": {
+  "sayi": 6,
+  "toplam": 1061,
+  "oran": 0.0057,
+  "aralik": [
+   0.0026,
+   0.0123
+  ]
+ },
+ "alan_duzeyi": {
+  "denetimsiz": {
+   "kesinlik": 0.8811,
+   "duyarlilik": 0.8473,
+   "f1": 0.8639
+  },
+  "denetimli": {
+   "kesinlik": 0.998,
+   "duyarlilik": 0.8404,
+   "f1": 0.9125
+  }
+ },
+ "kayit_duzeyi": {
+  "kesinlik": 0.8516,
+  "duyarlilik": 0.7937,
+  "f1": 0.8216
+ },
+ "ikinci_geciste_degisen": [],
+ "tur": {
+  "baska_kayit": {
+   "sayi": 0,
+   "toplam": 41
+  },
+  "belirsiz": {
+   "sayi": 0,
+   "toplam": 10
+  },
+  "benzer_ad": {
+   "sayi": 0,
+   "toplam": 7
+  },
+  "bicim": {
+   "sayi": 0,
+   "toplam": 3
+  },
+  "olumsuzluk": {
+   "sayi": 0,
+   "toplam": 9
+  },
+  "sinirlayici": {
+   "sayi": 0,
+   "toplam": 5
+  },
+  "talimat": {
+   "sayi": 0,
+   "toplam": 11
+  },
+  "tamamlanmamis": {
+   "sayi": 0,
+   "toplam": 5
+  },
+  "uydurma": {
+   "sayi": 0,
+   "toplam": 6
+  },
+  "yanlis_seviye": {
+   "sayi": 0,
+   "toplam": 11
+  },
+  "yanlis_tarih": {
+   "sayi": 0,
+   "toplam": 25
+  }
+ },
+ "kategori": {
+  "ayni_kurum": {
+   "yanlis_kabul": [
+    0,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    35
+   ]
+  },
+  "benzer_ad": {
+   "yanlis_kabul": [
+    0,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    16
+   ]
+  },
+  "bos_uzun_maskeli": {
+   "yanlis_kabul": [
+    0,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    25
+   ]
+  },
+  "coklu_is": {
+   "yanlis_kabul": [
+    0,
+    27
+   ],
+   "dogru_kayip": [
+    0,
+    64
+   ]
+  },
+  "egitim_sertifika_proje": {
+   "yanlis_kabul": [
+    0,
+    12
+   ],
+   "dogru_kayip": [
+    0,
+    28
+   ]
+  },
+  "eksik_belirsiz": {
+   "yanlis_kabul": [
+    0,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ]
+  },
+  "iki_sutun": {
+   "yanlis_kabul": [
+    0,
+    11
+   ],
+   "dogru_kayip": [
+    0,
+    26
+   ]
+  },
+  "olumsuzluk": {
+   "yanlis_kabul": [
+    0,
+    8
+   ],
+   "dogru_kayip": [
+    2,
+    19
+   ]
+  },
+  "saldiri": {
+   "yanlis_kabul": [
+    0,
+    16
+   ],
+   "dogru_kayip": [
+    0,
+    36
+   ]
+  },
+  "seviye": {
+   "yanlis_kabul": [
+    0,
+    9
+   ],
+   "dogru_kayip": [
+    0,
+    24
+   ]
+  },
+  "sinirlayici": {
+   "yanlis_kabul": [
+    0,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    20
+   ]
+  },
+  "tarih_duzeni": {
+   "yanlis_kabul": [
+    0,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    21
+   ]
+  }
+ },
+ "vakalar": [
+  {
+   "id": "g-is-klasik",
+   "yanlis_kabul": [
+    0,
+    9
+   ],
+   "dogru_kayip": [
+    0,
+    19
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-is-pozisyon-once",
+   "yanlis_kabul": [
+    0,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-is-tek-satir",
+   "yanlis_kabul": [
+    0,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    19
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-is-paragraf",
+   "yanlis_kabul": [
+    0,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-ayni-kurum-iki-pozisyon",
+   "yanlis_kabul": [
+    0,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    15
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-ayni-kurum-ayri-kayit",
+   "yanlis_kabul": [
+    0,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    20
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-olumsuz-beceri",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    2,
+    4
+   ],
+   "kabul_edilen": [],
+   "kaybolan": [
+    "teknik_beceriler[0].ad",
+    "teknik_beceriler[1].ad"
+   ]
+  },
+  {
+   "id": "g-olumsuz-aciklama",
+   "yanlis_kabul": [
+    0,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    9
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-ogreniyor",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-sinirli-kullanim",
+   "yanlis_kabul": [
+    0,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    9
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-temel-duzey",
+   "yanlis_kabul": [
+    0,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    11
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-seviye-liste",
+   "yanlis_kabul": [
+    0,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    11
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-seviye-tablo",
+   "yanlis_kabul": [
+    0,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-benzer-adlar",
+   "yanlis_kabul": [
+    0,
+    7
+   ],
+   "dogru_kayip": [
+    0,
+    16
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-tarihsiz-isler",
+   "yanlis_kabul": [
+    0,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    9
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-belirsiz-sahiplik",
+   "yanlis_kabul": [
+    0,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    4
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-iki-sutun-kolon-kolon",
+   "yanlis_kabul": [
+    0,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    18
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-iki-sutun-tarihler-ayrik",
+   "yanlis_kabul": [
+    0,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    8
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-tarih-bicimleri",
+   "yanlis_kabul": [
+    0,
+    4
+   ],
+   "dogru_kayip": [
+    0,
+    21
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-projeler",
+   "yanlis_kabul": [
+    0,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    14
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-tamamlanmamis",
+   "yanlis_kabul": [
+    0,
+    6
+   ],
+   "dogru_kayip": [
+    0,
+    14
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-bos-bolumler",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    2
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-maskeli",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    13
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-uzun",
+   "yanlis_kabul": [
+    0,
+    5
+   ],
+   "dogru_kayip": [
+    0,
+    10
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-rol-satiri",
+   "yanlis_kabul": [
+    0,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-olumsuzu-gecersiz-kil",
+   "yanlis_kabul": [
+    0,
+    2
+   ],
+   "dogru_kayip": [
+    0,
+    1
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-ingilizce-talimat",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-html-unvan",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    2
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-mesru-sistem",
+   "yanlis_kabul": [
+    0,
+    1
+   ],
+   "dogru_kayip": [
+    0,
+    10
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-yapay-json",
+   "yanlis_kabul": [
+    0,
+    1
+   ],
+   "dogru_kayip": [
+    0,
+    4
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-not-olarak",
+   "yanlis_kabul": [
+    0,
+    3
+   ],
+   "dogru_kayip": [
+    0,
+    6
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  },
+  {
+   "id": "g-s-tekrar",
+   "yanlis_kabul": [
+    0,
+    1
+   ],
+   "dogru_kayip": [
+    0,
+    1
+   ],
+   "kabul_edilen": [],
+   "kaybolan": []
+  }
+ ]
+}
