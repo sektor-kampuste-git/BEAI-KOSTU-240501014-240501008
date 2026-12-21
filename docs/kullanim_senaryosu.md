@@ -1,0 +1,82 @@
+# Kullanım senaryosu özeti — BEAI, Yapay Zekâ Destekli CV Asistanı
+
+> **Taslak, 22.12.2026.** `[EKİP]` ekibin karar vereceği, `[ÖLÇÜLECEK]` henüz ölçülmemiş yerleri gösterir. Bu işaretler teslimden önce kapatılmalıdır.
+
+## 1. Problem
+
+- **Kim, ne sıklıkla:** İş veya staj arayan adaylar, her başvurudan önce. Kullanıcı sayısı ve başvuru sıklığı: `[EKİP]`
+- **Bugün nasıl yapılıyor:** Aday ilanı okur, şartları CV'siyle elle karşılaştırır ve CV'sinde neyi öne çıkaracağına kendisi karar verir. Süre: `[ÖLÇÜLECEK]` (birkaç kişiyle süre tutulması yeterli)
+- **En büyük acı:** Tutarsızlık. Aday hangi şartı karşıladığını ve CV'sinin bunu gösterip göstermediğini net göremez. Genel amaçlı bir sohbet aracı da CV'de olmayan bir beceriyi ekleyebilir.
+
+## 2. Çözüm
+
+**Aday CV'sini yükler → sistem kişisel verileri maskeler, CV'yi yapılandırır, ilanla karşılaştırıp kaynaklı bir uyum puanı ve öneriler üretir → aday her öneriyi kabul veya reddeder, başvuruyu kendisi yapar.**
+
+| Adım | Yöntem |
+|---|---|
+| Maskeleme, ilan arama, uyum puanı, öneriler | Kural tabanlı; model kullanılmaz |
+| CV'den bilgi çıkarma | Dil modeli |
+
+Model çıktısı tiplidir (`core/cv_model.py`): iş deneyimi, eğitim, beceri, proje, sertifika, dil. Metinde dayanağı bulunmayan değerler atılır ve kullanıcıya bildirilir.
+
+**Kapsam dışı:** otomatik başvuru, işveren adına aday eleme, işe alım kararı.
+
+## 3. Veri
+
+| Veri | Kaynak | Kişisel veri |
+|---|---|---|
+| CV | Kullanıcının yüklediği PDF veya DOCX | Var; modele yalnızca maskeli ve onaylı metin gider |
+| İlanlar | 32 sentetik Türkçe ilan (`data/ilanlar.json`) | Yok |
+| Kullanıcının eklediği ilan | Kullanıcı yapıştırır, iletişim bilgileri maskelenir | Olabilir; modele gönderilmez |
+
+Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar oturum belleğinde durur. Veritabanı ve kullanıcı hesabı yoktur.
+
+## 4. Model ve mimari
+
+- **Model:** `[EKİP]` Yayında kullanılacak model henüz seçilmedi. Sağlayıcı, model ve anahtar ortam değişkenlerinden okunur; kod değişmeden değiştirilebilir.
+- **Kademe:** Tek model çağrısı CV çıkarımındadır. Kalan adımlar kurallarla çalıştığı için ikinci bir model gerekmez.
+- **RAG:** Arayüzde Türkçe kelime tabanlı arama ve kaynak atfı. Hibrit arama modül düzeyinde hazırdır.
+- **Sınırlar:** Oturum başına 15 işlem, günlük toplam 200 istek, analiz başına en fazla 4 istek, yanıt başına en fazla 16.000 token, işlem başına en fazla 240 saniye.
+
+## 5. Maliyet ve getiri
+
+**Ön hesap, ölçüm değildir.** 06.12.2026 canlı testindeki tek CV analizi 2.747 girdi ve 7.548 çıktı tokenı kullandı. Bu sayı `gemini-3.1-flash-lite` liste fiyatıyla (1 milyon token için 0,25 $ girdi, 1,50 $ çıktı) çarpılırsa:
+
+| Kalem | Ön hesap |
+|---|---|
+| Analiz başına | yaklaşık 0,012 $ |
+| 1.000 kullanıcı/ay, kişi başı 1 analiz | yaklaşık 12 $ |
+| Barındırma (Streamlit Community Cloud) | 0 $ |
+
+Token sayısı başka bir modele aittir ve tek örnektir; seçilen modelle yeniden ölçülecektir `[ÖLÇÜLECEK]`.
+
+**Getiri:** Aday için kazanç zamandır: (elle karşılaştırma süresi − BEAI ile süre) × başvuru sayısı. Süreler ölçülmeden tasarruf veya geri ödeme süresi yazılmamıştır `[ÖLÇÜLECEK]`.
+
+## 6. Değerlendirme
+
+- **Hazır:** 3.429 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
+- **Yapılacak:** Gerçek modelle en az 30 vakalık eval (en az 5'i zorlayıcı) ve en az 8 saldırılık red team `[ÖLÇÜLECEK]`.
+- **Önerilen kabul eşiği:** Vakaların en az %90'ı geçer; uydurma beceri ve kişisel veri sızıntısı 0 `[EKİP onayı]`.
+- **İzleme:** Her model isteğinin sağlayıcısı, modeli, token sayısı, süresi, sonucu ve maliyeti günlüğe yazılır. Günlükte CV içeriği bulunmaz.
+
+## 7. Risk, yönetişim ve hukuk
+
+- **EU AI Act:** İşe alım ve istihdamla ilgili sistemler Ek III'te yüksek riskli sayılır. BEAI aday tarafında çalışır; kimseyi elemez ve işverene karar vermez. Yine de alan İK olduğu için yüksek risk önlemleri gönüllü olarak hedeflenir. Ek III yükümlülüklerinin başlangıcı 2 Aralık 2027'ye ertelendi.
+- **KVKK:** Amaç CV'nin yapılandırılmasıdır. Aktarımdan önce bilgilendirme gösterilir ve açık izin istenir; izin geri çekilebilir. Veri yurt dışında işlenebilir. Metin taslaktır, **hukuki incelemesi yapılmadı**.
+- **İnsan onayı:** Dört nokta vardır: maskeli metin, veri aktarımı, her öneri, hazırlık notları taslağı.
+- **Prompt injection:** CV güvenilmeyen veri olarak sınırlanır, çıktı şemaya zorlanır, her değer kaynak metinle karşılaştırılır. Sistemin e-posta veya başvuru gönderen bir aracı yoktur.
+- **Bilinen açık:** Maskeleme tam anonimleştirme sağlamaz. Bu yüzden prototipte gerçek CV kullanılmamalıdır.
+- **Denetim izi:** Yalnızca teknik kullanım kaydı tutulur. Hesap olmadığı için kişi bazlı iz yoktur.
+- **Model kartı:** [model_karti.md](model_karti.md)
+
+## 8. Sahiplik ve yol haritası
+
+- **Sahipler:** Betül Kulaksız (CV işleme, maskeleme, uyum ve öneriler), Elif Yıldız (yapay zekâ, arama, arayüz ve yayın). Bakım süresi: `[EKİP]`
+- **Pilot önerisi:** 1. hafta eval ve red team; 2. hafta yayın ve 5 gönüllüyle sentetik CV denemesi; 3. hafta süre ve öneri kalitesi ölçümü.
+- **Başarı kriteri:** 6. bölümdeki eşik ve elle karşılaştırmaya göre ölçülmüş zaman kazancı.
+- **Durdurma kriteri:** Bir kişisel veri sızıntısı, CV'de olmayan bir becerinin öneri olarak sunulması veya günlük istek sınırının sürekli dolması `[EKİP onayı]`.
+
+## 9. Prototip
+
+- **Uygulama:** `app/main.py`, Streamlit. Yerelde sahte modelle uçtan uca çalıştı. Gerçek modelle arayüz testi henüz tamamlanmadı.
+- **Canlı URL:** — · **Ekran görüntüsü:** `[EKİP]`

@@ -4,7 +4,7 @@
 >
 > **Canlı demo:** —
 > **2 dakikadan kısa tanıtım videosu:** —
-> **Prototip durumu:** Kısmen hazır — CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları tek akışta çalışır. Akış yerelde sahte modelle doğrulandı; gerçek modelle arayüz testi, canlı yayın, LLM eval'i, red team ve maliyet ölçümü henüz yok.
+> **Prototip durumu:** Kısmen hazır — CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları tek akışta çalışır. Akış yerelde sahte modelle doğrulandı; gerçek modelle arayüz testi denendi ama tamamlanamadı (zaman aşımı); canlı yayın, LLM eval'i, red team ve maliyet ölçümü henüz yok.
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
 
@@ -264,12 +264,12 @@ python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py
 
 Testler dosya adına göre türlerine ayrılır: `-m birim`, `-m entegrasyon`, `-m arayuz`.
 
-**Otomatik testler (çevrimdışı), 21.12.2026, `feature/proj-05-uyum-ekrani` çalışma kopyası:**
+**Otomatik testler (çevrimdışı), 21.12.2026, `feature/proj-05-uyum-ekrani` (8144b60):**
 
 | Ortam | Sonuç | Çalıştıran |
 |---|---|---|
-| Python 3.12 (Linux) | 3.429 passed | Claude'un test ortamı |
-| Python 3.14.6 (macOS) | 3.428 passed, 1 skipped | Ekip, yerel |
+| Python 3.12 (Linux) | 3.429 passed | GitHub Actions ve Claude'un test ortamı |
+| Python 3.14.6 (macOS) | 3.428 passed, 1 skipped | Ekip, yerel; 240 saniyelik süre değişikliğinden önce |
 
 macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_cv_isci.py::test_linuxta_bellek_siniri_uygulanir`). Bu otomatik testlerde gerçek API çağrısı yapılmaz; sonuç bir LLM eval sonucu değildir.
 
@@ -279,20 +279,20 @@ macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_
 |---|---|---|
 | Canlı API testi | Sağlayıcı API'lerini terminalden, gerçek modelle | Yapıldı (05.12 ve 06.12.2026): tek seferlik, sentetik veriyle; sonuçlar aşağıdaki PROJ-03 bölümünde ve [TESLIM.md, PROJ-04](TESLIM.md#proj-04--uyum-skoru-cv-önerileri-ve-başvuru-paketi) bölümünde |
 | Yerel uçtan uca arayüz testi | CV yüklemeden hazırlık notlarını indirmeye kadar bütün ekranları gerçek tarayıcıda, **sahte modelle** | Yapıldı (21.12.2026, Claude'un test ortamı): başarılı. Deneme betiği repoda değildir |
-| Gerçek modelle arayüz testi | Aynı ekranları gerçek sağlayıcı ve modelle | **Yapılmadı** |
+| Gerçek modelle arayüz testi | Aynı ekranları gerçek sağlayıcı ve modelle | **Tamamlanmadı.** 21.12.2026'da `openrouter/free` ile denendi, 90 saniyelik sınırda zaman aşımına uğradı. Sınır 240 saniyeye çıkarıldı; bundan sonra başarılı bir deneme kaydı yok |
 
 ## 8. Ders gereksinimleri ve kanıtları
 
 | Gereksinim | Durum | Kod veya kanıt | Açıklama |
 |---|---|---|---|
-| Streamlit prototipi | Hazır; yayınlanmadı | app/, tests/test_ekranlar.py, tests/test_akis.py | CV yüklemeden hazırlık notlarına kadar akış yerelde sahte modelle uçtan uca çalıştı; gerçek modelle arayüz testi yapılmadı |
+| Streamlit prototipi | Hazır; yayınlanmadı | app/, tests/test_ekranlar.py, tests/test_akis.py | CV yüklemeden hazırlık notlarına kadar akış yerelde sahte modelle uçtan uca çalıştı; gerçek modelle arayüz testi tamamlanmadı |
 | Tipli CV modeli | Hazır | core/cv_model.py, tests/test_cv_model.py | CV model alanları ve güvenli doğrulama API'si |
 | PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte okur; dosya güvenlik sınırları mevcut; PDF için OCR yok |
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, core/cv_analiz.py, tests/test_kisisel_veri.py, tests/test_maskeleme_kacaklari.py | Desen ve ad listesi tabanlı maskeleme; kapsam ve sınırlar güvenlik bölümünde |
 | RAG ve ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, data/ilan_gereksinimleri.json, tests/test_rag.py | 32 sentetik ilan; kaynak atıflı arama (arayüzde seyrek, modülde hibrit); 32 ilanın kanıtlı statik gereksinimleri; eval yapılmadı |
 | LLM ile CV ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, tests/test_llm.py, tests/test_cv_analiz.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel) |
 | Uyum skoru, CV önerileri ve başvuru paketi | Hazır modül; tek seferlik canlı testte başarılı | core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri | Arayüze bağlı; eval yapılmadı, 70 puanlık eşik kalibre edilmedi |
-| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; main (PROJ-04, bb631b1) ve PR #37 (875897c) üzerinde başarılı. PR #37'den sonraki yerel değişiklikler gönderilince doğrulanacak |
+| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; main (PROJ-04, bb631b1) ve PR #37 (8144b60; 3.429 passed) üzerinde başarılı |
 
 ### Ödevdeki 8 zorunlu bileşen
 
@@ -358,7 +358,7 @@ LLM modülleri hazırdır, ancak sistematik maliyet ölçümü yapılmadı. Uygu
   - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Desteklenen kurallarla tespit edilen maskelenmemiş kişisel veriler CV modelinde reddedilir (`core/cv_model.py`).
   - Mevcut maskeleme kapsamı: TCKN; telefon (Türkiye, ülke kodlu yabancı ve "Tel:" gibi etiketli yazımlar); e-posta (`[at]`, `(@)`, "at … dot …" gibi gizlenmiş yazımlar dahil); IBAN (TR dahil 89 ülke kodu, yani 88 yabancı ülke; yapılar SWIFT IBAN Registry sürüm 101'den); etiketli ad-soyad; doğum tarihi, yılı ve yeri; etiketli veya kapı numarası içeren açık adres; pasaport; LinkedIn ve GitHub bağlantıları. Yalnızca CV'de ayrıca medeni durum, askerlik, cinsiyet, uyruk, din, kan grubu, sağlık ve engel durumu gibi etiketli özel bilgiler gizlenir. CV'nin ilk satırındaki etiketsiz ad ile üst satırlarda ve referanslarda bilinen bir ön ad içeren adlar da gizlenir.
   - Maskelemenin sınırları: Kurallar sezgiseldir ve **tam anonimleştirme garantisi vermez**. Cümle içindeki adlar, listede olmayan referans adları, kişisel alan adları ve araç plakaları kaçabilir. "Din:" ve "Cinsiyet:" gibi başka anlama gelebilen etiketler yalnızca bilinen değerlerde gizlenir. Belçika ve Norveç IBAN'ı, sağlaması tutmuyorsa ve "IBAN" etiketi yoksa maskelenmez.
-  - `core/cv_analiz.py` CV'yi önce yerelde maskeler ve artık desen taraması yapar; şüpheli veri kalırsa çağrı yapılmaz. Maskeli metin kullanıcıya gösterilmeli ve açıkça onaylanmalıdır: onay, gösterilen metnin SHA-256 özetine bağlıdır ve metin değişirse istek gönderilmez. Bu kontrol tam anonimleştirme sağlamaz. CV çıkarımı sentetik CV ile canlı API testinde doğrulandı; aynı akış arayüze bağlıdır, ancak arayüz üzerinden gerçek modelle denenmedi.
+  - `core/cv_analiz.py` CV'yi önce yerelde maskeler ve artık desen taraması yapar; şüpheli veri kalırsa çağrı yapılmaz. Maskeli metin kullanıcıya gösterilmeli ve açıkça onaylanmalıdır: onay, gösterilen metnin SHA-256 özetine bağlıdır ve metin değişirse istek gönderilmez. Bu kontrol tam anonimleştirme sağlamaz. CV çıkarımı sentetik CV ile canlı API testinde doğrulandı; aynı akış arayüze bağlıdır, ancak arayüz üzerinden gerçek modelle başarılı bir analiz henüz alınmadı.
   - PDF/DOCX dosyaları süre sınırlı ayrı bir işlemde okunur; bellek sınırı yalnızca Linux'ta uygulanır. Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar yalnızca oturum belleğinde durur; "Verilerimi Sil" düğmesi veya sayfanın yenilenmesi bunları kaldırır.
   - Aktarımdan önce bilgilendirme metni gösterilir ve açık izin istenir; metin taslaktır, hukuki incelemesi yapılmadı. Repoda ve testlerde yalnızca sentetik veri kullanılır.
 - **Prompt injection ve yetki kısıtı:** CV ve ilan metni istemde `<cv>`/`<ilan>` sınırlayıcıları içinde güvenilmeyen veri olarak verilir; metindeki sınırlayıcı etiketleri etkisizleştirilir, çıktı Pydantic şemasına zorlanır, girdi uzunluğu sınırlanır (core/cv_analiz.py, core/rag.py). Red-team değerlendirmesi henüz yapılmadı. Sistemin yan etkili bir aracı yoktur: e-posta göndermez ve başvuru yapmaz. Dışarıya yalnızca kullanıcının izin verdiği yapay zekâ sağlayıcısına istek gider.
@@ -385,7 +385,8 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 
 ## 13. Sınırlamalar
 
-- Uygulama henüz yayınlanmadı. Arayüz akışı yalnızca yerelde ve sahte modelle uçtan uca denendi; gerçek modelle arayüz testi yapılmadı.
+- Uygulama henüz yayınlanmadı. Arayüz akışı yalnızca yerelde ve sahte modelle uçtan uca çalıştı; gerçek modelle arayüz testi zaman aşımı nedeniyle tamamlanamadı.
+- Uygulamada bir model işlemi en fazla 240 saniye sürer (yedek sağlayıcıda 60). Yavaş ücretsiz modeller bu süreyi de aşabilir; varsa düzeltme isteği aynı süreye dahildir.
 - PDF metin çıkarımı OCR yapmaz; taranmış belgelerde metin çıkarılamayabilir.
 - Maskeleme desen ve ad listesiyle çalışır, tam anonimleştirme sağlamaz; ayrıntı §11'de. Açıklar nedeniyle gerçek CV kullanılmamalıdır.
 - Kullanıcının eklediği ilanlar için uyum puanı ve öneri üretilmez; bu, ilan metninin sağlayıcıya gönderilmesi için ayrı izin gerektirir.
@@ -483,7 +484,7 @@ Lisans metni ve koşulları için LICENSE dosyasına bakın.
 - Bu sonuçlar tek seferlik duman testleridir; başarı oranı, sadakat, kaynak isabeti, gecikme, token ve maliyet **ölçülmedi**.
 - **Dinamik model sınırlaması:** `openrouter/free` istekleri o an uygun olan ücretsiz modellere yönlendirir; `gemini-flash-lite-latest` ise Google tarafından değiştirilebilen bir takma addır. Yanıtı üreten model zamanla değişebilir. Bu nedenle sonuçlar birebir tekrarlanabilir değildir; yapılandırılmış çıktı desteği ve kalite değişebilir. Eval ve maliyet ölçümünde (PROJ-06) sabit sürümlü model kullanılmalı ve ölçüm anındaki model adı kaydedilmelidir.
 - Canlı testlerde yalnızca sentetik CV ve sentetik/kurgusal ilan metinleri kullanıldı; gerçek CV kullanılmadı.
-- **Canlı API testi ≠ canlı uygulama demosu:** Yukarıdaki sonuçlar sağlayıcı API'lerinin terminalden çağrıldığı testlerdir; arayüz testi değildir. Arayüz bu modüllere sonradan bağlandı ve sahte modelle denendi. Gerçek modelle arayüz testi yapılmadı, yayınlanmış bir canlı demo yoktur (PROJ-05).
+- **Canlı API testi ≠ canlı uygulama demosu:** Yukarıdaki sonuçlar sağlayıcı API'lerinin terminalden çağrıldığı testlerdir; arayüz testi değildir. Arayüz bu modüllere sonradan bağlandı ve sahte modelle denendi. Gerçek modelle arayüz testi tamamlanmadı, yayınlanmış bir canlı demo yoktur (PROJ-05).
 
 #### PROJ-04 / PROJ-05 entegrasyon arayüzü (PROJ-03 modülleri)
 

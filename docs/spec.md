@@ -50,7 +50,7 @@ Kişisel veri güvenliği harici model çağrısından
 
 ### 3.3 Yapay Zeka Katmanı
 
-PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrimdışı mock testlerine ek olarak OpenRouter (`openrouter/free`) ve Gemini (`gemini-flash-lite-latest`, `gemini-embedding-001`) ile tek seferlik canlı API testleri yapıldı: CV çıkarımı, sentetik (ILN-001) ve manuel (MAN-b36b0524224d) ilan gereksinimi çıkarımı, embedding ve hibrit arama başarılı. Bu testler canlı uygulama demosu değildir; arayüz entegrasyonu PROJ-05 kapsamındadır. Bu modeller dinamik olduğundan sonuçlar tekrarlanabilir değildir; eval için sabit sürümlü model seçilmelidir.
+PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrimdışı mock testlerine ek olarak OpenRouter (`openrouter/free`) ve Gemini (`gemini-flash-lite-latest`, `gemini-embedding-001`) ile tek seferlik canlı API testleri yapıldı: CV çıkarımı, sentetik (ILN-001) ve manuel (MAN-b36b0524224d) ilan gereksinimi çıkarımı, embedding ve hibrit arama başarılı. Bu testler canlı uygulama demosu değildir. CV çıkarımı PROJ-05'te arayüze bağlandı; arayüz üzerinden gerçek modelle test henüz tamamlanmadı. Bu modeller dinamik olduğundan sonuçlar tekrarlanabilir değildir; eval için sabit sürümlü model seçilmelidir.
 
 Özellikler:
 
@@ -58,7 +58,7 @@ PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrim
 - OpenRouter ve Gemini desteği
 - Ortam değişkenleriyle model yapılandırması
 - Pydantic ile yapılandırılmış çıktı doğrulaması
-- Güvenli hata ve zaman aşımı yönetimi: `<ONEK>_TIMEOUT` (varsayılan 60 sn) tek ağ adımını, `<ONEK>_TOTAL_TIMEOUT` (varsayılan 120 sn) SDK ve Instructor tekrarları dahil bütün işlemi sınırlar; süre dolunca istek iptal edilir. `<ONEK>`: `LLM` veya `EMBEDDING`.
+- Güvenli hata ve zaman aşımı yönetimi: `<ONEK>_TIMEOUT` (varsayılan 60 sn) tek ağ adımını, `<ONEK>_TOTAL_TIMEOUT` (varsayılan 120 sn) SDK ve Instructor tekrarları dahil bütün işlemi sınırlar; süre dolunca istek iptal edilir. `<ONEK>`: `LLM` veya `EMBEDDING`. Bunlar modül varsayılanlarıdır; arayüzde (`app/oturum.py`) LLM işleminin toplam süresi en fazla ve varsayılan 240 sn, yedek sağlayıcınınki 60 sn'dir. Ortam değişkenleri bu sınırları düşürebilir, yükseltemez.
 - Instructor katı doğrulaması korunur; yalnızca CV tarih alanları `YYYY-AA-GG` metnini kabul eder.
 
 ### 3.4 RAG Katmanı
@@ -78,7 +78,8 @@ Uygulanan yöntem: yerel seyrek vektör (Türkçe küçük harf,
 ilk 5 karakter kök kırpma, Qdrant IDF) ile isteğe bağlı
 `gemini-embedding-001` dense vektörünün RRF ile birleştirilmesi.
 Embedding yoksa veya hata verirse arama seyrek moda düşer.
-İlan indeksinin önbelleğe alınması PROJ-05'e bırakılmıştır.
+Arayüzde yalnızca yerel seyrek arama kullanılır ve ilan indeksi
+`st.cache_resource` ile önbellekte tutulur (PROJ-05).
 Embedding modeli ve arama parametreleri henüz eval ile
 karşılaştırılmadı; ölçümler PROJ-06 kapsamında yapılacaktır.
 
@@ -127,11 +128,11 @@ Devredilen sorumluluklar:
 4. Harici model çağrısı öncesinde güvenlik kontrolü yapılır.
 5. CV bilgileri yapılandırılır ve doğrulanır.
 6. RAG ile ilgili ilanlar bulunur veya manuel ilan alınır.
-7. İş ilanı gereksinimleri çıkarılır.
+7. İş ilanı gereksinimleri çıkarılır (arayüzde örnek ilanlar için hazır veriden okunur; manuel ilanlarda henüz yapılmaz).
 8. CV ve ilan gereksinimleri karşılaştırılır.
 9. Uyum skoru ve gerekçeler oluşturulur.
 10. Uygun CV iyileştirme önerileri sunulur.
-11. Kullanıcı önerileri kabul eder, düzenler veya reddeder.
+11. Kullanıcı önerileri kabul eder, düzenler veya reddeder (düzenleme arayüzde henüz yok).
 12. Onaylanan içerik başvuru paketi olarak sunulur.
 
 ## 5. Fonksiyonel Gereksinimler
@@ -164,7 +165,7 @@ PROJ-02 kapsamında uygulanan dosya işleme sınırları:
 - Maksimum DOCX açılmış içerik boyutu: 50 MiB.
 - Maksimum çıkarılan metin uzunluğu: 100.000 karakter.
 - Güvenli model doğrulamasında bilinmeyen alan adları gizlenir.
-- Dokuz kişisel veri kategorisi için desen tabanlı maskeleme uygulanır.
+- Kişisel veriler desen ve ad listesiyle maskelenir: TCKN, telefon, e-posta, IBAN (TR dahil 89 ülke), ad-soyad, doğum tarihi ve yeri, adres, pasaport, LinkedIn, GitHub ve yalnızca CV'de etiketli özel bilgiler. Kapsam ve sınırlar README §11'dedir.
 - Bu önlemler tam anonimleştirme veya kötü amaçlı dosyalara
   karşı eksiksiz koruma garantisi vermez.
 
@@ -287,7 +288,7 @@ Projenin tamamlanması için:
 ## 12. Belge Durumu
 
 Bu belge PROJ-01 kapsamında hazırlanmış, PROJ-04
-sonrasında (06.12.2026) güncellenmiştir.
+sonrasında (06.12.2026) ve PROJ-05 sırasında (21.12.2026) güncellenmiştir.
 
 Planlanan özellikler tamamlanmış işlevler olarak
 değerlendirilmemelidir. Teknik kararlar ilgili
