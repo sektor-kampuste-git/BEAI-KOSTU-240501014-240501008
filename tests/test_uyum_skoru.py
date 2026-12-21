@@ -14,9 +14,11 @@ from core.rag import (
     ilanlari_yukle,
     kanitlari_dogrula,
     manuel_ilan_olustur,
+    statik_gereksinimleri_yukle,
 )
 from core.uyum_skoru import (
     AGIRLIKLAR,
+    KAPSAM_UYARISI,
     GereksinimDegerlendirmesi,
     UyumSonucu,
     _gecer,
@@ -626,6 +628,30 @@ def test_butun_sentetik_ilanlarda_skor_sinirda(ilan):
     assert all(d.ilan_kaniti in ilan.metin for d in sonuc.degerlendirmeler)
     # Ayrıştırılamayan eğitim/dil şartı sessizce kaybolmamalı.
     assert not any("yorumlanamadığı" in u for u in sonuc.uyarilar)
+
+
+SENTETIK_ILANLAR = ilanlari_yukle()
+STATIK_GEREKSINIMLER = statik_gereksinimleri_yukle(SENTETIK_ILANLAR)
+
+
+def test_statik_gereksinimler_butun_sentetik_ilanlarla_eslesir():
+    assert len(SENTETIK_ILANLAR) == 32
+    assert set(STATIK_GEREKSINIMLER) == {i.id for i in SENTETIK_ILANLAR}
+
+
+@pytest.mark.parametrize("ilan", SENTETIK_ILANLAR, ids=lambda i: i.id)
+def test_statik_gereksinimlerle_butun_sentetik_ilanlar_puanlanir(ilan):
+    gereksinimler = STATIK_GEREKSINIMLER[ilan.id]
+    assert gereksinimler.ilan_id == ilan.id
+    sonuc = hesapla(ilan=ilan, gereksinimler=gereksinimler)
+    assert sonuc.ilan_id == ilan.id
+    assert sonuc.durum == "hesaplandi" and sonuc.degerlendirmeler
+    assert 0 <= sonuc.skor <= 100
+    assert sonuc.korunan_ozellik_nedeniyle_atilan == 0
+    assert sonuc.atilan_ilan_maddesi == 0
+    assert all(d.ilan_kaniti in ilan.metin for d in sonuc.degerlendirmeler)
+    assert UyumSonucu.model_validate_json(sonuc.model_dump_json()) == sonuc
+    assert UyumSonucu.model_validate(sonuc.model_dump()) == sonuc
 
 
 # === Denetim bulguları (1-14) için regresyon testleri ===
@@ -1468,14 +1494,26 @@ def test_sondaki_edat_beceri_adina_karismaz(ifade):
     assert ozet(yonlendir(f"- {ifade}", [ifade])) == [("zorunlu_beceriler", "Python", "karsilandi")]
 
 
-def test_skor_yalnizca_cikarilan_sartlara_dayandigini_bildirir():
+def test_skor_hesaplaninca_kapsam_uyarisi_bir_kez_eklenir():
     """Canlı testte model iki zorunlu beceriyi atladı; skor bunu kendiliğinden fark edemez."""
     eksik_liste = hesapla(gereksinimler=tam_gereksinimler(zorunlu_beceriler=[g("Python")]))
     for sonuc in (hesapla(), eksik_liste):
-        (uyari,) = [u for u in sonuc.uyarilar if "atlamış olabilir" in u]
-        assert "çıkarılan ve doğrulanan" in uyari
-    skorsuz = hesapla(gereksinimler=IlanGereksinimleri())
-    assert skorsuz.skor is None and not any("atlamış olabilir" in u for u in skorsuz.uyarilar)
+        assert sonuc.durum == "hesaplandi" and sonuc.skor is not None
+        assert sonuc.uyarilar.count(KAPSAM_UYARISI) == 1
+
+
+@pytest.mark.parametrize(
+    "skorsuz, durum",
+    [
+        (lambda: hesapla(gereksinimler=IlanGereksinimleri()), "gecerli_gereksinim_yok"),
+        (lambda: hesapla(CVYapisi(), ""), "dogrulanmis_cv_bilgisi_yok"),
+    ],
+)
+def test_skor_yoksa_kapsam_uyarisi_eklenmez(skorsuz, durum):
+    sonuc = skorsuz()
+    assert sonuc.durum == durum and sonuc.skor is None
+    assert KAPSAM_UYARISI not in sonuc.uyarilar
+    assert not any(u.startswith("Değerlendirme kapsamı:") for u in sonuc.uyarilar)
 
 
 # --- Tamamlanmamış eğitim ---

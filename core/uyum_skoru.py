@@ -57,8 +57,10 @@ Kategori = Literal["zorunlu_beceriler", "tercih_edilen_beceriler", "deneyim", "e
 Durum = Literal["karsilandi", "kismi", "belirsiz", "eksik"]
 
 KAPSAM_UYARISI = (
-    "Skor yalnızca ilandan çıkarılan ve doğrulanan gereksinimlere dayanır. Yapay zekâ bazı şartları "
-    "atlamış olabilir; ilanın tamamını kendiniz de kontrol edin."
+    "Değerlendirme kapsamı: Uyum puanı, iş ilanından önceden belirlenmiş ve doğrulanmış "
+    "gereksinimler ile CV'nizde tespit edilen bilgilere dayanır. İlanda yer alan her kriter "
+    "değerlendirmeye alınmamış olabilir. Sonucu tek başına işe uygunluk veya işe alınma garantisi "
+    "olarak değerlendirmeyin; ilanı dikkatlice inceleyin."
 )
 AGIRLIKLAR: dict[Kategori, int] = {
     "zorunlu_beceriler": 50,
