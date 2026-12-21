@@ -243,7 +243,7 @@ copy .env.example .env
 | `EMBEDDING_API_KEY` | Embedding anahtarı; yalnızca modül düzeyindeki hibrit arama kullanır, arayüzdeki arama her zaman seyrektir | — |
 | `EMBEDDING_PROVIDER` / `EMBEDDING_MODEL` | İsteğe bağlı; varsayılan `gemini` / `gemini-embedding-001` | — |
 | `LLM_TIMEOUT` / `EMBEDDING_TIMEOUT` | İsteğe bağlı; tek ağ adımında bekleme süresi (sn), toplam süreyi sınırlamaz | `60` (modül varsayılanı); arayüzde boşsa toplam süre kadar |
-| `LLM_TOTAL_TIMEOUT` / `EMBEDDING_TOTAL_TIMEOUT` | İsteğe bağlı; tekrarlar dahil bütün işlemin üst sınırı (sn) | `120` (modül varsayılanı); arayüzde LLM için en fazla 90 |
+| `LLM_TOTAL_TIMEOUT` / `EMBEDDING_TOTAL_TIMEOUT` | İsteğe bağlı; tekrarlar dahil bütün işlemin üst sınırı (sn) | `120` (modül varsayılanı); arayüzde LLM için en fazla ve varsayılan 240 |
 | `LLM_MAX_TOKENS`, `LLM_PRICE_*`, `LLM_YEDEK_*`, `OTURUM_ISTEK_SINIRI`, `GUNLUK_ISTEK_SINIRI` | İsteğe bağlı token sınırı, fiyat, yedek sağlayıcı ve kullanım sınırları | Açıklamaları `.env.example` içinde |
 
 Sağlayıcı değiştirmek için kodu değil yalnızca `.env` dosyasını değiştirmek yeterlidir. `.env` `.gitignore` içindedir; Streamlit Cloud'da anahtarlar Secrets kısmına yazılır.

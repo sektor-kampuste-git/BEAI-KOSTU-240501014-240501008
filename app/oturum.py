@@ -44,7 +44,7 @@ VARSAYILAN_GUNLUK_SINIR = 200
 AZAMI_ANALIZ_ISTEGI = 4
 AZAMI_SAGLAYICI_ISTEGI = 2
 # Ortam değişkenleri bu değerleri düşürebilir, yükseltemez.
-BIRINCIL_SURE_SINIRI = 90.0
+BIRINCIL_SURE_SINIRI = 240.0
 YEDEK_SURE_SINIRI = 60.0
 CIKTI_TOKEN_SINIRI = 16_000
 _SAGLAYICI_ADLARI = {"openrouter": "OpenRouter", "gemini": "Google Gemini"}
@@ -537,7 +537,8 @@ class SinirliIstemci(LLMIstemcisi):
 
 
 def _sinirla(ayarlar: LLMAyarlari, sure_siniri: float) -> LLMAyarlari:
-    toplam = min(ayarlar.toplam_sure, sure_siniri)
+    # Tanımlanmayan süre için modül varsayılanı değil, uygulamanın sınırı geçerlidir.
+    toplam = min(ayarlar.toplam_sure, sure_siniri) if "toplam_sure" in ayarlar.model_fields_set else sure_siniri
     # Yanıt tek parça geldiği için ağ beklemesi ayrıca ayarlanmadıysa bütün süre kullanılabilir.
     adim = ayarlar.zaman_asimi if "zaman_asimi" in ayarlar.model_fields_set else toplam
     return ayarlar.model_copy(

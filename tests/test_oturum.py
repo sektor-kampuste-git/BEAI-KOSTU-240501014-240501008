@@ -970,7 +970,7 @@ def ortamla(monkeypatch, **ek):
 
 def test_onaylanan_sinirlar_uygulanir(monkeypatch):
     istemci = ortamla(monkeypatch, **YEDEK_ORTAMI)
-    for a, sure in ((istemci.ayarlar, 90), (istemci.yedek.ayarlar, 60)):
+    for a, sure in ((istemci.ayarlar, 240), (istemci.yedek.ayarlar, 60)):
         assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (sure, sure, 16_000)
     assert istemci.saglayici_adlari == ("OpenRouter", "Google Gemini")
     assert (modul.AZAMI_ANALIZ_ISTEGI, modul.AZAMI_SAGLAYICI_ISTEGI) == (4, 2)
@@ -979,7 +979,7 @@ def test_onaylanan_sinirlar_uygulanir(monkeypatch):
 
 def test_ortam_degerleri_sinirlari_dusurebilir_ama_asamaz(monkeypatch):
     a = ortamla(monkeypatch, LLM_TOTAL_TIMEOUT="500", LLM_TIMEOUT="400", LLM_MAX_TOKENS="99999").ayarlar
-    assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (90, 90, 16_000)
+    assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (240, 240, 16_000)
     a = ortamla(monkeypatch, LLM_TOTAL_TIMEOUT="40", LLM_TIMEOUT="30", LLM_MAX_TOKENS="500").ayarlar
     assert (a.toplam_sure, a.zaman_asimi, a.max_tokens) == (40, 30, 500)
 
