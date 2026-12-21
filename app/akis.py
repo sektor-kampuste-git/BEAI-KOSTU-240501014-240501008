@@ -12,6 +12,7 @@ CV'yi değiştirebilir veya düğmeye yeniden basabilir. Bu yüzden:
 from collections.abc import Iterator
 from contextlib import contextmanager
 from dataclasses import dataclass, field
+from datetime import date
 from threading import Lock
 from typing import Any, Literal
 
@@ -29,6 +30,7 @@ from app.oturum import (
 )
 from app.yukleme import yukleme_takibi_al
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, GozdenGecirmeOnayi, cv_bilgilerini_cikar
+from core.cv_oneri import OneriSonucu, cv_onerileri_uret
 from core.llm import IslemIptalHatasi, LLMHatasi
 from core.rag import (
     MAX_ILAN_ALANI,
@@ -40,6 +42,7 @@ from core.rag import (
     manuel_ilan_olustur,
     statik_gereksinimleri_yukle,
 )
+from core.uyum_skoru import UyumSonucu, uyum_skoru_hesapla
 
 _TAKIP_ANAHTARI = "beai_analiz_takibi"
 _GENEL_HATA = "Analiz tamamlanamadı. Lütfen yeniden deneyin."
@@ -374,3 +377,168 @@ def ilan_gorunumu(oturum: Oturum) -> IlanGorunumu:
     if ilan is None or gereksinimler is None or gereksinimler.ilan_id != ilan.id:
         return IlanGorunumu(ilan)
     return IlanGorunumu(ilan, gereksinimler)
+
+
+# --- Uyum puanı ---
+#
+# Puan, `core.uyum_skoru` içindeki deterministik motorla yerelde hesaplanır; model çağrısı yoktur.
+# Yalnızca güncel izinle tamamlanmış CV analizi ve sentetik ilanların hazır gereksinimleri kullanılır.
+
+UYUM_ANALIZ_YOK = "Uyum puanı için önce CV analizini tamamlayın."
+UYUM_ILAN_YOK = "Uyum puanı için önce bir ilan seçin."
+UYUM_GEREKSINIM_YOK = (
+    "Bu ilan için hazır gereksinim bilgisi olmadığından uyum puanı hesaplanamıyor. Kendi eklediğiniz "
+    "ilanlar için puan üretilmez."
+)
+UYUM_ESKIDI = "CV, aktarım izni veya ilan değiştiği için uyum puanı kaydedilmedi. Lütfen yeniden hesaplayın."
+
+
+def uyum_hesapla(oturum: Oturum, takip: AnalizTakibi) -> UyumSonucu:
+    """Güncel CV analizi ile seçili sentetik ilanın uyum puanını hesaplayıp oturuma kaydeder.
+
+    Analiz görünümü önce okunur; böylece sağlayıcı ayarı veya bilgilendirme sürümü değiştiyse izin
+    geri çekilir ve eski analizle puan üretilmez. Hesaplama kilit dışında yapılır; girdiler
+    değişirse `uyum_kaydet` nesne kimliğiyle sonucu reddeder. Hata mesajları içerik taşımaz.
+    """
+    analiz = analiz_gorunumu(oturum, takip)
+    if analiz.durum != "tamamlandi" or analiz.cikarim is None:
+        raise OturumHatasi(UYUM_ANALIZ_YOK)
+    secili = ilan_gorunumu(oturum)
+    if secili.ilan is None:
+        raise OturumHatasi(UYUM_ILAN_YOK)
+    if secili.ilan.kaynak != "sentetik" or secili.gereksinimler is None:
+        raise OturumHatasi(UYUM_GEREKSINIM_YOK)
+    # Güncel sonuç varsa yeniden hesaplanmaz: kayıt öneri ve paketi sildiği için çift tıklama
+    # kullanıcının kararlarını kaybettirirdi. CV veya ilan değiştiyse oturum sonucu zaten silmiştir.
+    mevcut = uyum_gorunumu(oturum, takip)
+    if mevcut is not None and mevcut.ilan_id == secili.ilan.id:
+        return mevcut
+    onizleme, onay, izin, yukleme = oturum.aktarim_girdisi()
+    # Önizleme, analiz görünümünden sonra okunduğu için çıkarımla hâlâ aynı CV'ye ait olmalıdır.
+    if (
+        onizleme is None or onay is None or izin is None or analiz.cikarim is not oturum.cikarim
+        or onay.onizleme_ozeti != onizleme.ozet or izin.onizleme_ozeti != onizleme.ozet
+    ):  # fmt: skip
+        raise OturumHatasi(UYUM_ESKIDI)
+    referans_tarihi = date.today()
+    uyum = uyum_skoru_hesapla(
+        analiz.cikarim.cv,
+        onizleme.maskeli_metin,
+        secili.ilan,
+        secili.gereksinimler,
+        referans_tarihi=referans_tarihi,
+    )
+    # Hesaplama sırasında izin geri çekildiyse ya da ayar değiştiyse sonuç kaydedilmez.
+    if not _izin_suruyor(oturum, izin, onay, yukleme):
+        raise OturumHatasi(UYUM_ESKIDI)
+    oturum.uyum_kaydet(
+        uyum,
+        referans_tarihi,
+        onizleme_ozeti=onizleme.ozet,
+        cikarim=analiz.cikarim,
+        gereksinimler=secili.gereksinimler,
+    )
+    return uyum
+
+
+def uyum_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> UyumSonucu | None:
+    """Kayıtlı uyum sonucunu yalnızca güncel CV analizine ve seçili ilana aitse verir.
+
+    Analiz görünümü eskimiş izni geri çeker; oturum da CV, izin, ilan veya gereksinim değişince
+    uyum sonucunu kendisi siler. Burada ayrıca okunan değerlerin birbirine ait olduğu denetlenir.
+    """
+    analiz = analiz_gorunumu(oturum, takip)
+    if analiz.durum != "tamamlandi":
+        return None
+    while True:
+        uyum, ilan, gereksinimler, cikarim = oturum.uyum, oturum.ilan, oturum.gereksinimler, oturum.cikarim
+        if (
+            uyum is oturum.uyum and ilan is oturum.ilan and gereksinimler is oturum.gereksinimler
+            and cikarim is oturum.cikarim
+        ):  # fmt: skip
+            break  # Okuma sırasında değerler değişmedi; birbirlerine aittir.
+    if (
+        uyum is None or ilan is None or gereksinimler is None or cikarim is not analiz.cikarim
+        or uyum.ilan_id != ilan.id or gereksinimler.ilan_id != ilan.id
+    ):  # fmt: skip
+        return None
+    return uyum
+
+
+# --- CV önerileri ---
+#
+# Öneriler `core.cv_oneri` ile yalnızca kurallarla, yerelde üretilir (`istemci=None`): veri dışarı
+# gönderilmez, istek hakkı kullanılmaz. Model ile ifade düzenleme mevcut aktarım izninin amacı dışındadır.
+
+ONERI_UYUM_YOK = "CV önerileri için önce güncel uyum puanını hesaplayın."
+ONERI_URETILEMEDI = "CV önerileri hazırlanamadı. Lütfen uyum puanını yeniden hesaplayın."
+ONERI_ESKIDI = "CV, ilan veya uyum puanı değiştiği için öneriler kaydedilmedi. Lütfen yeniden deneyin."
+
+
+def oneri_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> OneriSonucu | None:
+    """Önerileri yalnızca güncel uyuma ve seçili ilana aitse verir; üretim veya kayıt yapmaz.
+
+    Oturum; CV, izin, ilan, gereksinim veya uyum değişince önerileri kendisi siler. Burada ayrıca
+    okunan değerlerin birbirine ait olduğu denetlenir.
+    """
+    uyum = uyum_gorunumu(oturum, takip)
+    if uyum is None:
+        return None
+    while True:
+        oneriler, guncel_uyum, ilan = oturum.oneriler, oturum.uyum, oturum.ilan
+        if oneriler is oturum.oneriler and guncel_uyum is oturum.uyum and ilan is oturum.ilan:
+            break  # Okuma sırasında değerler değişmedi; birbirlerine aittir.
+    if (
+        oneriler is None or guncel_uyum is not uyum or ilan is None
+        or oneriler.ilan_id != ilan.id or uyum.ilan_id != ilan.id
+    ):  # fmt: skip
+        return None
+    return oneriler
+
+
+def _oneri_girdileri(oturum: Oturum) -> tuple[Any, ...]:
+    """Öneri üretiminin girdileri: uyum, çıkarım, önizleme, ilan, gereksinimler ve referans tarihi."""
+    return (
+        oturum.uyum, oturum.cikarim, oturum.onizleme, oturum.ilan, oturum.gereksinimler, oturum.referans_tarihi
+    )  # fmt: skip
+
+
+def _ayni_nesneler(once: tuple[Any, ...], sonra: tuple[Any, ...]) -> bool:
+    return all(a is b for a, b in zip(once, sonra, strict=True))
+
+
+def onerileri_uret(oturum: Oturum, takip: AnalizTakibi) -> OneriSonucu:
+    """Güncel uyum sonucundan kurallı CV önerileri üretip oturuma kaydeder.
+
+    Aynı uyuma ait öneriler varsa yeniden üretilmez; kullanıcının kararları korunur. Referans tarihi
+    uyumun hesaplandığı tarihtir; öneri motoru uyumu bu tarihle yeniden doğrular. Girdiler üretim
+    sırasında değişirse sonuç kaydedilmez. Hata mesajları içerik taşımaz.
+    """
+    uyum = uyum_gorunumu(oturum, takip)
+    if uyum is None:
+        raise OturumHatasi(ONERI_UYUM_YOK)
+    mevcut = oneri_gorunumu(oturum, takip)
+    if mevcut is not None:
+        return mevcut
+    while not _ayni_nesneler(girdiler := _oneri_girdileri(oturum), _oneri_girdileri(oturum)):
+        pass  # Okuma sırasında değer değişti; birbirine ait değerler için yeniden okunur.
+    guncel_uyum, cikarim, onizleme, ilan, gereksinimler, referans_tarihi = girdiler
+    if guncel_uyum is not uyum or None in (cikarim, onizleme, ilan, gereksinimler, referans_tarihi):
+        raise OturumHatasi(ONERI_ESKIDI)
+    try:
+        oneriler = cv_onerileri_uret(
+            cikarim.cv, onizleme, ilan, gereksinimler, uyum, referans_tarihi=referans_tarihi, istemci=None
+        )
+    except ValueError:
+        # Doğrulama mesajları içerik taşıyabilir; kullanıcıya sabit mesaj gösterilir.
+        raise OturumHatasi(ONERI_URETILEMEDI) from None
+    # Üretim kilit dışında yapıldı; bu sürede CV, ilan veya uyum değiştiyse sonuç eskidir.
+    if not _ayni_nesneler(girdiler, _oneri_girdileri(oturum)):
+        raise OturumHatasi(ONERI_ESKIDI)
+    # Bu sürede başka bir çalıştırma öneri kaydettiyse onun kararları ezilmez.
+    mevcut = oneri_gorunumu(oturum, takip)
+    if mevcut is not None:
+        return mevcut
+    oturum.onerileri_kaydet(oneriler, uyum=uyum)
+    return oneriler
+

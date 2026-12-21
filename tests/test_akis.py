@@ -1,6 +1,7 @@
 """app/akis.py testleri. CV'ler sentetik, model sahtedir; ağ kullanılmaz."""
 
 import re
+import socket
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager
 from pathlib import Path
@@ -884,3 +885,478 @@ def test_hazir_veri_yuklenemezse_eski_veya_kismi_gereksinim_yazilmaz(modelsiz, m
         akis.ilan_sec(o, "ILN-005")
     assert str(hata.value) == akis.GEREKSINIM_GOSTERILEMEDI
     assert o.ilan.id == "ILN-005" and o.gereksinimler is None and akis.ilan_gorunumu(o).gereksinimler is None
+
+
+# --- Uyum puanı ---
+
+ILAN = "ILN-001"  # Zorunlu becerileri arasında Python bulunan sentetik ilan
+
+
+@pytest.fixture
+def analizli(o, takip):
+    """A'nın analizi tamamlanmış, ILN-001 seçilmiş oturum. Model sahtedir, ağ kullanılmaz."""
+    cv_analiz_et(o, sinirli(o, yanit=Model(cv("Python"))), takip)
+    akis.ilan_sec(o, ILAN)
+    assert analiz_gorunumu(o, takip).durum == "tamamlandi" and o.gereksinimler.ilan_id == ILAN
+    return o
+
+
+def hesaplarken(monkeypatch, islem):
+    """Puan hesaplandıktan sonra, kayıttan önce `islem`i çalıştırır."""
+    gercek = akis.uyum_skoru_hesapla
+
+    def araya_gir(*args, **kwargs):
+        sonuc = gercek(*args, **kwargs)
+        islem()
+        return sonuc
+
+    monkeypatch.setattr(akis, "uyum_skoru_hesapla", araya_gir)
+
+
+def test_uyum_puani_hesaplanir_ve_kaydedilir(analizli, takip):
+    istek = analizli.kullanilan_istek
+    uyum = akis.uyum_hesapla(analizli, takip)
+    assert analizli.uyum is uyum and uyum.ilan_id == ILAN and uyum.durum == "hesaplandi"
+    assert 0 <= uyum.skor <= 100
+    # Puan yalnızca CV'de kanıtı olan maddeye verilir.
+    assert [d.gereksinim for d in uyum.guclu_yonler] == ["Python"] and uyum.guclu_yonler[0].cv_kanitlari
+    assert akis.uyum_gorunumu(analizli, takip) is uyum
+    # Puan yerelde hesaplanır; istek hakkı kullanılmaz, CV ve ilan durumu korunur.
+    assert analizli.kullanilan_istek == istek
+    assert analizli.cikarim is not None and analizli.aktarim_izni is not None
+
+
+@pytest.mark.parametrize("hazirla", ["cv_yok", "onay_yok", "izin_yok", "analiz_yok"])
+def test_cv_analizi_tamamlanmadan_uyum_hesaplanmaz(takip, hazirla):
+    o = Oturum()
+    if hazirla != "cv_yok":
+        o.cv_ayarla(A)
+    if hazirla in ("izin_yok", "analiz_yok"):
+        o.cv_onayla(A.ozet)
+    if hazirla == "analiz_yok":
+        izin_ver(o)
+    akis.ilan_sec(o, ILAN)
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(o, takip)
+    assert str(hata.value) == akis.UYUM_ANALIZ_YOK
+    assert o.uyum is None and o.referans_tarihi is None and akis.uyum_gorunumu(o, takip) is None
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_ayar_degisince_eski_izinle_uyum_hesaplanmaz(analizli, takip, ayar, monkeypatch, degisiklik):
+    ayari_degistir(ayar, monkeypatch, degisiklik)
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(analizli, takip)
+    assert str(hata.value) == akis.UYUM_ANALIZ_YOK
+    assert analizli.uyum is None and analizli.aktarim_izni is None and analizli.cikarim is None
+    assert analiz_gorunumu(analizli, takip).durum == "izin_bekliyor"
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_ayar_hesaplama_sirasinda_degisirse_uyum_kaydedilmez(analizli, takip, ayar, monkeypatch, degisiklik):
+    hesaplarken(monkeypatch, lambda: ayari_degistir(ayar, monkeypatch, degisiklik))
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(analizli, takip)
+    assert str(hata.value) == akis.UYUM_ESKIDI
+    assert analizli.uyum is None and analizli.referans_tarihi is None
+    assert analizli.aktarim_izni is None and analizli.cikarim is None
+
+
+def test_izin_hesaplama_sirasinda_geri_cekilirse_uyum_kaydedilmez(analizli, takip, monkeypatch):
+    hesaplarken(monkeypatch, lambda: analizli.aktarim_iznini_geri_cek(analizli.aktarim_izni))
+    with pytest.raises(OturumHatasi):
+        akis.uyum_hesapla(analizli, takip)
+    assert analizli.uyum is None and analizli.cikarim is None
+
+
+def test_manuel_ilanda_uyum_hesaplanmaz(analizli, takip):
+    akis.manuel_ilan_ekle(analizli, baslik="Backend Geliştirici", sirket="", pozisyon="", aciklama="Python ve Django")
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(analizli, takip)
+    assert str(hata.value) == akis.UYUM_GEREKSINIM_YOK
+    assert analizli.uyum is None and akis.uyum_gorunumu(analizli, takip) is None
+
+
+def test_ilan_secilmeden_uyum_hesaplanmaz(o, takip):
+    cv_analiz_et(o, sinirli(o, yanit=Model(cv("Python"))), takip)
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(o, takip)
+    assert str(hata.value) == akis.UYUM_ILAN_YOK and o.uyum is None
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        pytest.param(lambda o: akis.ilan_sec(o, "ILN-005"), id="baska_ilan"),
+        pytest.param(lambda o: o.gereksinimleri_kaydet(o.gereksinimler.model_copy(deep=True)), id="yeni_gereksinim"),
+        pytest.param(lambda o: akis.manuel_ilan_ekle(o, baslik="X", sirket="", pozisyon="", aciklama="Python"),
+                     id="manuel_ilan"),
+    ],
+)
+def test_hesaplama_sirasinda_ilan_degisirse_uyum_kaydedilmez(analizli, takip, monkeypatch, degistir):
+    hesaplarken(monkeypatch, lambda: degistir(analizli))
+    with pytest.raises(OturumHatasi):
+        akis.uyum_hesapla(analizli, takip)
+    assert analizli.uyum is None and analizli.referans_tarihi is None
+    assert akis.uyum_gorunumu(analizli, takip) is None
+
+
+def test_hesaplama_sirasinda_cv_degisirse_uyum_kaydedilmez(analizli, takip, monkeypatch):
+    hesaplarken(monkeypatch, lambda: yukle(analizli, B))
+    with pytest.raises(OturumHatasi):
+        akis.uyum_hesapla(analizli, takip)
+    assert analizli.uyum is None and analizli.cikarim is None
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        pytest.param(lambda o: yukle(o, B), id="yeni_cv"),
+        pytest.param(yeniden_onayla, id="ayni_metin_yeni_onay"),
+        pytest.param(lambda o: o.aktarim_iznini_geri_cek(o.aktarim_izni), id="izin_geri_cekildi"),
+    ],
+)
+def test_hesaplamadan_sonra_cv_degisirse_eski_uyum_gosterilmez(analizli, takip, degistir):
+    akis.uyum_hesapla(analizli, takip)
+    degistir(analizli)
+    assert akis.uyum_gorunumu(analizli, takip) is None
+    assert analizli.uyum is None and analizli.referans_tarihi is None
+
+
+def test_yeni_cv_analiz_edilse_de_eski_uyum_gosterilmez(analizli, takip):
+    akis.uyum_hesapla(analizli, takip)
+    yukle(analizli, B)
+    cv_analiz_et(analizli, sinirli(analizli, yanit=Model(cv("Java"))), takip)
+    assert analiz_gorunumu(analizli, takip).durum == "tamamlandi"
+    assert akis.uyum_gorunumu(analizli, takip) is None
+
+
+def test_hesaplamadan_sonra_ilan_degisirse_eski_uyum_gosterilmez(analizli, takip):
+    akis.uyum_hesapla(analizli, takip)
+    akis.ilan_sec(analizli, "ILN-005")
+    assert akis.uyum_gorunumu(analizli, takip) is None and analizli.uyum is None
+    # Aynı ilana dönülse de eski sonuç geri gelmez; yeniden hesaplanması gerekir.
+    akis.ilan_sec(analizli, ILAN)
+    assert akis.uyum_gorunumu(analizli, takip) is None
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_hesaplamadan_sonra_ayar_degisirse_eski_uyum_gosterilmez(analizli, takip, ayar, monkeypatch, degisiklik):
+    akis.uyum_hesapla(analizli, takip)
+    ayari_degistir(ayar, monkeypatch, degisiklik)
+    assert akis.uyum_gorunumu(analizli, takip) is None
+    assert analizli.uyum is None and analizli.aktarim_izni is None
+
+
+def test_referans_tarihi_hesaplamayla_birlikte_saklanir(analizli, takip, monkeypatch):
+    gun = akis.date(2026, 6, 15)
+    tarihler = []
+    gercek = akis.uyum_skoru_hesapla
+
+    class SabitTarih(akis.date):
+        @classmethod
+        def today(cls):
+            return gun
+
+    def izle(*args, referans_tarihi, **kwargs):
+        tarihler.append(referans_tarihi)
+        return gercek(*args, referans_tarihi=referans_tarihi, **kwargs)
+
+    monkeypatch.setattr(akis, "date", SabitTarih)
+    monkeypatch.setattr(akis, "uyum_skoru_hesapla", izle)
+    uyum = akis.uyum_hesapla(analizli, takip)
+    assert tarihler == [gun] and analizli.referans_tarihi == gun and analizli.uyum is uyum
+
+
+# --- Güncel uyum sonucu yeniden hesaplanmaz ---
+
+
+def cagrilari_say(monkeypatch):
+    """Puanlama motoru ve kayıt çağrılarını sayar; gerçek davranış değişmez."""
+    sayac = {"hesapla": 0, "kaydet": 0}
+    hesapla, kaydet = akis.uyum_skoru_hesapla, Oturum.uyum_kaydet
+
+    def say_hesapla(*args, **kwargs):
+        sayac["hesapla"] += 1
+        return hesapla(*args, **kwargs)
+
+    def say_kaydet(self, *args, **kwargs):
+        sayac["kaydet"] += 1
+        return kaydet(self, *args, **kwargs)
+
+    monkeypatch.setattr(akis, "uyum_skoru_hesapla", say_hesapla)
+    monkeypatch.setattr(Oturum, "uyum_kaydet", say_kaydet)
+    return sayac
+
+
+def test_guncel_uyum_varsa_ayni_sonuc_doner_ve_yeniden_hesaplanmaz(analizli, takip, monkeypatch):
+    sayac = cagrilari_say(monkeypatch)
+    ilk = akis.uyum_hesapla(analizli, takip)
+    tarih = analizli.referans_tarihi
+    assert sayac == {"hesapla": 1, "kaydet": 1}
+    for _ in range(2):  # Çift tıklama ve sonraki yeniden çalıştırma
+        assert akis.uyum_hesapla(analizli, takip) is ilk
+    assert sayac == {"hesapla": 1, "kaydet": 1}
+    assert analizli.uyum is ilk and analizli.referans_tarihi is tarih
+
+
+def test_yeniden_tiklama_oneri_ve_paketi_silmez(analizli, takip, monkeypatch):
+    akis.uyum_hesapla(analizli, takip)
+    # Yalnızca kimliği izlenen işaret nesneleri: amaç, yeniden tıklamanın bunlara dokunmadığını görmek.
+    oneriler, paket = object(), object()
+    analizli.oneriler, analizli.paket = oneriler, paket
+    sayac = cagrilari_say(monkeypatch)
+    akis.uyum_hesapla(analizli, takip)
+    assert sayac == {"hesapla": 0, "kaydet": 0}
+    assert analizli.oneriler is oneriler and analizli.paket is paket
+
+
+@pytest.mark.parametrize(
+    "degistir, ilan_id",
+    [
+        pytest.param(lambda o: akis.ilan_sec(o, "ILN-005"), "ILN-005", id="baska_ilan"),
+        pytest.param(lambda o: (akis.ilan_sec(o, "ILN-005"), akis.ilan_sec(o, ILAN)), ILAN, id="ayni_ilana_donus"),
+        pytest.param(lambda o: o.gereksinimleri_kaydet(o.gereksinimler.model_copy(deep=True)), ILAN,
+                     id="yeni_gereksinim"),
+    ],
+)
+def test_ilan_degisince_eski_sonuc_donmez_yeniden_hesaplanir(analizli, takip, monkeypatch, degistir, ilan_id):
+    eski = akis.uyum_hesapla(analizli, takip)
+    degistir(analizli)
+    sayac = cagrilari_say(monkeypatch)
+    yeni = akis.uyum_hesapla(analizli, takip)
+    assert yeni is not eski and yeni.ilan_id == ilan_id and analizli.uyum is yeni
+    assert sayac == {"hesapla": 1, "kaydet": 1}
+
+
+@pytest.mark.parametrize("islem", [yeniden_yukle, yeniden_onayla])
+def test_cv_degisince_eski_sonuc_donmez_yeni_analizle_yeniden_hesaplanir(analizli, takip, monkeypatch, islem):
+    eski = akis.uyum_hesapla(analizli, takip)
+    islem(analizli)
+    # Yeni analiz tamamlanmadan eski sonuç da yeni sonuç da verilmez.
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(analizli, takip)
+    assert str(hata.value) == akis.UYUM_ANALIZ_YOK and analizli.uyum is None
+    cv_analiz_et(analizli, sinirli(analizli, yanit=Model(cv("Python"))), takip)
+    sayac = cagrilari_say(monkeypatch)
+    yeni = akis.uyum_hesapla(analizli, takip)
+    assert yeni is not eski and analizli.uyum is yeni and sayac == {"hesapla": 1, "kaydet": 1}
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_ayar_degisince_eski_sonuc_donmez(analizli, takip, ayar, monkeypatch, degisiklik):
+    akis.uyum_hesapla(analizli, takip)
+    ayari_degistir(ayar, monkeypatch, degisiklik)
+    sayac = cagrilari_say(monkeypatch)
+    with pytest.raises(OturumHatasi) as hata:
+        akis.uyum_hesapla(analizli, takip)
+    assert str(hata.value) == akis.UYUM_ANALIZ_YOK
+    assert sayac == {"hesapla": 0, "kaydet": 0} and analizli.uyum is None
+
+
+# --- CV önerileri ---
+
+
+@pytest.fixture
+def uyumlu(analizli, takip):
+    """Uyum puanı hesaplanmış oturum (ILN-001, sentetik CV, sahte model)."""
+    akis.uyum_hesapla(analizli, takip)
+    assert analizli.uyum is not None and analizli.referans_tarihi is not None
+    return analizli
+
+
+def oneri_cagrilari(monkeypatch, araya_gir=None):
+    """Öneri motoru çağrılarını ve argümanlarını kaydeder; `araya_gir` üretimden sonra çalışır."""
+    cagrilar, gercek = [], akis.cv_onerileri_uret
+
+    def izle(*args, **kwargs):
+        cagrilar.append((args, kwargs))
+        sonuc = gercek(*args, **kwargs)
+        if araya_gir is not None:
+            araya_gir()
+        return sonuc
+
+    monkeypatch.setattr(akis, "cv_onerileri_uret", izle)
+    return cagrilar
+
+
+def test_guncel_uyum_yokken_oneri_uretilmez(analizli, takip, monkeypatch):
+    cagrilar = oneri_cagrilari(monkeypatch)
+    with pytest.raises(OturumHatasi) as hata:
+        akis.onerileri_uret(analizli, takip)
+    assert str(hata.value) == akis.ONERI_UYUM_YOK
+    assert cagrilar == [] and analizli.oneriler is None and akis.oneri_gorunumu(analizli, takip) is None
+
+
+def test_guncel_uyumla_kurali_oneriler_uretilir_ve_uyuma_bagli_kaydedilir(uyumlu, takip, monkeypatch):
+    cagrilar = oneri_cagrilari(monkeypatch)
+    uyum = uyumlu.uyum
+    oneriler = akis.onerileri_uret(uyumlu, takip)
+    assert uyumlu.oneriler is oneriler and uyumlu.uyum is uyum
+    assert oneriler.ilan_id == ILAN and oneriler.uyum_skoru == uyum.skor and oneriler.oneriler
+    assert oneriler.model_durumu == "kullanilmadi" and all(o.karar == "beklemede" for o in oneriler.oneriler)
+    # Her öneri uyumdaki bir değerlendirmeye dayanır.
+    assert {o.kaynak.gereksinim for o in oneriler.oneriler} <= {d.gereksinim for d in uyum.degerlendirmeler}
+    assert akis.oneri_gorunumu(uyumlu, takip) is oneriler
+    ((args, kwargs),) = cagrilar
+    assert args[4] is uyum and args[0] is uyumlu.cikarim.cv and args[3] is uyumlu.gereksinimler
+
+
+def test_oneri_motoru_istemcisiz_ve_oturumdaki_referans_tarihiyle_cagrilir(analizli, takip, monkeypatch):
+    gun = akis.date(2026, 6, 15)
+
+    class SabitTarih(akis.date):
+        @classmethod
+        def today(cls):
+            return gun
+
+    class ErtesiYil(akis.date):
+        @classmethod
+        def today(cls):
+            return gun.replace(year=2027)
+
+    monkeypatch.setattr(akis, "date", SabitTarih)
+    akis.uyum_hesapla(analizli, takip)
+    # Uyumdan sonra "bugün" değişse de öneri, uyumun hesaplandığı tarihle üretilir.
+    monkeypatch.setattr(akis, "date", ErtesiYil)
+    cagrilar = oneri_cagrilari(monkeypatch)
+    akis.onerileri_uret(analizli, takip)
+    ((_, kwargs),) = cagrilar
+    assert kwargs["istemci"] is None
+    assert kwargs["referans_tarihi"] is analizli.referans_tarihi and kwargs["referans_tarihi"] == gun
+
+
+def test_ayni_oneriler_tekrar_istenince_ayni_nesne_doner(uyumlu, takip, monkeypatch):
+    ilk = akis.onerileri_uret(uyumlu, takip)
+    cagrilar = oneri_cagrilari(monkeypatch)
+    sayac = cagrilari_say(monkeypatch)
+    for _ in range(2):
+        assert akis.onerileri_uret(uyumlu, takip) is ilk
+    assert cagrilar == [] and sayac == {"hesapla": 0, "kaydet": 0} and uyumlu.oneriler is ilk
+
+
+def test_tekrar_uretim_kullanici_kararlarini_korur(uyumlu, takip, monkeypatch):
+    from core.cv_oneri import oneri_karari_ver
+
+    oneriler = akis.onerileri_uret(uyumlu, takip)
+    kararli = oneri_karari_ver(oneriler, oneriler.oneriler[0].id, "red")
+    uyumlu.onerileri_kaydet(kararli, uyum=uyumlu.uyum)
+    cagrilar = oneri_cagrilari(monkeypatch)
+    assert akis.onerileri_uret(uyumlu, takip) is kararli
+    assert cagrilar == [] and uyumlu.oneriler is kararli and uyumlu.oneriler.oneriler[0].karar == "red"
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        pytest.param(lambda o: yukle(o, B), id="yeni_cv"),
+        pytest.param(yeniden_onayla, id="ayni_metin_yeni_onay"),
+        pytest.param(lambda o: akis.ilan_sec(o, "ILN-005"), id="baska_ilan"),
+        pytest.param(lambda o: o.gereksinimleri_kaydet(o.gereksinimler.model_copy(deep=True)), id="yeni_gereksinim"),
+        pytest.param(lambda o: o.aktarim_iznini_geri_cek(o.aktarim_izni), id="izin_geri_cekildi"),
+    ],
+)
+def test_cv_ilan_veya_uyum_degisince_eski_oneriler_donmez(uyumlu, takip, degistir):
+    akis.onerileri_uret(uyumlu, takip)
+    degistir(uyumlu)
+    assert akis.oneri_gorunumu(uyumlu, takip) is None and uyumlu.oneriler is None
+
+
+@pytest.mark.parametrize("degisiklik", ["saglayici", "surum"])
+def test_ayar_degisince_eski_oneriler_donmez(uyumlu, takip, ayar, monkeypatch, degisiklik):
+    akis.onerileri_uret(uyumlu, takip)
+    ayari_degistir(ayar, monkeypatch, degisiklik)
+    assert akis.oneri_gorunumu(uyumlu, takip) is None
+    assert uyumlu.oneriler is None and uyumlu.aktarim_izni is None
+    with pytest.raises(OturumHatasi) as hata:
+        akis.onerileri_uret(uyumlu, takip)
+    assert str(hata.value) == akis.ONERI_UYUM_YOK
+
+
+def test_ilan_degisip_uyum_yeniden_hesaplaninca_yeni_oneriler_uretilir(uyumlu, takip):
+    eski = akis.onerileri_uret(uyumlu, takip)
+    akis.ilan_sec(uyumlu, "ILN-005")
+    akis.uyum_hesapla(uyumlu, takip)
+    yeni = akis.onerileri_uret(uyumlu, takip)
+    assert yeni is not eski and yeni.ilan_id == "ILN-005" and uyumlu.oneriler is yeni
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        pytest.param(lambda o: yukle(o, B), id="yeni_cv"),
+        pytest.param(lambda o: akis.ilan_sec(o, "ILN-005"), id="baska_ilan"),
+        pytest.param(lambda o: o.gereksinimleri_kaydet(o.gereksinimler.model_copy(deep=True)), id="yeni_gereksinim"),
+        pytest.param(lambda o: o.aktarim_iznini_geri_cek(o.aktarim_izni), id="izin_geri_cekildi"),
+    ],
+)
+def test_uretim_sirasinda_cv_veya_ilan_degisirse_oneriler_kaydedilmez(uyumlu, takip, monkeypatch, degistir):
+    oneri_cagrilari(monkeypatch, lambda: degistir(uyumlu))
+    with pytest.raises(OturumHatasi) as hata:
+        akis.onerileri_uret(uyumlu, takip)
+    assert str(hata.value) == akis.ONERI_ESKIDI
+    assert uyumlu.oneriler is None and akis.oneri_gorunumu(uyumlu, takip) is None
+
+
+def test_uretim_sirasinda_baska_calistirma_kaydettiyse_kararlar_ezilmez(uyumlu, takip, monkeypatch):
+    from core.cv_oneri import cv_onerileri_uret, oneri_karari_ver
+
+    o = uyumlu
+    temel = cv_onerileri_uret(
+        o.cikarim.cv, o.onizleme, o.ilan, o.gereksinimler, o.uyum, referans_tarihi=o.referans_tarihi
+    )
+    kararli = oneri_karari_ver(temel, temel.oneriler[0].id, "kabul")
+    oneri_cagrilari(monkeypatch, lambda: o.onerileri_kaydet(kararli, uyum=o.uyum))
+    assert akis.onerileri_uret(o, takip) is kararli and o.oneriler is kararli
+
+
+@pytest.mark.parametrize(
+    "hata",
+    [ValueError(f"Uyum sonucu: {A.maskeli_metin} sk-test-gizli"), akis.CVGuvenlikHatasi("Beceriler: Python")],
+)
+def test_oneri_dogrulama_hatalari_guvenli_mesaja_cevrilir(uyumlu, takip, monkeypatch, hata):
+    def patla(*_, **__):
+        raise hata
+
+    monkeypatch.setattr(akis, "cv_onerileri_uret", patla)
+    with pytest.raises(OturumHatasi) as yakalanan:
+        akis.onerileri_uret(uyumlu, takip)
+    mesaj = str(yakalanan.value)
+    assert mesaj == akis.ONERI_URETILEMEDI
+    assert "Python" not in mesaj and "sk-test" not in mesaj and yakalanan.value.__cause__ is None
+    assert uyumlu.oneriler is None
+
+
+def test_oneri_gorunumu_uretim_veya_kayit_yapmaz(uyumlu, takip, monkeypatch):
+    yasak = {"aktif": True}
+    uret, kaydet = akis.cv_onerileri_uret, Oturum.onerileri_kaydet
+
+    def izinli_uret(*args, **kwargs):
+        assert not yasak["aktif"], "görünüm öneri üretti"
+        return uret(*args, **kwargs)
+
+    def izinli_kaydet(self, *args, **kwargs):
+        assert not yasak["aktif"], "görünüm öneri kaydetti"
+        return kaydet(self, *args, **kwargs)
+
+    monkeypatch.setattr(akis, "cv_onerileri_uret", izinli_uret)
+    monkeypatch.setattr(Oturum, "onerileri_kaydet", izinli_kaydet)
+    assert akis.oneri_gorunumu(uyumlu, takip) is None and uyumlu.oneriler is None
+    yasak["aktif"] = False
+    oneriler = akis.onerileri_uret(uyumlu, takip)
+    yasak["aktif"] = True
+    assert akis.oneri_gorunumu(uyumlu, takip) is oneriler and uyumlu.oneriler is oneriler
+
+
+def test_oneri_uretimi_model_embedding_ag_veya_kullanim_hakki_kullanmaz(uyumlu, takip, monkeypatch):
+    def yasak(*_, **__):
+        raise AssertionError("öneri üretimi modele, embedding'e veya ağa erişmemeli")
+
+    for hedef in ("core.llm.LLMIstemcisi.__init__", "core.llm.LLMIstemcisi.yapilandirilmis_yanit",
+                  "core.llm.LLMIstemcisi.embed", "app.akis.istemci_olustur", "app.akis.cv_analiz_et"):  # fmt: skip
+        monkeypatch.setattr(hedef, yasak)
+    monkeypatch.setattr(socket.socket, "connect", yasak)
+    monkeypatch.setattr(socket, "getaddrinfo", yasak)
+    istek, kayitlar = uyumlu.kullanilan_istek, list(uyumlu.kullanim_kayitlari)
+    assert akis.onerileri_uret(uyumlu, takip).oneriler
+    assert uyumlu.kullanilan_istek == istek and uyumlu.kullanim_kayitlari == kayitlar

@@ -33,6 +33,9 @@ from app.akis import (
     HAZIR_GEREKSINIM_YOK,
     MANUEL_ACIKLAMA_SINIRI,
     MANUEL_ALAN_SINIRI,
+    UYUM_ANALIZ_YOK,
+    UYUM_GEREKSINIM_YOK,
+    UYUM_ILAN_YOK,
     AnalizGorunumu,
     AnalizTakibi,
     aktarim_bilgilendirmesi,
@@ -43,11 +46,14 @@ from app.akis import (
     ilan_gorunumu,
     ilan_sec,
     manuel_ilan_ekle,
+    uyum_gorunumu,
+    uyum_hesapla,
 )
 from app.oturum import Oturum, OturumHatasi, oturum_al, saglayici_adlarini_oku, sinirlari_yukle
 from app.yukleme import YuklemeTakibi, dosyayi_isle, yukleme_takibi_al
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, CVOnizleme, cv_onizleme_hazirla
 from core.llm import LLMHatasi, LLMYapilandirmaHatasi
+from core.uyum_skoru import KAPSAM_UYARISI, UyumSonucu
 
 GUVENLIK_MADDELERI = (
     "E-posta ve telefon gibi belirli kişisel bilgiler otomatik maskelenir.",
@@ -656,6 +662,136 @@ def _secili_ilan(oturum: Oturum) -> None:
         st.button("İlan Seçimini Kaldır", on_click=oturum.ilan_ayarla, args=(None,))
 
 
+_UYUM_HATASI = "Uyum puanı hesaplanamadı. Lütfen yeniden deneyin."
+_UYUM_PUANSIZ = "Bu CV ve seçili ilan için uyum puanı üretilemedi."
+KARAR_DESTEK_NOTU = "Puan bir karar destek göstergesidir; işe alım kararı veya uygunluk eşiği değildir."
+_KATEGORI_ADLARI = {
+    "zorunlu_beceriler": "Zorunlu beceriler",
+    "tercih_edilen_beceriler": "Tercih edilen beceriler",
+    "deneyim": "Deneyim",
+    "egitim": "Eğitim",
+    "dil": "Yabancı dil",
+}
+# Gruplar motorun `durum` alanına göre ayrılır; kısmi ve eksik maddeler birleştirilmez.
+_DURUM_GRUPLARI = (
+    ("karsilandi", "Karşılandı"),
+    ("kismi", "Kısmen karşılandı"),
+    ("eksik", "Eksik"),
+    ("belirsiz", "Belirsiz"),
+)
+CV_KANITI_YOK = "CV'de doğrulanmış dayanak bulunamadı."
+
+
+def _uyumu_hesapla(oturum: Oturum, takip: AnalizTakibi) -> None:
+    """Puanı yalnızca `uyum_hesapla` ile, yerelde hesaplar; mesajlar CV veya ilan içeriği taşımaz."""
+    try:
+        uyum_hesapla(oturum, takip)
+    except OturumHatasi as hata:
+        _ilan_mesaji(str(hata), "hata")
+    except Exception:
+        _ilan_mesaji(_UYUM_HATASI, "hata")
+
+
+def _sayi(deger: float) -> str:
+    """Motorun verdiği değeri yuvarlamadan Türkçe biçimde yazar: 76.92 → "76,92", 50.0 → "50"."""
+    return f"{deger:.4f}".rstrip("0").rstrip(".").replace(".", ",")
+
+
+def _degerlendirme(d) -> str:
+    """Tek gereksinimin motorun verdiği alanlarla gösterimi; bütün metinler kaçışlanır."""
+    if d.cv_kanitlari:
+        cv = '<p>CV kanıtları:</p><ul class="beai-cv-kanitlari">' + "".join(
+            f"<li>“{escape(k)}”</li>" for k in d.cv_kanitlari
+        ) + "</ul>"
+    else:
+        cv = f'<p class="beai-cv-kanit-yok">{escape(CV_KANITI_YOK)}</p>'
+    return (
+        f'<article class="beai-degerlendirme"><h4>{escape(d.gereksinim)}</h4>'
+        f'<p class="beai-not beai-kategori">Kategori: {escape(_KATEGORI_ADLARI.get(d.kategori, d.kategori))}</p>'
+        f'<p class="beai-ilan-kaniti">İlan kanıtı: “{escape(d.ilan_kaniti)}”</p>{cv}'
+        f'<p class="beai-degerlendirme-aciklama">{escape(d.aciklama)}</p></article>'
+    )
+
+
+def _durum_gruplari(uyum: UyumSonucu) -> str:
+    """Değerlendirmeleri `durum` alanına göre dört gruba ayırır; boş grup gösterilmez."""
+    gruplar = ""
+    for durum, baslik in _DURUM_GRUPLARI:
+        maddeler = [d for d in uyum.degerlendirmeler if d.durum == durum]
+        if maddeler:
+            gruplar += (
+                f'<section class="beai-uyum-grup" aria-label="{escape(baslik)}">'
+                f"<h3>{escape(baslik)} ({len(maddeler)})</h3>"
+                + "".join(_degerlendirme(d) for d in maddeler)
+                + "</section>"
+            )
+    return gruplar
+
+
+def _motor_uyarilari(uyum: UyumSonucu) -> str:
+    """Motorun `uyarilar` listesini olduğu gibi gösterir; kapsam uyarısı en altta ayrıca gösterildiği için atlanır."""
+    uyarilar = [u for u in uyum.uyarilar if u != KAPSAM_UYARISI]
+    if not uyarilar:
+        return ""
+    return (
+        '<section class="beai-uyum-uyarilar" aria-label="Uyarılar"><h3>Uyarılar</h3><ul>'
+        + "".join(f"<li>{escape(u)}</li>" for u in uyarilar)
+        + "</ul></section>"
+    )
+
+
+def _uyum_sonucu(uyum: UyumSonucu) -> Html:
+    """Genel puan ve kategori tablosu; değerler doğrudan `UyumSonucu` alanlarından okunur."""
+    if uyum.skor is None:
+        return bilgi_kutusu(_UYUM_PUANSIZ)
+    satirlar = "".join(
+        f'<tr><th scope="row">{escape(_KATEGORI_ADLARI.get(k.kategori, k.kategori))}</th>'
+        f"<td>{_sayi(k.temel_agirlik)}</td><td>{_sayi(k.normalize_agirlik)}</td>"
+        f"<td>%{_sayi(k.oran * 100)}</td><td>{_sayi(k.puan)}</td></tr>"
+        for k in uyum.kategoriler
+    )
+    return Html(
+        '<section class="beai-uyum-sonuc" aria-label="Uyum puanı">'
+        f'<p class="beai-uyum-puan">Genel uyum puanı: <strong>%{_sayi(uyum.skor)}</strong></p>'
+        '<table class="beai-uyum-tablo"><caption>Kategorilere göre puan</caption><thead><tr>'
+        '<th scope="col">Kategori</th><th scope="col">Temel ağırlık</th>'
+        '<th scope="col">Kullanılan ağırlık</th><th scope="col">Karşılanma oranı</th>'
+        '<th scope="col">Toplam puana katkı</th>'
+        f"</tr></thead><tbody>{satirlar}</tbody></table></section>"
+        + _motor_uyarilari(uyum)
+        + _durum_gruplari(uyum)
+        + bilgi_kutusu(KAPSAM_UYARISI)
+        + bilgi_kutusu(KARAR_DESTEK_NOTU)
+    )
+
+
+def _uyum_on_kosulu(oturum: Oturum, takip: AnalizTakibi) -> str | None:
+    """Uyum hesaplanamıyorsa nedenini, hesaplanabiliyorsa None döndürür."""
+    if analiz_gorunumu(oturum, takip).durum != "tamamlandi":
+        return UYUM_ANALIZ_YOK
+    gorunum = ilan_gorunumu(oturum)
+    if gorunum.ilan is None:
+        return UYUM_ILAN_YOK
+    if gorunum.ilan.kaynak != "sentetik" or gorunum.gereksinimler is None:
+        return UYUM_GEREKSINIM_YOK
+    return None
+
+
+def _uyum_bolumu(oturum: Oturum) -> None:
+    takip = analiz_takibi_al()
+    with st.container(key="uyum_bolumu"):
+        st.html('<section class="beai-uyum" aria-label="Rol uyumu"><h2>Rol Uyumu</h2></section>')
+        uyum = uyum_gorunumu(oturum, takip)
+        if uyum is not None:
+            st.html(_uyum_sonucu(uyum))
+            return
+        neden = _uyum_on_kosulu(oturum, takip)
+        if neden is not None:
+            st.html(bilgi_kutusu(neden))
+            return
+        st.button("Uyumu Hesapla", on_click=_uyumu_hesapla, args=(oturum, takip))
+
+
 def kariyer_araclari() -> None:
     oturum = oturum_al()
     with _sayfa("Kariyer Araçları", "Örnek ilanlarda arayın veya kendi bulduğunuz ilanı ekleyin."):
@@ -665,6 +801,7 @@ def kariyer_araclari() -> None:
         _ilan_arama(oturum)
         _manuel_ilan(oturum)
         _secili_ilan(oturum)
+        _uyum_bolumu(oturum)
         etiket = durum_etiketi("Hazırlanıyor", "vurgu")
         st.html(
             kart_izgarasi(

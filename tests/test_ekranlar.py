@@ -5,7 +5,8 @@ import re
 import socket
 from types import SimpleNamespace
 import tomllib
-from html import unescape
+from datetime import date
+from html import escape, unescape
 from pathlib import Path
 from urllib.parse import unquote
 from xml.etree import ElementTree
@@ -17,12 +18,13 @@ from app import tema
 import app.akis as akis
 from app.akis import BILGILENDIRME_TASLAK_NOTU, aktarim_bilgilendirmesi
 from app.akis import cv_analiz_et as GERCEK_CV_ANALIZ
-from app.ekranlar import GUVENLIK_MADDELERI
+from app.ekranlar import _KATEGORI_ADLARI, CV_KANITI_YOK, GUVENLIK_MADDELERI, KARAR_DESTEK_NOTU, _sayi
 from core.cv_analiz import CVCikarimSonucu, CVOnizleme, cv_onizleme_hazirla
 from core.cv_metin import MAX_DOSYA_BOYUTU
 from core.cv_model import CVYapisi
 from core.llm import LLMYapilandirmaHatasi
 from core.rag import Gereksinim, IlanGereksinimleri, kanitlari_dogrula
+from core.uyum_skoru import KAPSAM_UYARISI, GereksinimDegerlendirmesi, UyumSonucu, puanla
 
 KOK = Path(__file__).resolve().parent.parent
 SAYFALAR = ["Ana Sayfa", "Analizler", "Kariyer Araçları", "Hakkımızda", "Oturumum"]
@@ -654,6 +656,8 @@ def kariyer(at, monkeypatch, ihlaller):
     monkeypatch.setattr(socket, "getaddrinfo", yasak)
     monkeypatch.setenv("EMBEDDING_PROVIDER", "gemini")
     monkeypatch.setenv("EMBEDDING_API_KEY", "sahte-anahtar")
+    # Uyum bölümü analiz iznini denetler; sağlayıcı adları .env yerine sabit sentetik ayardan okunur.
+    monkeypatch.setattr("app.akis.saglayici_adlarini_oku", lambda: SAGLAYICILAR)
     yield ac(at, "Kariyer Araçları")
     assert oturum(at).kullanilan_istek == 0 and not ihlaller
 
@@ -848,3 +852,515 @@ def test_hazir_veri_yuklenemezse_ilan_gereksinimsiz_ve_aciklamayla_gosterilir(ka
     metin = gorunen(kariyer)
     assert oturum(kariyer).ilan.id == "ILN-004" and oturum(kariyer).gereksinimler is None
     assert akis.GEREKSINIM_GOSTERILEMEDI in metin and "bozuk veri" not in metin and not dayanaklar(metin)
+
+
+# --- Uyum hesaplama bölümü ---
+
+UYUM_CV = "Beceriler: Python"
+UYUM_ILANI = "ILN-001"  # Zorunlu becerileri arasında Python bulunan sentetik ilan
+
+
+def analizi_tamamla(at):
+    """Sentetik CV'nin izinli analizini model çağırmadan oturuma kaydeder."""
+    o = oturum(at)
+    onizleme = cv_onizleme_hazirla(UYUM_CV)
+    o.cv_ayarla(onizleme)
+    o.cv_onayla(onizleme.ozet)
+    izin = o.aktarim_izni_ver(onizleme.ozet, akis.BILGILENDIRME_SURUMU, SAGLAYICILAR)
+    o.cikarim_kaydet(
+        CVCikarimSonucu(cv=CVYapisi(teknik_beceriler=[{"ad": "Python"}]), dogrulanamayan_alanlar=[]),
+        onizleme.ozet, izin=izin,
+    )  # fmt: skip
+
+
+def uyum_ekrani(at, analiz=True, ilan_id=UYUM_ILANI):
+    if analiz:
+        analizi_tamamla(at)
+    if ilan_id is not None:
+        akis.ilan_sec(oturum(at), ilan_id)
+    at.run()
+    assert not at.exception
+    return at
+
+
+def uyum_dugmesi_var(at):
+    return "Uyumu Hesapla" in [d.label for d in at.button]
+
+
+def test_analiz_yokken_uyum_dugmesi_gorunmez(kariyer):
+    metin = gorunen(uyum_ekrani(kariyer, analiz=False))
+    assert not uyum_dugmesi_var(kariyer) and akis.UYUM_ANALIZ_YOK in metin
+    assert oturum(kariyer).uyum is None
+
+
+def test_analiz_izni_gecersizken_uyum_dugmesi_gorunmez(kariyer, monkeypatch):
+    analizi_tamamla(kariyer)
+    akis.ilan_sec(oturum(kariyer), UYUM_ILANI)
+    monkeypatch.setattr("app.akis.saglayici_adlarini_oku", lambda: ("Başka Sağlayıcı",))
+    kariyer.run()
+    assert not kariyer.exception
+    o = oturum(kariyer)
+    assert not uyum_dugmesi_var(kariyer) and akis.UYUM_ANALIZ_YOK in gorunen(kariyer)
+    # Eski izin geri çekilir; analiz sonucu da silinir.
+    assert o.aktarim_izni is None and o.cikarim is None and o.uyum is None
+
+
+def test_ilan_secilmemisken_uyum_dugmesi_gorunmez(kariyer):
+    metin = gorunen(uyum_ekrani(kariyer, ilan_id=None))
+    assert not uyum_dugmesi_var(kariyer) and akis.UYUM_ILAN_YOK in metin
+
+
+def test_manuel_ilan_seciliyken_uyum_dugmesi_gorunmez(kariyer):
+    uyum_ekrani(kariyer, ilan_id=None)
+    metin = gorunen(manuel_ekle(kariyer, baslik="Backend Geliştirici", aciklama="Python ve Django bilgisi"))
+    assert oturum(kariyer).ilan.kaynak == "manuel"
+    assert not uyum_dugmesi_var(kariyer) and akis.UYUM_GEREKSINIM_YOK in metin
+
+
+def test_kosullar_saglaninca_uyum_dugmesi_gorunur(kariyer):
+    metin = gorunen(uyum_ekrani(kariyer))
+    assert uyum_dugmesi_var(kariyer)
+    assert not any(m in metin for m in (akis.UYUM_ANALIZ_YOK, akis.UYUM_ILAN_YOK, akis.UYUM_GEREKSINIM_YOK))
+    assert oturum(kariyer).uyum is None  # Sayfa açılınca kendiliğinden hesaplanmaz.
+
+
+def test_uyum_dugmesi_akis_fonksiyonunu_oturum_ve_takiple_cagirir(kariyer, monkeypatch):
+    cagrilar, gercek = [], akis.uyum_hesapla
+
+    def izle(*args, **kwargs):
+        cagrilar.append((args, kwargs))
+        return gercek(*args, **kwargs)
+
+    monkeypatch.setattr("app.ekranlar.uyum_hesapla", izle)
+    bas(uyum_ekrani(kariyer), "Uyumu Hesapla")
+    ((args, kwargs),) = cagrilar
+    assert kwargs == {} and args[0] is oturum(kariyer) and args[1] is kariyer.session_state["beai_analiz_takibi"]
+    o = oturum(kariyer)
+    assert o.uyum is not None and o.uyum.ilan_id == UYUM_ILANI and o.referans_tarihi is not None
+    # Güncel sonuç varken düğme gösterilmez; ikinci hesaplama tetiklenemez.
+    assert not uyum_dugmesi_var(kariyer) and "Genel uyum puanı" in gorunen(kariyer)
+    kariyer.run()
+    assert len(cagrilar) == 1
+
+
+@pytest.mark.parametrize(
+    "hata, beklenen",
+    [
+        (akis.OturumHatasi(akis.UYUM_ESKIDI), akis.UYUM_ESKIDI),
+        (RuntimeError(f"Beklenmeyen: {UYUM_CV} sk-test-gizli <script>alert(1)</script>"), "Uyum puanı hesaplanamadı"),
+    ],
+)
+def test_uyum_hesaplama_hatalari_guvenli_gosterilir(kariyer, monkeypatch, hata, beklenen):
+    def patla(*_):
+        raise hata
+
+    monkeypatch.setattr("app.ekranlar.uyum_hesapla", patla)
+    bas(uyum_ekrani(kariyer), "Uyumu Hesapla")
+    mesajlar = [unescape(m) for m in re.findall(r'role="alert"[^>]*>(.*?)</div>', html(kariyer), flags=re.DOTALL)]
+    assert any(beklenen in m for m in mesajlar)
+    assert not any(gizli in m for m in mesajlar for gizli in ("sk-test", "Beklenmeyen", "alert(1)", "Python"))
+    assert oturum(kariyer).uyum is None and uyum_dugmesi_var(kariyer)
+
+
+def test_uyum_hesaplama_model_embedding_veya_ag_kullanmaz(kariyer, ihlaller, monkeypatch):
+    """`kariyer` fixture'ı istemci, embedding ve soket çağrılarını yasaklar ve sonda denetler."""
+    monkeypatch.setattr("app.akis.cv_analiz_et", lambda *_: pytest.fail("analiz yeniden başlatıldı"))
+    o = oturum(bas(uyum_ekrani(kariyer), "Uyumu Hesapla"))
+    assert o.uyum is not None and o.kullanilan_istek == 0 and ihlaller == []
+
+
+def test_ekran_kodu_uyum_motorunu_dogrudan_cagirmaz():
+    """Ekranlar puanı yalnızca `akis.uyum_hesapla` ile hesaplar; motor, puanlama ve kayıt doğrudan çağrılmaz.
+
+    `core.uyum_skoru` modülünden yalnızca gösterim için sabit uyarı ve tür adı alınır.
+    """
+    ekran = (KOK / "app" / "ekranlar.py").read_text(encoding="utf-8")
+    assert not re.search(r"uyum_skoru_hesapla|uyum_kaydet|\bpuanla\b|AGIRLIKLAR|import core\.uyum_skoru", ekran)
+    assert re.findall(r"^from core\.uyum_skoru import (.*)$", ekran, flags=re.MULTILINE) == [
+        "KAPSAM_UYARISI, UyumSonucu"
+    ]
+    assert len(re.findall(r"\buyum_hesapla\(", ekran)) == 1
+
+
+# --- Uyum puanı ve kategori tablosu ---
+
+
+def uyum_tablosu(at):
+    """Tablo satırları: (kategori, temel ağırlık, kullanılan ağırlık, oran, katkı).
+
+    Hücreler ham HTML'den ayrılır, sonra kaçışları çözülür; kaçışlanmış içerik etiket sanılmaz.
+    """
+    (govde,) = re.findall(r'<table class="beai-uyum-tablo">.*?<tbody>(.*?)</tbody>', html(at), flags=re.DOTALL)
+    return [
+        tuple(unescape(hucre) for hucre in re.findall(r"<t[hd][^>]*>(.*?)</t[hd]>", satir))
+        for satir in re.findall(r"<tr>(.*?)</tr>", govde, flags=re.DOTALL)
+    ]
+
+
+def genel_puan(at):
+    return re.findall(r"Genel uyum puanı: <strong>(.*?)</strong>", gorunen(at))
+
+
+def ozel_uyum_kaydet(at, zorunlu, tercih=()):
+    """ILN-001 için yalnızca verilen becerilerden oluşan gereksinimlerle uyumu hesaplar.
+
+    Gereksinimler oturuma, sonuç gerçek akışla (`akis.uyum_hesapla`) kaydedilir; ekran yalnızca gösterir.
+    """
+    uyum_ekrani(at)
+    o = oturum(at)
+    o.gereksinimleri_kaydet(
+        kanitlari_dogrula(
+            o.ilan,
+            IlanGereksinimleri(
+                ilan_id=UYUM_ILANI,
+                zorunlu_beceriler=[Gereksinim(ifade=b, kanit=b) for b in zorunlu],
+                tercih_edilen_beceriler=[Gereksinim(ifade=b, kanit=b) for b in tercih],
+            ),
+        )
+    )
+    uyum = akis.uyum_hesapla(o, at.session_state["beai_analiz_takibi"])
+    at.run()
+    assert not at.exception
+    return uyum
+
+
+@pytest.mark.parametrize(
+    "deger, beklenen",
+    [(100.0, "100"), (50.0, "50"), (76.9, "76,9"), (76.92, "76,92"), (23.08, "23,08"), (0.0, "0"), (66.67, "66,67")],
+)
+def test_sayilar_turkce_ondalikla_ve_yuvarlanmadan_yazilir(deger, beklenen):
+    assert _sayi(deger) == beklenen
+
+
+def test_genel_uyum_puani_motorun_degeriyle_gosterilir(kariyer):
+    uyum = ozel_uyum_kaydet(kariyer, ["Python", "Django"])
+    assert uyum.skor == 50
+    assert genel_puan(kariyer) == ["%50"]
+
+
+def test_ondalik_puan_ve_kategori_tablosu_motorun_degerleriyle_gosterilir(kariyer):
+    uyum = ozel_uyum_kaydet(kariyer, ["Python"], ["Docker"])
+    # Motor: zorunlu 50 / (50 + 15) → 76,9; değerler UI'da yeniden hesaplanmaz.
+    assert uyum.skor == 76.9
+    assert genel_puan(kariyer) == ["%76,9"]
+    assert [(k.kategori, k.temel_agirlik, k.normalize_agirlik, k.oran, k.puan) for k in uyum.kategoriler] == [
+        ("zorunlu_beceriler", 50, 76.92, 1.0, 76.92),
+        ("tercih_edilen_beceriler", 15, 23.08, 0.0, 0.0),
+    ]
+    assert uyum_tablosu(kariyer) == [
+        ("Zorunlu beceriler", "50", "76,92", "%100", "76,92"),
+        ("Tercih edilen beceriler", "15", "23,08", "%0", "0"),
+    ]
+
+
+def test_ilanda_olmayan_kategoriler_tabloda_gosterilmez(kariyer):
+    ozel_uyum_kaydet(kariyer, ["Python", "Django"])
+    assert uyum_tablosu(kariyer) == [("Zorunlu beceriler", "50", "100", "%50", "50")]
+    metin = gorunen(kariyer)
+    tablo = metin[metin.index('<table class="beai-uyum-tablo">') : metin.index("</table>")]
+    assert not any(ad in tablo for ad in ("Tercih edilen", "Deneyim", "Eğitim", "Yabancı dil"))
+
+
+def test_statik_gereksinimli_ilanda_tablo_yalnizca_motorun_kategorilerini_gosterir(kariyer):
+    bas(uyum_ekrani(kariyer), "Uyumu Hesapla")
+    uyum = oturum(kariyer).uyum
+    satirlar = uyum_tablosu(kariyer)
+    assert len(satirlar) == len(uyum.kategoriler) > 0
+    assert [s[1:] for s in satirlar] == [
+        (_sayi(k.temel_agirlik), _sayi(k.normalize_agirlik), f"%{_sayi(k.oran * 100)}", _sayi(k.puan))
+        for k in uyum.kategoriler
+    ]
+    assert genel_puan(kariyer) == [f"%{_sayi(uyum.skor)}"]
+
+
+def test_kapsam_uyarisi_ve_karar_destek_notu_gosterilir(kariyer):
+    ozel_uyum_kaydet(kariyer, ["Python"])
+    metin = gorunen(kariyer)
+    assert KARAR_DESTEK_NOTU == (
+        "Puan bir karar destek göstergesidir; işe alım kararı veya uygunluk eşiği değildir."
+    )
+    assert metin.count(KAPSAM_UYARISI) == 1 and metin.count(KARAR_DESTEK_NOTU) == 1
+
+
+@pytest.mark.parametrize("hazirla", ["analiz_yok", "ilan_yok", "hesaplanmadi", "ilan_degisti"])
+def test_sonuc_yokken_puan_ve_tablo_gosterilmez(kariyer, hazirla):
+    if hazirla == "analiz_yok":
+        uyum_ekrani(kariyer, analiz=False)
+    elif hazirla == "ilan_yok":
+        uyum_ekrani(kariyer, ilan_id=None)
+    else:
+        uyum_ekrani(kariyer)
+    if hazirla == "ilan_degisti":
+        bas(kariyer, "Uyumu Hesapla")
+        assert genel_puan(kariyer)
+        sec(ara(kariyer, "veri analisti"), "ILN-004")
+    metin = gorunen(kariyer)
+    assert genel_puan(kariyer) == [] and "beai-uyum-tablo" not in metin
+    assert "Puan bir karar destek" not in metin
+
+
+def test_uyum_sonucu_html_ozel_karakterleri_kacislanir(kariyer, monkeypatch):
+    monkeypatch.setattr("app.ekranlar.KAPSAM_UYARISI", SALDIRI)
+    monkeypatch.setitem(_KATEGORI_ADLARI, "zorunlu_beceriler", SALDIRI_ILAN)
+    ozel_uyum_kaydet(kariyer, ["Python"])
+    ham = html(kariyer)
+    assert SALDIRI not in ham and SALDIRI_ILAN not in ham and "<img src=x" not in ham
+    assert escape(SALDIRI) in ham and escape(SALDIRI_ILAN) in ham
+    assert uyum_tablosu(kariyer)[0][0] == SALDIRI_ILAN  # Kaçışlanmış metin, ekranda olduğu gibi görünür.
+
+
+# --- Gereksinim durumları ve kanıtlar ---
+
+
+def degerlendirme(gereksinim, durum, oran, kategori="zorunlu_beceriler", cv=(), ilan=None, aciklama=None):
+    return GereksinimDegerlendirmesi(
+        kategori=kategori,
+        gereksinim=gereksinim,
+        durum=durum,
+        oran=oran,
+        ilan_kaniti=ilan or f"{gereksinim} bilgisi",
+        cv_kanitlari=list(cv),
+        aciklama=aciklama or f"{gereksinim} için motor açıklaması.",
+    )
+
+
+# Dört durumun hepsi; kısmi madde iki CV kanıtı taşır, eksik ve belirsiz maddelerde kanıt yoktur.
+DORT_DURUM = [
+    degerlendirme("Python", "karsilandi", 1, cv=["Beceriler: Python"]),
+    degerlendirme("Django", "kismi", 0.5, cv=["Django ile küçük proje", "Django eğitimi"]),
+    degerlendirme("Docker", "eksik", 0, kategori="tercih_edilen_beceriler"),
+    degerlendirme("İngilizce", "belirsiz", 0, kategori="dil", aciklama="Seviye CV'de doğrulanamadı."),
+    degerlendirme("PostgreSQL", "eksik", 0),
+]
+
+
+def degerlendirmeli_uyum_kaydet(at, degerlendirmeler=DORT_DURUM, uyarilar=()):
+    """Belirli değerlendirmelerden geçerli bir `UyumSonucu` kurup oturumun kendi denetimleriyle kaydeder.
+
+    Skor ve kategoriler motorun `puanla` işleviyle üretilir; `UyumSonucu` bunları zaten yeniden doğrular.
+    Ekran bu sonucu yalnızca `uyum_gorunumu` üzerinden okur.
+    """
+    uyum_ekrani(at)
+    o = oturum(at)
+    kategoriler, skor = puanla(degerlendirmeler)
+    uyum = UyumSonucu(
+        ilan_id=UYUM_ILANI, durum="hesaplandi", skor=skor, kategoriler=kategoriler,
+        degerlendirmeler=degerlendirmeler, uyarilar=list(uyarilar),
+    )  # fmt: skip
+    o.uyum_kaydet(uyum, date(2026, 6, 15), onizleme_ozeti=o.onizleme.ozet, cikarim=o.cikarim, gereksinimler=o.gereksinimler)
+    at.run()
+    assert not at.exception
+    return uyum
+
+
+def gruplar(at):
+    """Ekrandaki gruplar: başlık → [(gereksinim, kategori, ilan kanıtı, CV kanıtları, kanıt yok mu, açıklama)]."""
+
+    def alan(sinif, govde):
+        bulunan = re.findall(rf'<p class="[^"]*\b{sinif}\b[^"]*">(.*?)</p>', govde, flags=re.DOTALL)
+        return unescape(bulunan[0]) if bulunan else None
+
+    sonuc = {}
+    for baslik, govde in re.findall(
+        r'<section class="beai-uyum-grup" aria-label="(.*?)">(.*?)</section>', html(at), flags=re.DOTALL
+    ):
+        maddeler = []
+        for madde in re.findall(r'<article class="beai-degerlendirme">(.*?)</article>', govde, flags=re.DOTALL):
+            (gereksinim,) = re.findall(r"<h4>(.*?)</h4>", madde)
+            kanitlar = re.findall(r'<ul class="beai-cv-kanitlari">(.*?)</ul>', madde, flags=re.DOTALL)
+            maddeler.append((
+                unescape(gereksinim),
+                alan("beai-kategori", madde),
+                alan("beai-ilan-kaniti", madde),
+                [unescape(k) for k in re.findall(r"<li>(.*?)</li>", kanitlar[0])] if kanitlar else [],
+                alan("beai-cv-kanit-yok", madde) == CV_KANITI_YOK,
+                alan("beai-degerlendirme-aciklama", madde),
+            ))  # fmt: skip
+        sonuc[unescape(baslik)] = maddeler
+    return sonuc
+
+
+def adlar(at):
+    return {baslik: [m[0] for m in maddeler] for baslik, maddeler in gruplar(at).items()}
+
+
+def test_gereksinimler_durum_alanina_gore_dort_gruba_ayrilir(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer)
+    assert adlar(kariyer) == {
+        "Karşılandı": ["Python"],
+        "Kısmen karşılandı": ["Django"],
+        "Eksik": ["Docker", "PostgreSQL"],
+        "Belirsiz": ["İngilizce"],
+    }
+    # Grup başlıkları sırayla ve madde sayısıyla gösterilir.
+    assert re.findall(r'class="beai-uyum-grup"[^>]*><h3>(.*?)</h3>', gorunen(kariyer)) == [
+        "Karşılandı (1)", "Kısmen karşılandı (1)", "Eksik (2)", "Belirsiz (1)",
+    ]  # fmt: skip
+
+
+def test_kismi_madde_eksik_grubuna_karismaz_ve_birlesik_ozellik_kullanilmaz(kariyer):
+    uyum = degerlendirmeli_uyum_kaydet(kariyer)
+    # Modelin birleşik özelliği kısmi maddeyi de içerir; ekran bu ayrımı korumalıdır.
+    assert [d.gereksinim for d in uyum.eksik_gereksinimler] == ["Django", "Docker", "PostgreSQL"]
+    assert "Django" not in adlar(kariyer)["Eksik"]
+    ekran = (KOK / "app" / "ekranlar.py").read_text(encoding="utf-8")
+    assert not re.search(r"eksik_gereksinimler|guclu_yonler|belirsiz_gereksinimler", ekran)
+
+
+def test_her_gereksinim_yalnizca_bir_kez_gosterilir(kariyer):
+    uyum = degerlendirmeli_uyum_kaydet(kariyer)
+    gosterilen = [ad for maddeler in adlar(kariyer).values() for ad in maddeler]
+    assert sorted(gosterilen) == sorted(d.gereksinim for d in uyum.degerlendirmeler)
+    assert len(gosterilen) == len(set(gosterilen)) == 5
+    assert html(kariyer).count('<article class="beai-degerlendirme">') == 5
+
+
+def test_ilan_ve_cv_kanitlari_kategori_ve_aciklama_motorun_degerleriyle_gosterilir(kariyer):
+    uyum = degerlendirmeli_uyum_kaydet(kariyer)
+    gosterilen = {m[0]: m for maddeler in gruplar(kariyer).values() for m in maddeler}
+    for d in uyum.degerlendirmeler:
+        ad, kategori, ilan, cv, kanit_yok, aciklama = gosterilen[d.gereksinim]
+        assert kategori == f"Kategori: {_KATEGORI_ADLARI[d.kategori]}"
+        assert ilan == f"İlan kanıtı: “{d.ilan_kaniti}”"
+        assert cv == [f"“{k}”" for k in d.cv_kanitlari]
+        assert kanit_yok is (not d.cv_kanitlari)
+        assert aciklama == d.aciklama  # Motorun açıklaması değiştirilmeden gösterilir.
+
+
+def test_birden_fazla_cv_kaniti_ayri_ayri_gosterilir(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer)
+    (django,) = gruplar(kariyer)["Kısmen karşılandı"]
+    assert django[3] == ["“Django ile küçük proje”", "“Django eğitimi”"] and not django[4]
+
+
+def test_cv_kaniti_olmayan_gereksinimde_aciklayici_metin_gosterilir(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer)
+    for baslik in ("Eksik", "Belirsiz"):
+        assert all(m[3] == [] and m[4] for m in gruplar(kariyer)[baslik])
+    (python,) = gruplar(kariyer)["Karşılandı"]
+    assert python[3] == ["“Beceriler: Python”"] and not python[4]
+    assert gorunen(kariyer).count(CV_KANITI_YOK) == 3
+
+
+def test_bos_gruplar_gosterilmez(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer, [degerlendirme("Python", "karsilandi", 1, cv=["Beceriler: Python"])])
+    assert adlar(kariyer) == {"Karşılandı": ["Python"]}
+
+
+def test_degerlendirmelerin_butun_dinamik_alanlari_kacislanir(kariyer, monkeypatch):
+    monkeypatch.setitem(_KATEGORI_ADLARI, "zorunlu_beceriler", SALDIRI_ILAN)
+    saldiri = degerlendirme(
+        SALDIRI, "kismi", 0.5, cv=[SALDIRI, "<b>kalın</b>"], ilan=SALDIRI, aciklama=f"{SALDIRI} & 'tırnak'"
+    )
+    degerlendirmeli_uyum_kaydet(kariyer, [saldiri])
+    ham = html(kariyer)
+    assert SALDIRI not in ham and SALDIRI_ILAN not in ham and "<b>kalın</b>" not in ham
+    # Gereksinim, ilan kanıtı, CV kanıtı ve açıklama; kategori adı ayrıca.
+    assert ham.count(escape(SALDIRI)) == 4 and escape(SALDIRI_ILAN) in ham
+    ((ad, kategori, ilan, cv, _, aciklama),) = gruplar(kariyer)["Kısmen karşılandı"]
+    assert (ad, kategori, ilan, aciklama) == (
+        SALDIRI, f"Kategori: {SALDIRI_ILAN}", f"İlan kanıtı: “{SALDIRI}”", f"{SALDIRI} & 'tırnak'"
+    )
+    assert cv == [f"“{SALDIRI}”", "“<b>kalın</b>”"]
+
+
+@pytest.mark.parametrize("degisiklik", ["sonuc_yok", "ilan_degisti", "cv_degisti", "saglayici_degisti"])
+def test_sonuc_gecersiz_veya_yoksa_gereksinim_ayrintilari_gosterilmez(kariyer, monkeypatch, degisiklik):
+    if degisiklik == "sonuc_yok":
+        uyum_ekrani(kariyer)
+    else:
+        degerlendirmeli_uyum_kaydet(kariyer)
+        assert gruplar(kariyer)
+        if degisiklik == "ilan_degisti":
+            akis.ilan_sec(oturum(kariyer), "ILN-004")
+        elif degisiklik == "cv_degisti":
+            oturum(kariyer).cv_ayarla(cv_onizleme_hazirla("Beceriler: Java"))
+        else:
+            monkeypatch.setattr("app.akis.saglayici_adlarini_oku", lambda: ("Başka Sağlayıcı",))
+        kariyer.run()
+        assert not kariyer.exception
+    ham = html(kariyer)
+    assert gruplar(kariyer) == {} and "beai-degerlendirme" not in ham and CV_KANITI_YOK not in unescape(ham)
+    assert "Django ile küçük proje" not in ham and oturum(kariyer).uyum is None
+
+
+# --- Motor uyarıları ---
+
+BELIRSIZ_UYARISI = "Belirsiz gereksinimler puan almadı; CV'deki bilgiyi gözden geçirin."
+ZORUNLUSUZ_UYARISI = "İlanda doğrulanmış zorunlu beceri yok; skor sınırlı bilgiye dayanıyor."
+
+
+def uyari_listesi(at):
+    """Ekrandaki motor uyarıları; bölüm yoksa None."""
+    bolumler = re.findall(
+        r'<section class="beai-uyum-uyarilar" aria-label="Uyarılar"><h3>Uyarılar</h3><ul>(.*?)</ul></section>',
+        html(at), flags=re.DOTALL,
+    )  # fmt: skip
+    if not bolumler:
+        return None
+    (bolum,) = bolumler
+    return [unescape(u) for u in re.findall(r"<li>(.*?)</li>", bolum, flags=re.DOTALL)]
+
+
+def test_tek_motor_uyarisi_tablo_ile_gruplar_arasinda_gosterilir(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer, uyarilar=[BELIRSIZ_UYARISI, KAPSAM_UYARISI])
+    assert uyari_listesi(kariyer) == [BELIRSIZ_UYARISI]
+    ham = html(kariyer)
+    assert ham.index("</table>") < ham.index("beai-uyum-uyarilar") < ham.index("beai-uyum-grup")
+
+
+def test_birden_fazla_uyari_ayri_ve_sirasiyla_gosterilir_kapsam_tekrarlanmaz(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer, uyarilar=[ZORUNLUSUZ_UYARISI, KAPSAM_UYARISI, BELIRSIZ_UYARISI])
+    assert uyari_listesi(kariyer) == [ZORUNLUSUZ_UYARISI, BELIRSIZ_UYARISI]
+    metin = gorunen(kariyer)
+    assert metin.count(KAPSAM_UYARISI) == 1 and metin.count(KARAR_DESTEK_NOTU) == 1
+    assert metin.index("beai-uyum-grup") < metin.index(KAPSAM_UYARISI)  # Kapsam uyarısı yerinde kalır.
+
+
+def test_uyari_metni_motorun_verdigi_bicimde_korunur(kariyer):
+    uyari = "  Çift  boşluk, 'tek' ve \"çift\" tırnak, “Türkçe” & %50 — değiştirilmemeli. "
+    degerlendirmeli_uyum_kaydet(kariyer, uyarilar=[uyari])
+    assert uyari_listesi(kariyer) == [uyari]
+
+
+@pytest.mark.parametrize("uyarilar", [[], [KAPSAM_UYARISI]])
+def test_uyari_yokken_kutu_veya_baslik_gosterilmez(kariyer, uyarilar):
+    degerlendirmeli_uyum_kaydet(kariyer, uyarilar=uyarilar)
+    ham = html(kariyer)
+    assert uyari_listesi(kariyer) is None and "beai-uyum-uyarilar" not in ham and "<h3>Uyarılar</h3>" not in ham
+    assert gorunen(kariyer).count(KAPSAM_UYARISI) == 1
+
+
+def test_gercek_motor_uyarilari_kapsam_disinda_aynen_gosterilir(kariyer):
+    uyum = ozel_uyum_kaydet(kariyer, ["Python"], ["Docker"])
+    beklenen = [u for u in uyum.uyarilar if u != KAPSAM_UYARISI]
+    assert KAPSAM_UYARISI in uyum.uyarilar
+    assert uyari_listesi(kariyer) == (beklenen or None)
+
+
+def test_uyari_metinleri_kacislanir(kariyer):
+    degerlendirmeli_uyum_kaydet(kariyer, uyarilar=[SALDIRI, "<b>kalın</b> & 'x'"])
+    ham = html(kariyer)
+    assert SALDIRI not in ham and "<b>kalın</b>" not in ham
+    assert escape(SALDIRI) in ham and escape("<b>kalın</b> & 'x'") in ham
+    assert uyari_listesi(kariyer) == [SALDIRI, "<b>kalın</b> & 'x'"]
+
+
+@pytest.mark.parametrize("degisiklik", ["sonuc_yok", "ilan_degisti", "cv_degisti", "saglayici_degisti"])
+def test_sonuc_gecersiz_veya_yoksa_eski_uyarilar_gosterilmez(kariyer, monkeypatch, degisiklik):
+    if degisiklik == "sonuc_yok":
+        uyum_ekrani(kariyer)
+    else:
+        degerlendirmeli_uyum_kaydet(kariyer, uyarilar=[BELIRSIZ_UYARISI])
+        assert uyari_listesi(kariyer) == [BELIRSIZ_UYARISI]
+        if degisiklik == "ilan_degisti":
+            akis.ilan_sec(oturum(kariyer), "ILN-004")
+        elif degisiklik == "cv_degisti":
+            oturum(kariyer).cv_ayarla(cv_onizleme_hazirla("Beceriler: Java"))
+        else:
+            monkeypatch.setattr("app.akis.saglayici_adlarini_oku", lambda: ("Başka Sağlayıcı",))
+        kariyer.run()
+        assert not kariyer.exception
+    assert uyari_listesi(kariyer) is None and BELIRSIZ_UYARISI not in unescape(html(kariyer))
+    assert oturum(kariyer).uyum is None
+
