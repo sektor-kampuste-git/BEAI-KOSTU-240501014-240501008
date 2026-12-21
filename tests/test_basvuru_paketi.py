@@ -19,6 +19,8 @@ from core.basvuru_paketi import (
     basvuru_paketi_dogrula,
     basvuru_paketi_olustur,
     paket_taslagi_hazirla,
+    BILGILENDIRME,
+    paket_metni,
 )
 from core.cv_analiz import CVOnizleme, GozdenGecirmeOnayi, cv_onizleme_hazirla
 from core.cv_model import CVYapisi
@@ -465,3 +467,24 @@ def test_skor_uyarisi_silinmis_paket_reddedilir():
         olustur(s, onayla(eksik))
     with pytest.raises(PaketHatasi):
         basvuru_paketi_dogrula(BasvuruPaketi(taslak=eksik, onay=onayla(eksik)), *girdiler(s), referans_tarihi=BUGUN)
+
+
+# --- İndirilebilir metin ---
+
+
+def test_paket_metni_yalnizca_kabul_edilenleri_ve_uyarilari_tasir():
+    s = karar(karar(karar(senaryo(), "Python"), "Kubernetes"), "Redis", "red")
+    paket = olustur(s)
+    metin = paket_metni(paket)
+    assert ONERI in metin and "%75" in metin and "karar destek göstergesidir" in metin
+    (not_,) = paket.taslak.hazirlik_notlari
+    assert not_.metin in metin and all(u in metin for u in paket.taslak.uyarilar)
+    red = next(o for o in s.oneriler.oneriler if o.kaynak.gereksinim == "Redis")
+    assert red.onerilen_metin not in metin
+    assert BILGILENDIRME in metin and "DOĞRULANMAYAN" not in metin
+
+
+def test_paket_metninde_kanitsiz_beyan_ayri_baslikta_durur():
+    metin = paket_metni(olustur(karar(senaryo(), "Python", metin="Python uzmanıyım")))
+    kanitli, _, beyan = metin.partition("DOĞRULANMAYAN KENDİ BEYANLARINIZ")
+    assert "Python uzmanıyım" in beyan and "Python uzmanıyım" not in kanitli

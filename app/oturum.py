@@ -50,6 +50,11 @@ CIKTI_TOKEN_SINIRI = 16_000
 _SAGLAYICI_ADLARI = {"openrouter": "OpenRouter", "gemini": "Google Gemini"}
 _GUNLUK_SINIR_MESAJI = "Uygulamanın günlük yapay zekâ kullanım sınırı doldu. Lütfen yarın yeniden deneyin."
 _kullanim_logu = logging.getLogger("beai.kullanim")
+# Kayıtlar yalnızca sağlayıcı, model, token, süre ve maliyet taşır. Python varsayılan olarak INFO kaydını
+# göstermediği için düzey ve çıktı burada açılır; Streamlit Cloud bu çıktıyı uygulama günlüğünde gösterir.
+_kullanim_logu.setLevel(logging.INFO)
+if not _kullanim_logu.handlers:
+    _kullanim_logu.addHandler(logging.StreamHandler())
 # Embedding servisi geçici olarak kapalıysa indeks yerel aramayla kurulur; süre dolunca yeniden denenir.
 _INDEKS_OMRU_SN = 3600
 
@@ -297,6 +302,17 @@ class Oturum:
             if oneriler != self.oneriler:
                 self.paket = None
                 self.oneriler = oneriler
+
+    def oneri_karari_kaydet(self, yeni: OneriSonucu, *, onceki: OneriSonucu) -> bool:
+        """Kararı yalnızca `onceki` hâlâ oturumdaki öneri sonucuysa yazar; değilse False döner.
+
+        Aynı anda çalışan iki betikten biri diğerinin kararını ezemez. Karar değişince eski paket silinir.
+        """
+        with self._kilit:
+            if self.uyum is None or onceki is not self.oneriler:
+                return False
+            self.onerileri_kaydet(yeni, uyum=self.uyum)
+            return True
 
     def paket_kaydet(self, paket: BasvuruPaketi, *, ayarlar: PaketAyarlari | None = None) -> None:
         """Paketi güncel girdilerden yeniden doğrular; `ayarlar` paketi oluşturanla aynı olmalıdır."""

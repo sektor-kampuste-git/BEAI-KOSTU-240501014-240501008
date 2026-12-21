@@ -25,14 +25,16 @@ from pydantic import BaseModel, ConfigDict, Field, StrictBool, StrictStr
 from core.cv_kayit import Gun, Kayit, araliklari_bul, bolum_basligi, kayitlari_bul, tarihleri_bul
 from core.cv_metin import MAX_METIN_UZUNLUGU
 from core.cv_model import CVYapisi, cv_yapisi_dogrula
-from core.kisisel_veri import kisisel_veri_kalmis, kisisel_verileri_maskele
+from core.kisisel_veri import kisisel_veri_kalmis, kisisel_verileri_maskele, ozel_nitelikli_verileri_maskele
 from core.llm import LLMIstemcisi
 from core.rag import (
     guvenli_mesleki_ifade,
     ifade_geciyor,
     kucuk_harf,
     mantiksal_satirlar,
+    mesleki_kelime_mi,
     olumsuz_ifade_iceriyor,
+    on_ad_mi,
     satirli_normalize,
     talimat_iceriyor,
     tokenlestir,
@@ -127,7 +129,7 @@ def _guvenlik_taramasi(metin: str) -> None:
         raise CVGuvenlikHatasi("CV metni izin verilmeyen bir veri sınırlayıcısı içeriyor.")
 
 
-def _ifadeyi_gizle(metin: str, ifade: str) -> str:
+def _ifadeyi_gizle(metin: str, ifade: str, etiket: str = "OZEL_IFADE") -> str:
     """İfadeyi yalnızca tam sözcük olarak gizler; maske etiketlerinin içine dokunmaz."""
     sozcukler = unicodedata.normalize("NFC", ifade).split()
     if len("".join(sozcukler)) < 2:
@@ -135,15 +137,76 @@ def _ifadeyi_gizle(metin: str, ifade: str) -> str:
     aranan = r"\s+".join(map(re.escape, sozcukler))
     return re.sub(
         rf"({_MASKE_ETIKETI})|(?<!\w)(?i:{aranan})(?!\w)",
-        lambda eslesme: eslesme.group(1) or "[OZEL_IFADE_MASKELENDI]",
+        lambda eslesme: eslesme.group(1) or f"[{etiket}_MASKELENDI]",
         metin,
     )
+
+
+# Etiketsiz ad soyad: CV'nin ilk satırları ve referanslar bölümü. Ad iki-dört sözcüktür ve satırın başındadır.
+_AD_ADAYI = re.compile(r"[ \t]*((?:[^\W\d_][^\W\d_'’.-]*\.?[ \t]+){1,3}[^\W\d_][^\W\d_'’-]*)[ \t]*(?=$|[|•·,;(\t]|[-–—][ \t])")
+_UST_SATIR = 6
+_AD_OLMAYAN = frozenset(
+    """cv özgeçmiş ozgecmis özgeçmişim curriculum vitae resume résumé kişisel bilgiler bilgileri iletişim
+    kariyer hedefi hedefim hakkımda profil özet ve ile için a.ş ltd şti takım ekip departmanı bölümü elemanı
+    personeli görevlisi memuru şefi lideri işçisi ustası sorumlusu öğrencisi mezunu lead specialist
+    student graduate""".split()
+)
+
+
+def _ad_adayi(satir: str) -> tuple[str, bool] | None:
+    """Satır başındaki olası ad soyad ve içinde bilinen bir ön ad olup olmadığı."""
+    eslesme = _AD_ADAYI.match(satir)
+    if eslesme is None:
+        return None
+    ad = eslesme.group(1)
+    kelimeler = [k.strip(".'’-") for k in ad.split()]
+    kucukler = [kucuk_harf(k) for k in kelimeler]
+    if not all(k and k[0].isupper() for k in kelimeler):
+        return None
+    if any(k in _AD_OLMAYAN or mesleki_kelime_mi(k) for k in kucukler):
+        return None
+    # "AYLIN" gibi yazımlarda Türkçe küçültme ı üretir; on_ad_mi iki yazımı da tanır.
+    return ad, any(on_ad_mi(k) for k in kucukler)
+
+
+def _basliksiz_adlari_gizle(metin: str) -> str:
+    """Etiketsiz yazılmış aday ve referans adlarını gizler.
+
+    İlk dolu satırda ad gibi yazılmış her ifade, sonraki üst satırlarda ve referanslarda ise yalnızca bilinen
+    bir ön ad içerenler gizlenir. Aday adı metnin geri kalanında da gizlenir. Kural sezgiseldir: listede olmayan
+    adlar kaçabilir, bu yüzden metni kullanıcının incelemesi gerekir. Maskeli metne yeniden uygulanabilir.
+    """
+    adlar: list[str] = []
+    ust, bolum = 0, None
+    for satir in metin.split("\n"):
+        if not satir.strip():
+            continue
+        baslik = bolum_basligi(satir)
+        if baslik is not None:
+            bolum = baslik.lastgroup if baslik.lastgroup != "icerik" else "diger"
+            if baslik.group("referans"):
+                bolum = "referans"
+            ust += 1
+            continue
+        ilk, ust = ust == 0, ust + 1
+        if bolum not in (None, "diger", "referans") or (bolum != "referans" and ust > _UST_SATIR):
+            continue
+        aday = _ad_adayi(_maddesiz_satir(satir))
+        if aday is not None and (aday[1] or ilk):
+            adlar.append(aday[0])
+    for ad in dict.fromkeys(adlar):
+        metin = _ifadeyi_gizle(metin, ad, "AD_SOYAD")
+    return metin
+
+
+def _maddesiz_satir(satir: str) -> str:
+    return re.sub(r"^[ \t]*[-–—•*▪●◦·‣➢✓][ \t]*", "", satir)
 
 
 def cv_onizleme_hazirla(metin: str, ek_hassas_ifadeler: Iterable[str] = ()) -> CVOnizleme:
     """CV'yi yerelde maskeler ve tarar; harici çağrı yapmaz.
 
-    Desen tabanlı maskeleme tam anonimleştirme sağlamaz (ör. serbest metindeki
+    Desen tabanlı maskeleme tam anonimleştirme sağlamaz (ör. cümle içindeki
     adlar). Kullanıcı adını veya başka ifadeleri `ek_hassas_ifadeler` ile ayrıca
     maskeletebilir; sonuç mutlaka kullanıcıya gösterilip onaylatılmalıdır.
     Zaten maskelenmiş metne yeniden uygulanabilir.
@@ -157,6 +220,7 @@ def cv_onizleme_hazirla(metin: str, ek_hassas_ifadeler: Iterable[str] = ()) -> C
         metin = _ifadeyi_gizle(metin, ifade)
 
     maskeli = kisisel_verileri_maskele(_SINIRLAYICI.sub("[SINIRLAYICI_KALDIRILDI]", metin))
+    maskeli = _basliksiz_adlari_gizle(ozel_nitelikli_verileri_maskele(maskeli))
     _guvenlik_taramasi(maskeli)
     return CVOnizleme(maskeli_metin=maskeli)
 

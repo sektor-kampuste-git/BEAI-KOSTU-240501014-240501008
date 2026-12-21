@@ -866,7 +866,7 @@ def test_onizleme_ve_sonuc_gosterimi_cv_metni_tasimaz():
 @pytest.mark.parametrize(
     "hassas",
     ["Ayşe Yılmaz", "AYŞE YILMAZ", "Ayşe", "Hamileyim", "Müslüman", "35 yaşındayım", "Kanser hastası",
-     "Doğum tarihi 1990", "Ana dili Türkçe"],
+     "Ana dili Türkçe"],  # Doğum tarihi artık CVYapisi'ye hiç giremez: test_maskeleme_kacaklari.py
 )  # fmt: skip
 @pytest.mark.parametrize("alan", ["unvan", "pozisyon", "beceri", "teknoloji", "program", "dil"])
 def test_arama_sorgusu_yanlis_alandaki_kisisel_veriyi_almaz(hassas, alan):

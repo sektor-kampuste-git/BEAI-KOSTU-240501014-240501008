@@ -84,7 +84,7 @@ karşılaştırılmadı; ölçümler PROJ-06 kapsamında yapılacaktır.
 
 ### 3.5 Uyum ve Öneri Katmanı
 
-PROJ-04 kapsamında uygulanan modüller: core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py. Modüller arayüze bağlı değildir (PROJ-05).
+PROJ-04 kapsamında uygulanan modüller: core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py. Modüller arayüze `app/akis.py` üzerinden bağlıdır; arayüzde öneriler yalnızca kurallarla üretilir (model çağrısı yok).
 
 Özellikler:
 

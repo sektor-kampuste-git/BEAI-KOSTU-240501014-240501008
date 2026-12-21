@@ -1,6 +1,6 @@
 """BEAI sayfaları. Hazır olmayan işlevler hazır gibi gösterilmez."""
 
-from collections.abc import Iterator
+from collections.abc import Callable, Iterator
 from contextlib import contextmanager
 from html import escape
 
@@ -16,8 +16,6 @@ from app.bilesenler import (
     durum_etiketi,
     ikon,
     iki_sutun,
-    kart,
-    kart_izgarasi,
     onay_listesi,
     satir,
     satir_listesi,
@@ -33,6 +31,7 @@ from app.akis import (
     HAZIR_GEREKSINIM_YOK,
     MANUEL_ACIKLAMA_SINIRI,
     MANUEL_ALAN_SINIRI,
+    ONERI_UYUM_YOK,
     UYUM_ANALIZ_YOK,
     UYUM_GEREKSINIM_YOK,
     UYUM_ILAN_YOK,
@@ -46,12 +45,22 @@ from app.akis import (
     ilan_gorunumu,
     ilan_sec,
     manuel_ilan_ekle,
+    oneri_gorunumu,
+    oneri_karari,
+    onerileri_uret,
+    oturum_verilerini_sil,
+    paket_gorunumu,
+    paket_olustur,
+    paket_taslagi,
     uyum_gorunumu,
     uyum_hesapla,
 )
 from app.oturum import Oturum, OturumHatasi, oturum_al, saglayici_adlarini_oku, sinirlari_yukle
 from app.yukleme import YuklemeTakibi, dosyayi_isle, yukleme_takibi_al
+from core.basvuru_paketi import BasvuruPaketi, PaketTaslagi, paket_metni
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, CVOnizleme, cv_onizleme_hazirla
+from core.cv_oneri import CVOnerisi, Karar, OneriSonucu
+from core.kullanim import maliyet_ozeti
 from core.llm import LLMHatasi, LLMYapilandirmaHatasi
 from core.uyum_skoru import KAPSAM_UYARISI, UyumSonucu
 
@@ -80,8 +89,8 @@ _KARSILAMA = """
 
 _ADIMLAR = (
     ("CV’nizi Yükleyin.", "Dosyanızı güvenle aktarın."),
-    ("Analiz Edin.", "Yapay zekâ ile detaylı bir değerlendirme alın."),
-    ("Geliştirin.", "Kişiselleştirilmiş önerilerle CV’nizi güçlendirin."),
+    ("Analiz Edin.", "Maskeli metni onaylayın; yapay zekâ bilgileri bölümlere ayırsın."),
+    ("Geliştirin.", "Örnek ilanla uyumunuzu görün, önerileri kabul edin veya reddedin."),
 )
 # `CVYapisi` modelindeki bölümler; analiz yalnızca bunları çıkarır.
 _ANALIZ_BOLUMLERI = (
@@ -92,22 +101,9 @@ _ANALIZ_BOLUMLERI = (
     ("Sertifikalar", "Sertifika adı, veren kurum ve tarih"),
     ("Yabancı diller", "Dil ve CV’de yazıyorsa seviyesi"),
 )
-_ARACLAR = (
-    (
-        "Rol Uyum Skoru",
-        "Seçtiğiniz ilanın gereksinimlerini CV’nizle karşılaştıracak.",
-        "hedef",
-        ("Karşılanan, eksik ve belirsiz gereksinimler", "Sonuçların CV ve ilandaki dayanağı"),
-    ),
-    (
-        "CV Önerileri",
-        "Seçtiğiniz ilana göre CV’niz için öneriler sunacak.",
-        "grafik",
-        ("Her öneriyi kabul etme, düzeltme veya reddetme", "Onayladığınız önerilerle başvuru paketi"),
-    ),
-)
 _GELISTIRME_NOTU = (
-    "BEAI geliştirme aşamasındadır. Sonuçlar yapay zekâ tarafından üretilir; son karar size aittir."
+    "BEAI geliştirme aşamasındadır. CV analizi yapay zekâ ile, uyum puanı ve öneriler sabit kurallarla üretilir; "
+    "ikisi de hatalı olabilir. Son karar size aittir."
 )
 
 
@@ -419,6 +415,12 @@ def _analiz_durumu(oturum: Oturum, takip: AnalizTakibi, gorunum: AnalizGorunumu)
     elif gorunum.durum == "tamamlandi" and gorunum.cikarim is not None:
         st.html(_durum_kutusu("Analiz tamamlandı. Sonuçları kontrol edin.", "tamam"))
         st.html(_analiz_sonucu(gorunum.cikarim))
+        with st.container(key="sonraki"):
+            st.page_link(
+                st.Page(kariyer_araclari, title="Kariyer Araçları", url_path="kariyer-araclari"),
+                label="İlan seç ve uyumunu gör",
+                icon=":material/arrow_forward:",
+            )
 
 
 def _inceleme(oturum: Oturum, onizleme: CVOnizleme) -> None:
@@ -492,8 +494,8 @@ def analizler() -> None:
                 tanim_paneli("Analizde neler yer alacak?", _ANALIZ_BOLUMLERI),
             )
             + bilgi_kutusu(
-                "CV analizi puan vermez; CV’nizde yazan bilgileri düzenler. Uyum skoru yalnızca seçtiğiniz bir "
-                "ilanla karşılaştırma yapıldığında hesaplanacak."
+                "CV analizi puan vermez; CV’nizde yazan bilgileri düzenler. Uyum puanı, Kariyer Araçları sayfasında "
+                "seçtiğiniz örnek ilanla karşılaştırma yapıldığında hesaplanır."
             )
         )
 
@@ -591,15 +593,19 @@ def _ilan_arama(oturum: Oturum) -> None:
 
 
 def _manuel_ilan(oturum: Oturum) -> None:
-    st.html('<h2>Kendi ilanınızı ekleyin</h2><p class="beai-not">İlan yalnızca bu oturumda tutulur ve başka '
-            "kullanıcılarla paylaşılmaz. E-posta ve telefon gibi iletişim bilgileri otomatik maskelenir.</p>")
     baslik, sirket, pozisyon, aciklama = _MANUEL_ALANLAR
-    with st.form("manuel_ilan", border=False):
-        st.text_input("İlan başlığı", key=baslik, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
-        st.text_input("Şirket (isteğe bağlı)", key=sirket, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
-        st.text_input("Pozisyon (isteğe bağlı)", key=pozisyon, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
-        st.text_area("İlan açıklaması", key=aciklama, max_chars=MANUEL_ACIKLAMA_SINIRI)
-        st.form_submit_button("İlanı Ekle", on_click=_manuel_ilan_ekle, args=(oturum,))
+    with st.expander("Kendi ilanınızı ekleyin"):
+        st.html(
+            '<p class="beai-not">İlan yalnızca bu oturumda tutulur ve başka kullanıcılarla paylaşılmaz. E-posta ve '
+            "telefon gibi iletişim bilgileri otomatik maskelenir. Kendi eklediğiniz ilan için henüz uyum puanı ve öneri "
+            "üretilmez.</p>"
+        )
+        with st.form("manuel_ilan", border=False):
+            st.text_input("İlan başlığı", key=baslik, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
+            st.text_input("Şirket (isteğe bağlı)", key=sirket, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
+            st.text_input("Pozisyon (isteğe bağlı)", key=pozisyon, max_chars=MANUEL_ALAN_SINIRI, autocomplete="off")
+            st.text_area("İlan açıklaması", key=aciklama, max_chars=MANUEL_ACIKLAMA_SINIRI)
+            st.form_submit_button("İlanı Ekle", on_click=_manuel_ilan_ekle, args=(oturum,))
 
 
 def _gereksinim_listesi(baslik: str, maddeler) -> str:
@@ -780,7 +786,7 @@ def _uyum_on_kosulu(oturum: Oturum, takip: AnalizTakibi) -> str | None:
 def _uyum_bolumu(oturum: Oturum) -> None:
     takip = analiz_takibi_al()
     with st.container(key="uyum_bolumu"):
-        st.html('<section class="beai-uyum" aria-label="Rol uyumu"><h2>Rol Uyumu</h2></section>')
+        st.html('<section class="beai-uyum" id="rol-uyumu" aria-label="Rol uyumu"><h2>Rol Uyumu</h2></section>')
         uyum = uyum_gorunumu(oturum, takip)
         if uyum is not None:
             st.html(_uyum_sonucu(uyum))
@@ -792,24 +798,190 @@ def _uyum_bolumu(oturum: Oturum) -> None:
         st.button("Uyumu Hesapla", on_click=_uyumu_hesapla, args=(oturum, takip))
 
 
+# --- CV önerileri ---
+
+ONERI_ACIKLAMASI = (
+    "Öneriler, uyum puanındaki değerlendirmelerden sabit kurallarla hazırlanır. Bu adımda yapay zekâ kullanılmaz ve "
+    "verileriniz dışarı gönderilmez. CV’niz değiştirilmez."
+)
+_ONERI_HATASI = "Öneriler hazırlanamadı. Lütfen yeniden deneyin."
+_ONERI_KATEGORILERI = {
+    "guclu_yon": "Güçlü yön",
+    "deneyim_ifadesi": "Deneyim ifadesi",
+    "kanit_guclendirme": "Kanıt güçlendirme",
+    "netlestirme": "Netleştirme",
+    "gelisim": "Gelişim alanı",
+}
+_ONCELIK_ADLARI = {"yuksek": "Yüksek öncelik", "orta": "Orta öncelik", "dusuk": "Düşük öncelik"}
+_KARAR_ADLARI = {"beklemede": "Kararınız bekleniyor", "kabul": "Kabul edildi", "red": "Reddedildi"}
+
+
+def _guvenli_calistir(islem: Callable[[], object], genel_hata: str) -> bool:
+    """Akış işlemini çalıştırır; yalnızca içerik taşımayan mesajları gösterir. Başarılıysa True döner."""
+    try:
+        islem()
+        return True
+    except OturumHatasi as hata:
+        _ilan_mesaji(str(hata), "hata")
+    except Exception:
+        _ilan_mesaji(genel_hata, "hata")
+    return False
+
+
+def _onerileri_hazirla(oturum: Oturum, takip: AnalizTakibi) -> None:
+    _guvenli_calistir(lambda: onerileri_uret(oturum, takip), _ONERI_HATASI)
+
+
+def _karar_ver(oturum: Oturum, takip: AnalizTakibi, oneri_id: str, karar: Karar) -> None:
+    _guvenli_calistir(lambda: oneri_karari(oturum, takip, oneri_id, karar), "Kararınız kaydedilemedi. Yeniden deneyin.")
+
+
+def _oneri_karti(oneri: CVOnerisi) -> Html:
+    """Öneriyi dayandığı değerlendirmeyle gösterir; bütün metinler kaçışlanır."""
+    k = oneri.kaynak
+    kanitlar = (
+        "<p>CV’nizdeki dayanak:</p>" + _liste([f"“{escape(m)}”" for m in k.cv_kanitlari])
+        if k.cv_kanitlari
+        else f"<p>{escape(CV_KANITI_YOK)}</p>"
+    )
+    return Html(
+        f'<article class="beai-oneri beai-oneri-{oneri.karar}" aria-label="Öneri: {escape(k.gereksinim)}">'
+        f'<div class="beai-oneri-ust">{durum_etiketi(_ONERI_KATEGORILERI[oneri.kategori], "vurgu")}'
+        f"{durum_etiketi(_ONCELIK_ADLARI[oneri.oncelik])}"
+        f'<span class="beai-oneri-karar">{escape(_KARAR_ADLARI[oneri.karar])}</span></div>'
+        f"<h3>{escape(k.gereksinim)}</h3><p>{escape(oneri.onerilen_metin)}</p>"
+        f'<details><summary>Bu öneri neye dayanıyor?</summary><p>{escape(oneri.gerekce)}</p>'
+        f"<p>İlandaki dayanak: “{escape(k.ilan_kaniti)}”</p>{kanitlar}</details></article>"
+    )
+
+
+def _oneri_listesi(oturum: Oturum, takip: AnalizTakibi, sonuc: OneriSonucu) -> None:
+    for uyari in sonuc.uyarilar:
+        st.html(bilgi_kutusu(uyari))
+    if not sonuc.oneriler:
+        st.html(bilgi_kutusu("Bu CV ve ilan için gösterilebilecek öneri bulunamadı."))
+        return
+    sayilar = {karar: sum(o.karar == karar for o in sonuc.oneriler) for karar in _KARAR_ADLARI}
+    st.html(
+        f'<p class="beai-not" role="status">{len(sonuc.oneriler)} öneri: {sayilar["kabul"]} kabul, '
+        f'{sayilar["red"]} ret, {sayilar["beklemede"]} bekliyor.</p>'
+    )
+    for oneri in sonuc.oneriler:
+        with st.container(key=f"oneri_{oneri.id}"):
+            st.html(_oneri_karti(oneri))
+            with st.container(key=f"oneri_islem_{oneri.id}", horizontal=True):
+                for ad, karar in (("Kabul Et", "kabul"), ("Reddet", "red"), ("Kararı Geri Al", "beklemede")):
+                    if karar == "beklemede" and oneri.karar == "beklemede":
+                        continue
+                    st.button(
+                        ad, key=f"{karar}_{oneri.id}", disabled=oneri.karar == karar, on_click=_karar_ver,
+                        args=(oturum, takip, oneri.id, karar),
+                    )  # fmt: skip
+
+
+def _oneri_bolumu(oturum: Oturum, takip: AnalizTakibi) -> None:
+    with st.container(key="oneri_bolumu"):
+        st.html(f'<h2 id="cv-onerileri">CV Önerileri</h2><p class="beai-not">{escape(ONERI_ACIKLAMASI)}</p>')
+        sonuc = oneri_gorunumu(oturum, takip)
+        if sonuc is not None:
+            _oneri_listesi(oturum, takip, sonuc)
+        elif uyum_gorunumu(oturum, takip) is None:
+            st.html(bilgi_kutusu(ONERI_UYUM_YOK))
+        else:
+            st.button("Önerileri Hazırla", type="primary", on_click=_onerileri_hazirla, args=(oturum, takip))
+
+
+# --- Hazırlık paketi ---
+
+_PAKET_HATASI = "Hazırlık paketi oluşturulamadı. Lütfen yeniden deneyin."
+_PAKET_DOSYASI = "beai-hazirlik-notlari.txt"
+
+
+def _paketi_olustur(oturum: Oturum, takip: AnalizTakibi, ozet: str, dusuk_uyum: bool) -> None:
+    if _guvenli_calistir(lambda: paket_olustur(oturum, takip, ozet, dusuk_uyum), _PAKET_HATASI):
+        _ilan_mesaji("Hazırlık notlarınız oluşturuldu. Sayfanın altından indirebilirsiniz.", "tamam")
+
+
+def _taslak_ozeti(taslak: PaketTaslagi) -> Html:
+    def bolum(baslik: str, metinler) -> str:
+        ogeler = [escape(m) for m in metinler]
+        return f"<h3>{escape(baslik)}</h3>{_liste(ogeler)}" if ogeler else ""
+
+    return Html(
+        '<section class="beai-taslak" aria-label="Hazırlık notları taslağı">'
+        + bolum("Kabul ettiğiniz öneriler", (n.metin for n in taslak.hazirlik_notlari))
+        + bolum("CV’nizde kullanabileceğiniz ifadeler", (m.metin for m in taslak.cv_metinleri))
+        + bolum("CV kanıtıyla doğrulanmayan beyanlarınız", (m.metin for m in taslak.dogrulanmamis_beyanlar))
+        + bolum("Uyarılar", taslak.uyarilar)
+        + "</section>"
+    )
+
+
+def _paket_indir(paket: BasvuruPaketi) -> None:
+    st.html(_durum_kutusu("Hazırlık notlarınız hazır. BEAI başvuru göndermez; başvuruyu siz yaparsınız.", "tamam"))
+    st.download_button(
+        "Hazırlık Notlarını İndir", paket_metni(paket), file_name=_PAKET_DOSYASI, mime="text/plain", type="primary",
+        on_click="ignore",
+    )  # fmt: skip
+
+
+def _paket_bolumu(oturum: Oturum, takip: AnalizTakibi) -> None:
+    """Kabul edilen öneri varsa taslağı gösterir; paket yalnızca gösterilen taslağın açık onayıyla oluşur."""
+    oneriler = oneri_gorunumu(oturum, takip)
+    if oneriler is None or not oneriler.oneriler:
+        return
+    with st.container(key="paket_bolumu"):
+        st.html(
+            '<h2>Hazırlık Notları</h2><p class="beai-not">Kabul ettiğiniz önerileri tek dosyada toplar. '
+            "Dosya size özeldir ve hiçbir yere gönderilmez.</p>"
+        )
+        if not oneriler.kabul_edilenler:
+            st.html(bilgi_kutusu("Hazırlık notu oluşturmak için en az bir öneriyi kabul edin."))
+            return
+        try:
+            taslak = paket_taslagi(oturum, takip)
+        except OturumHatasi as hata:
+            st.html(_durum_kutusu(str(hata), "hata"))
+            return
+        st.html(_taslak_ozeti(taslak))
+        paket = paket_gorunumu(oturum, takip)
+        if paket is not None:
+            _paket_indir(paket)
+            return
+        # Anahtarlar taslağın özetine bağlıdır; taslak değişince onay işareti kalkar.
+        onay = st.checkbox("Taslağı inceledim ve onaylıyorum.", key=f"paket_onay_{taslak.ozet}")
+        dusuk = False
+        if taslak.durum == "esik_alti":
+            dusuk = st.checkbox(
+                f"Uyum puanımın geçici {_sayi(taslak.uyum.esik)} eşiğinin altında olduğunu biliyorum; devam etmek istiyorum.",
+                key=f"paket_dusuk_{taslak.ozet}",
+            )
+        st.button(
+            "Hazırlık Notlarını Oluştur", type="primary",
+            disabled=not onay or (taslak.durum == "esik_alti" and not dusuk),
+            on_click=_paketi_olustur, args=(oturum, takip, taslak.ozet, dusuk),
+        )  # fmt: skip
+
+
 def kariyer_araclari() -> None:
     oturum = oturum_al()
-    with _sayfa("Kariyer Araçları", "Örnek ilanlarda arayın veya kendi bulduğunuz ilanı ekleyin."):
+    with _sayfa("Kariyer Araçları", "Bir örnek ilan seçin, uyumunuzu görün ve önerileri inceleyin."):
         mesaj = st.session_state.pop(_ILAN_MESAJI, None)
         if mesaj is not None:
             st.html(_durum_kutusu(*mesaj))
+        if oturum.ilan is not None:
+            # Uzun sayfada kullanıcıyı sonuca götürür; bağlantılar sayfa içidir ve oturumu yenilemez.
+            st.html(
+                f'<p class="beai-kisayol">Seçili ilan: <strong>{escape(oturum.ilan.baslik)}</strong> '
+                '<a href="#rol-uyumu">Uyum puanına git</a> <a href="#cv-onerileri">Önerilere git</a></p>'
+            )
         _ilan_arama(oturum)
         _manuel_ilan(oturum)
         _secili_ilan(oturum)
         _uyum_bolumu(oturum)
-        etiket = durum_etiketi("Hazırlanıyor", "vurgu")
-        st.html(
-            kart_izgarasi(
-                kart(ad, metin, simge=simge, maddeler=maddeler, etiket=etiket)
-                for ad, metin, simge, maddeler in _ARACLAR
-            )
-            + bilgi_kutusu("Bu araçlar hazırlanıyor ve henüz kullanılamaz.")
-        )
+        takip = analiz_takibi_al()
+        _oneri_bolumu(oturum, takip)
+        _paket_bolumu(oturum, takip)
 
 
 def hakkimizda() -> None:
@@ -825,7 +997,11 @@ def hakkimizda() -> None:
                             "hedefleyen bir öğrenci projesidir.",
                         ),
                         ("Yapmadıklarımız", "İşe alım kararı vermez ve sizin adınıza başvuru yapmaz."),
-                        ("Yapay zekânın rolü", "Yapay zekâ hata yapabilir; son karar size aittir."),
+                        (
+                            "Yapay zekânın rolü",
+                            "Yapay zekâ yalnızca CV’nizdeki bilgileri bölümlere ayırır ve hata yapabilir. Uyum puanı ve "
+                            "öneriler sabit kurallarla, bu sunucuda üretilir. Son karar size aittir.",
+                        ),
                     ),
                 ),
                 akis_paneli("CV’nizin izlediği yol", GUVENLIK_MADDELERI),
@@ -845,11 +1021,35 @@ def _kullanim_metni(kullanilan: int) -> str:
     return f"Bu oturumda {sinir} yapay zekâ işleminden {kullanilan} tanesi kullanıldı."
 
 
+_OTURUM_MESAJI = "beai_oturum_mesaji"
+
+
+def _verileri_sil() -> None:
+    oturum_verilerini_sil()
+    st.session_state[_OTURUM_MESAJI] = ("CV’niz, seçtiğiniz ilan ve bütün sonuçlar bu oturumdan silindi.", "tamam")
+
+
+def _maliyet_metni(oturum: Oturum) -> str:
+    """Yalnızca ölçülen veya fiyatı bilinen istekleri toplar; bilinmeyen tutar sıfır gösterilmez."""
+    kayitlar = [kayit for islem in oturum.kullanim_kayitlari for kayit in islem]
+    if not kayitlar:
+        return "Bu oturumda yapay zekâ isteği gönderilmedi."
+    sure = sum(k.sure_ms for k in kayitlar) / 1000
+    girdi, cikti = (sum(getattr(k, ad) or 0 for k in kayitlar) for ad in ("girdi_token", "cikti_token"))
+    return (
+        f"{len(kayitlar)} istek, {girdi} girdi ve {cikti} çıktı tokenı bildirildi, toplam {_sayi(round(sure, 1))} sn. "
+        f"Maliyet: {maliyet_ozeti(kayitlar).metin()}."
+    )
+
+
 def oturumum() -> None:
     with _sayfa(
         "Oturumum", "BEAI’de kullanıcı hesabı yoktur. Bu sayfa yalnızca açık olan tarayıcı oturumunuza aittir."
     ):
         oturum = oturum_al()
+        mesaj = st.session_state.pop(_OTURUM_MESAJI, None)
+        if mesaj is not None:
+            st.html(_durum_kutusu(*mesaj))
         yuklu = oturum.onizleme is not None
         st.html(
             satir_listesi(
@@ -861,6 +1061,7 @@ def oturumum() -> None:
                         etiket=durum_etiketi("CV yüklü", "vurgu") if yuklu else durum_etiketi("CV yok"),
                     ),
                     satir("Kullanım Bilgisi", _kullanim_metni(oturum.kullanilan_istek), simge="islem"),
+                    satir("Yapay Zekâ İstekleri", _maliyet_metni(oturum), simge="grafik"),
                     satir(
                         "Verileriniz",
                         "Bilgileriniz veritabanına yazılmaz, yalnızca bu oturumun belleğinde tutulur. Sayfayı "
@@ -870,3 +1071,5 @@ def oturumum() -> None:
                 )
             )
         )
+        with st.container(key="veri_sil"):
+            st.button("Verilerimi Sil", on_click=_verileri_sil)

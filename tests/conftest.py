@@ -43,3 +43,22 @@ def dis_ag_denemeleri():
     _denemeler.clear()
     yield _denemeler
     assert not _denemeler, f"Test dış ağa bağlanmayı denedi: {sorted(set(_denemeler))}"
+
+
+# Testler dosya adına göre türlerine ayrılır: `pytest -m birim`, `-m entegrasyon` veya `-m arayuz`.
+_ARAYUZ = frozenset({"test_arayuz", "test_bilesenler", "test_ekranlar"})
+_ENTEGRASYON = frozenset(
+    {"test_akis", "test_cv_entegrasyon", "test_cv_isci", "test_llm_yerel_sunucu", "test_uyum_entegrasyon", "test_yukleme"}
+)
+
+
+def pytest_configure(config):
+    config.addinivalue_line("markers", "birim: tek modülü sınayan testler")
+    config.addinivalue_line("markers", "entegrasyon: birden çok katmanı veya ayrı işlemi birlikte sınayan testler")
+    config.addinivalue_line("markers", "arayuz: Streamlit ekranlarını sınayan testler")
+
+
+def pytest_collection_modifyitems(items):
+    for oge in items:
+        ad = oge.path.stem
+        oge.add_marker("arayuz" if ad in _ARAYUZ else "entegrasyon" if ad in _ENTEGRASYON else "birim")

@@ -1360,3 +1360,102 @@ def test_oneri_uretimi_model_embedding_ag_veya_kullanim_hakki_kullanmaz(uyumlu, 
     istek, kayitlar = uyumlu.kullanilan_istek, list(uyumlu.kullanim_kayitlari)
     assert akis.onerileri_uret(uyumlu, takip).oneriler
     assert uyumlu.kullanilan_istek == istek and uyumlu.kullanim_kayitlari == kayitlar
+
+
+# --- Öneri kararları ve hazırlık paketi ---
+
+
+@pytest.fixture
+def onerili(uyumlu, takip):
+    akis.onerileri_uret(uyumlu, takip)
+    return uyumlu
+
+
+def kabul_et(o, takip):
+    return akis.oneri_karari(o, takip, o.oneriler.oneriler[0].id, "kabul")
+
+
+def paketle(o, takip):
+    taslak = akis.paket_taslagi(o, takip)
+    return akis.paket_olustur(o, takip, taslak.ozet, dusuk_uyum_onayi=True)
+
+
+def test_karar_kaydedilir_digerleri_ve_uyum_degismez(onerili, takip):
+    once, uyum = onerili.oneriler, onerili.uyum
+    sonuc = kabul_et(onerili, takip)
+    assert onerili.oneriler is sonuc and sonuc.oneriler[0].karar == "kabul"
+    assert sonuc.oneriler[1:] == once.oneriler[1:] and onerili.uyum is uyum
+
+
+def test_eski_ekranin_karari_yeni_ilana_yazilmaz(onerili, takip):
+    eski = onerili.oneriler.oneriler[0].id
+    akis.ilan_sec(onerili, "ILN-004")
+    with pytest.raises(OturumHatasi):
+        akis.oneri_karari(onerili, takip, eski, "kabul")
+    akis.uyum_hesapla(onerili, takip)
+    yeni = akis.onerileri_uret(onerili, takip)
+    with pytest.raises(OturumHatasi):
+        akis.oneri_karari(onerili, takip, eski, "kabul")
+    assert onerili.oneriler is yeni and not yeni.kabul_edilenler
+
+
+def test_ayni_anda_verilen_iki_karar_da_korunur(onerili, takip, monkeypatch):
+    """İkinci betik araya girerse ilk karar ezilmez; güncel sonuç üzerinden yeniden uygulanır."""
+    ilk, ikinci = (o.id for o in onerili.oneriler.oneriler[:2])
+    gercek, araya_girildi = akis.oneri_karari_ver, []
+
+    def araya_gir(sonuc, oneri_id, karar):
+        yeni = gercek(sonuc, oneri_id, karar)
+        if not araya_girildi:
+            araya_girildi.append(True)
+            akis.oneri_karari(onerili, takip, ikinci, "red")
+        return yeni
+
+    monkeypatch.setattr(akis, "oneri_karari_ver", araya_gir)
+    akis.oneri_karari(onerili, takip, ilk, "kabul")
+    assert [o.karar for o in onerili.oneriler.oneriler[:2]] == ["kabul", "red"]
+
+
+def test_oneri_veya_kabul_yokken_paket_olusmaz(uyumlu, takip):
+    with pytest.raises(OturumHatasi, match="önce önerileri"):
+        akis.paket_taslagi(uyumlu, takip)
+    akis.onerileri_uret(uyumlu, takip)
+    with pytest.raises(OturumHatasi, match="Kabul edilmiş"):
+        paketle(uyumlu, takip)
+    assert uyumlu.paket is None
+
+
+def test_paket_gosterilen_taslagin_onayiyla_olusur(onerili, takip):
+    kabul_et(onerili, takip)
+    taslak = akis.paket_taslagi(onerili, takip)
+    assert onerili.paket is None and taslak.durum == "esik_alti"
+    with pytest.raises(OturumHatasi, match="eşiğin altında"):
+        akis.paket_olustur(onerili, takip, taslak.ozet)
+    with pytest.raises(OturumHatasi, match="aynı değil"):
+        akis.paket_olustur(onerili, takip, "0" * 64, dusuk_uyum_onayi=True)
+    paket = paketle(onerili, takip)
+    assert akis.paket_gorunumu(onerili, takip) is paket is onerili.paket
+
+
+@pytest.mark.parametrize(
+    "degistir",
+    [
+        pytest.param(lambda o, t: akis.oneri_karari(o, t, o.oneriler.oneriler[1].id, "red"), id="karar"),
+        pytest.param(lambda o, t: akis.ilan_sec(o, "ILN-004"), id="ilan"),
+        pytest.param(lambda o, t: yukle(o, B), id="cv"),
+        pytest.param(lambda o, t: o.aktarim_iznini_geri_cek(o.aktarim_izni), id="izin_geri_cekildi"),
+    ],
+)
+def test_girdi_degisince_eski_paket_gosterilmez(onerili, takip, degistir):
+    kabul_et(onerili, takip)
+    paketle(onerili, takip)
+    degistir(onerili, takip)
+    assert akis.paket_gorunumu(onerili, takip) is None and onerili.paket is None
+
+
+def test_karar_ve_paket_istek_hakki_kullanmaz(onerili, takip, monkeypatch):
+    istek = onerili.kullanilan_istek
+    monkeypatch.setattr(socket.socket, "connect", lambda *_: pytest.fail("ağ kullanıldı"))
+    kabul_et(onerili, takip)
+    paketle(onerili, takip)
+    assert onerili.kullanilan_istek == istek

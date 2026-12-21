@@ -178,6 +178,41 @@ _KURALLAR = """
 .st-key-inceleme label:has(input[type="checkbox"]:focus-visible) { outline: 2px solid var(--koyu-mor); outline-offset: 4px; border-radius: 4px; }
 .beai-metin:focus-visible, .st-key-inceleme button:focus-visible, .st-key-incele a:focus-visible { outline: 2px solid var(--koyu-mor); outline-offset: 2px; }
 
+/* Kariyer araçları: ilanlar, uyum puanı, öneriler ve hazırlık notları */
+.st-key-sayfa h2 { font-size: 24px; font-weight: 600; color: var(--lacivert); }
+[class*="st-key-ilan_ILN"], .st-key-secili_ilan, .st-key-uyum_bolumu, .st-key-oneri_bolumu, .st-key-paket_bolumu {
+  padding: 24px 28px; background: var(--beyaz); border: 1px solid var(--cizgi); border-radius: var(--kose); box-shadow: var(--golge);
+}
+.st-key-secili_ilan .beai-metin { max-height: 40vh; }
+.beai-kisayol { display: flex; flex-wrap: wrap; gap: 6px 18px; margin: 0; font-size: 15px; }
+.stApp .beai-kisayol a { color: var(--koyu-mor); font-weight: 600; }
+.beai-uyum h2, .st-key-oneri_bolumu h2, .st-key-paket_bolumu h2, .beai-secili-ilan h2 { margin: 0 0 8px; padding: 0; }
+.beai-ilan h3, .beai-secili-ilan h3 { margin: 0 0 4px; padding: 0; font-size: 18px; font-weight: 600; }
+.beai-ilan p, .beai-gereksinimler p { margin: 4px 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.beai-uyum-puan { margin: 0 0 12px; font-size: 18px; }
+.beai-uyum-puan strong { color: var(--koyu-mor); font-size: 30px; font-weight: 700; }
+.beai-uyum-sonuc { overflow-x: auto; }
+.stApp table.beai-uyum-tablo { width: 100%; border-collapse: collapse; font-size: 15px; }
+.beai-uyum-tablo caption { padding: 8px 0; color: var(--gri); text-align: left; }
+.stApp .beai-uyum-tablo th, .stApp .beai-uyum-tablo td { padding: 10px 12px; border: 0; border-bottom: 1px solid var(--cizgi); text-align: left; }
+.stApp .beai-uyum-tablo thead th { background: var(--zemin); font-weight: 600; }
+.beai-uyum-uyarilar h3, .beai-uyum-grup > h3, .beai-taslak h3 { margin: 20px 0 8px; padding: 0; font-size: 18px; font-weight: 600; }
+.beai-degerlendirme, .beai-oneri { margin-top: 10px; padding: 16px 18px; border: 1px solid var(--cizgi); border-radius: 10px; background: var(--zemin); }
+.beai-degerlendirme h4, .beai-oneri h3 { margin: 0 0 4px; padding: 0; font-size: 16px; font-weight: 600; }
+.beai-degerlendirme p, .beai-oneri p, .stApp .beai-oneri li, .stApp .beai-taslak li { margin: 4px 0; font-size: 15px; line-height: 1.55; overflow-wrap: anywhere; }
+.beai-oneri-ust { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-bottom: 10px; }
+.beai-oneri-ust .beai-etiket-notr { background: var(--beyaz); }
+.beai-oneri-karar { margin-left: auto; color: var(--gri); font-size: 14px; }
+.beai-oneri-kabul { box-shadow: inset 3px 0 var(--koyu-camgobegi); }
+.beai-oneri-red { box-shadow: inset 3px 0 var(--gri); }
+.beai-oneri details { margin-top: 8px; }
+.beai-oneri summary { color: var(--koyu-mor); font-size: 15px; font-weight: 500; cursor: pointer; }
+.beai-oneri summary:focus-visible { outline: 2px solid var(--koyu-mor); outline-offset: 2px; }
+.st-key-sayfa button { min-height: 44px; }
+.st-key-sayfa [data-testid="InputInstructions"] { display: none; }
+.st-key-sonraki a { width: fit-content; margin-top: 12px; border: 1px solid var(--koyu-mor); border-radius: 10px; padding: 8px 14px; }
+.st-key-sonraki a p, .st-key-sonraki a span { color: var(--koyu-mor); font-weight: 600; }
+
 /* Nasıl çalışır */
 .beai-adimlar { padding: 24px var(--kenar) 48px; }
 .beai-adimlar ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px; list-style: none; margin: 20px 0 0; padding: 0; }
@@ -257,6 +292,8 @@ _KURALLAR = """
   .st-key-icerik { margin-top: -72px; }
   .st-key-sayfa { min-height: calc(100vh - 172px); padding-top: 28px; }
   .st-key-panel, .st-key-inceleme { padding: 24px 20px; }
+  [class*="st-key-ilan_ILN"], .st-key-secili_ilan, .st-key-uyum_bolumu, .st-key-oneri_bolumu, .st-key-paket_bolumu { padding: 20px 16px; }
+  .beai-oneri-karar { flex-basis: 100%; margin-left: 0; }
   .beai-kart { padding: 20px; }
   .beai-adimlar ol, .beai-iki { grid-template-columns: 1fr; gap: 20px; }
   .beai-tanim, .beai-akis { padding: 24px 20px; }

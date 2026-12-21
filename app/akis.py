@@ -29,8 +29,16 @@ from app.oturum import (
     sentetik_ilanlar,
 )
 from app.yukleme import yukleme_takibi_al
+from core.basvuru_paketi import (
+    BasvuruPaketi,
+    PaketHatasi,
+    PaketOnayi,
+    PaketTaslagi,
+    basvuru_paketi_olustur,
+    paket_taslagi_hazirla,
+)
 from core.cv_analiz import CVCikarimSonucu, CVGuvenlikHatasi, GozdenGecirmeOnayi, cv_bilgilerini_cikar
-from core.cv_oneri import OneriSonucu, cv_onerileri_uret
+from core.cv_oneri import Karar, OneriSonucu, cv_onerileri_uret, oneri_karari_ver
 from core.llm import IslemIptalHatasi, LLMHatasi
 from core.rag import (
     MAX_ILAN_ALANI,
@@ -542,3 +550,78 @@ def onerileri_uret(oturum: Oturum, takip: AnalizTakibi) -> OneriSonucu:
     oturum.onerileri_kaydet(oneriler, uyum=uyum)
     return oneriler
 
+
+ONERI_BULUNAMADI = "Öneri güncel değil. Lütfen listeyi yeniden inceleyin."
+_KARAR_DENEMESI = 5
+
+
+def oneri_karari(oturum: Oturum, takip: AnalizTakibi, oneri_id: str, karar: Karar) -> OneriSonucu:
+    """Tek bir önerinin kararını kaydeder; diğer kararlara dokunmaz ve CV'yi değiştirmez.
+
+    Öneri kimliği içerikten türediği için eski ekrandan gelen karar başka bir öneriye yazılamaz.
+    """
+    for _ in range(_KARAR_DENEMESI):
+        mevcut = oneri_gorunumu(oturum, takip)
+        if mevcut is None or oneri_id not in {o.id for o in mevcut.oneriler}:
+            break
+        yeni = oneri_karari_ver(mevcut, oneri_id, karar)
+        if oturum.oneri_karari_kaydet(yeni, onceki=mevcut):
+            return yeni
+    raise OturumHatasi(ONERI_BULUNAMADI)
+
+
+# --- Hazırlık paketi ---
+#
+# Paket yalnızca kabul edilen önerilerden, yerelde hazırlanır. Uygulama başvuru göndermez; kullanıcı metni indirir.
+
+PAKET_ONERI_YOK = "Hazırlık paketi için önce önerileri hazırlayın."
+PAKET_ESKIDI = "Öneriler, CV veya ilan değiştiği için paket hazırlanmadı. Lütfen yeniden inceleyin."
+PAKET_HAZIRLANAMADI = "Hazırlık paketi oluşturulamadı. Lütfen önerileri yeniden inceleyin."
+
+
+def _paket_girdileri(oturum: Oturum, takip: AnalizTakibi) -> tuple[Any, ...]:
+    """Birbirine ait güncel girdiler; sıra `paket_taslagi_hazirla` ile aynıdır, sonda referans tarihi vardır."""
+    oneriler = oneri_gorunumu(oturum, takip)
+    if oneriler is None:
+        raise OturumHatasi(PAKET_ONERI_YOK)
+    uyum, cikarim, onizleme, ilan, gereksinimler, tarih = _oneri_girdileri(oturum)
+    if oneriler is not oturum.oneriler or None in (uyum, cikarim, onizleme, ilan, gereksinimler, tarih):
+        raise OturumHatasi(PAKET_ESKIDI)
+    return cikarim.cv, onizleme, ilan, gereksinimler, uyum, oneriler, tarih
+
+
+def paket_taslagi(oturum: Oturum, takip: AnalizTakibi) -> PaketTaslagi:
+    """Kabul edilen önerilerden onaya sunulacak taslağı hazırlar; oturuma kayıt yapmaz."""
+    *girdiler, tarih = _paket_girdileri(oturum, takip)
+    try:
+        return paket_taslagi_hazirla(*girdiler, referans_tarihi=tarih)
+    except ValueError:  # PaketHatasi dahil; ayrıntı içerik taşıyabilir.
+        raise OturumHatasi(PAKET_HAZIRLANAMADI) from None
+
+
+def paket_olustur(
+    oturum: Oturum, takip: AnalizTakibi, gosterilen_ozet: str, dusuk_uyum_onayi: bool = False
+) -> BasvuruPaketi:
+    """Kullanıcının gördüğü taslağa verdiği onayla paketi oluşturup oturuma kaydeder.
+
+    Taslak bu sırada değiştiyse özet uyuşmaz ve paket oluşmaz. Oturum paketi ayrıca yeniden doğrular.
+    """
+    *girdiler, tarih = _paket_girdileri(oturum, takip)
+    onay = PaketOnayi(taslak_ozeti=gosterilen_ozet, onaylandi=True, dusuk_uyum_onayi=dusuk_uyum_onayi)
+    try:
+        paket = basvuru_paketi_olustur(*girdiler, onay, referans_tarihi=tarih)
+    except PaketHatasi as hata:
+        raise OturumHatasi(str(hata)) from None  # PaketHatasi mesajları CV veya ilan içeriği taşımaz.
+    except ValueError:
+        raise OturumHatasi(PAKET_HAZIRLANAMADI) from None
+    oturum.paket_kaydet(paket)
+    return paket
+
+
+def paket_gorunumu(oturum: Oturum, takip: AnalizTakibi) -> BasvuruPaketi | None:
+    """Onaylı paketi yalnızca güncel öneriler duruyorsa verir; karar değişince oturum paketi siler."""
+    paket = oturum.paket
+    oneriler = oneri_gorunumu(oturum, takip)
+    if paket is None or oneriler is None or paket is not oturum.paket or paket.taslak.ilan_id != oneriler.ilan_id:
+        return None
+    return paket

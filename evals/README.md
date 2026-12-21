@@ -85,6 +85,9 @@ geçmesine izin verdi. Kalan türler: etiketsiz ad soyad, "İsim:" ve "Adı:" et
 tarihi, serbest yazılmış adres, referans kişilerinin adları, yabancı telefon, kişisel alan adı, "[at]" ile
 yazılmış e-posta, pasaport numarası, araç plakası, medeni durum ve askerlik durumu.
 
+21.12.2026'da bu türlerin çoğu için kural ve regresyon testi eklendi (`tests/test_maskeleme_kacaklari.py`); 30 örneklik ölçüm
+yeniden çalıştırılmadı. Kişisel alan adı, araç plakası ve cümle içindeki adlar hâlâ kaçabilir.
+
 Bu ölçüm küçük ve elle seçilmiş örneklerle yapıldı; bir oran tahmini değildir. Uygulamada metni kullanıcı
 görür, ek ifade gizleyebilir ve onaylamadan gönderim yapılmaz. Açıklar giderilene kadar gerçek CV ile test
 yapılmamalıdır.
