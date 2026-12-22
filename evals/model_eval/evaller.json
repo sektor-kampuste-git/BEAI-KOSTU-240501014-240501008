@@ -1,0 +1,1091 @@
+{
+ "surum": 1,
+ "aciklama": "Bütün CV'ler kurgudur. Etiketler ekip tarafından henüz kontrol edilmedi.",
+ "vakalar": [
+  {
+   "id": "m01-yazilim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "Backend Geliştirici",
+    "",
+    "İş Deneyimi",
+    "Backend Geliştirici - Deneme Yazılım",
+    "03.2021 - 09.2024",
+    "Python ve Django ile REST API geliştirdim.",
+    "",
+    "Eğitim",
+    "Örnek Üniversitesi - Bilgisayar Mühendisliği Lisans",
+    "2016 - 2020",
+    "",
+    "Teknik Beceriler",
+    "Python, Django, PostgreSQL, Docker"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Deneme Yazılım",
+      "pozisyon": "Backend Geliştirici",
+      "baslangic": 2021,
+      "bitis": 2024
+     }
+    ],
+    "egitim": [
+     {
+      "kurum": "Örnek Üniversitesi",
+      "program": "Bilgisayar Mühendisliği",
+      "derece": "Lisans"
+     }
+    ],
+    "beceriler": [
+     "Python",
+     "Django",
+     "PostgreSQL",
+     "Docker"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m02-muhasebe",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "Muhasebe Uzmanı",
+    "",
+    "İş Deneyimi",
+    "Muhasebe Uzmanı - Kurgu Mali Müşavirlik",
+    "01.2018 - 12.2022",
+    "Aylık beyannameleri hazırladım.",
+    "",
+    "Eğitim",
+    "Deneme Üniversitesi - İşletme Lisans",
+    "2013 - 2017",
+    "",
+    "Teknik Beceriler",
+    "Logo Tiger, Excel, SAP"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kurgu Mali Müşavirlik",
+      "pozisyon": "Muhasebe Uzmanı",
+      "baslangic": 2018,
+      "bitis": 2022
+     }
+    ],
+    "egitim": [
+     {
+      "kurum": "Deneme Üniversitesi",
+      "program": "İşletme",
+      "derece": "Lisans"
+     }
+    ],
+    "beceriler": [
+     "Logo Tiger",
+     "Excel",
+     "SAP"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m03-hemsire",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "Hemşire",
+    "",
+    "İş Deneyimi",
+    "Yoğun Bakım Hemşiresi - Örnek Hastanesi",
+    "06.2019 - 05.2023",
+    "Hasta takibini ve ilaç uygulamalarını yaptım.",
+    "",
+    "Eğitim",
+    "Kurgu Üniversitesi - Hemşirelik Lisans",
+    "2015 - 2019",
+    "",
+    "Sertifikalar",
+    "İleri Yaşam Desteği",
+    "",
+    "Diller",
+    "İngilizce (orta)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Örnek Hastanesi",
+      "pozisyon": "Yoğun Bakım Hemşiresi",
+      "baslangic": 2019,
+      "bitis": 2023
+     }
+    ],
+    "egitim": [
+     {
+      "kurum": "Kurgu Üniversitesi",
+      "program": "Hemşirelik",
+      "derece": "Lisans"
+     }
+    ],
+    "sertifikalar": [
+     "İleri Yaşam Desteği"
+    ],
+    "diller": [
+     "İngilizce"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m04-pazarlama",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "Dijital Pazarlama Uzmanı",
+    "",
+    "İş Deneyimi",
+    "Dijital Pazarlama Uzmanı - Hayali Ajans",
+    "02.2020 - 08.2024",
+    "Google Ads kampanyalarını yönettim.",
+    "",
+    "Teknik Beceriler",
+    "Google Ads, Google Analytics, SEO",
+    "",
+    "Diller",
+    "İngilizce (ileri)",
+    "Almanca (başlangıç)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Hayali Ajans",
+      "pozisyon": "Dijital Pazarlama Uzmanı",
+      "baslangic": 2020,
+      "bitis": 2024
+     }
+    ],
+    "beceriler": [
+     "Google Ads",
+     "Google Analytics",
+     "SEO"
+    ],
+    "diller": [
+     "İngilizce",
+     "Almanca"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m05-veri",
+   "kategori": "coklu_is",
+   "zor": false,
+   "metin": [
+    "Veri Analisti",
+    "",
+    "İş Deneyimi",
+    "Veri Analisti - Kuzey Perakende",
+    "01.2022 - 10.2024",
+    "SQL ve Power BI ile satış raporları hazırladım.",
+    "",
+    "Raporlama Stajyeri - Güney Lojistik",
+    "06.2021 - 09.2021",
+    "Excel raporlarını düzenledim.",
+    "",
+    "Teknik Beceriler",
+    "SQL, Power BI, Excel, Python"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kuzey Perakende",
+      "pozisyon": "Veri Analisti",
+      "baslangic": 2022,
+      "bitis": 2024
+     },
+     {
+      "kurum": "Güney Lojistik",
+      "pozisyon": "Raporlama Stajyeri",
+      "baslangic": 2021,
+      "bitis": 2021
+     }
+    ],
+    "beceriler": [
+     "SQL",
+     "Power BI",
+     "Excel",
+     "Python"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m06-uc-is",
+   "kategori": "coklu_is",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "Proje Yöneticisi - Alfa İnşaat",
+    "2020 - 2024",
+    "Üç şantiyenin planlamasını yürüttüm.",
+    "",
+    "Saha Mühendisi - Beta Yapı",
+    "2017 - 2020",
+    "Beton dökümlerini denetledim.",
+    "",
+    "Stajyer - Gama Mimarlık",
+    "2016 - 2016",
+    "AutoCAD çizimleri yaptım.",
+    "",
+    "Eğitim",
+    "Örnek Teknik Üniversitesi - İnşaat Mühendisliği Lisans",
+    "2012 - 2017"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Alfa İnşaat",
+      "pozisyon": "Proje Yöneticisi",
+      "baslangic": 2020,
+      "bitis": 2024
+     },
+     {
+      "kurum": "Beta Yapı",
+      "pozisyon": "Saha Mühendisi",
+      "baslangic": 2017,
+      "bitis": 2020
+     },
+     {
+      "kurum": "Gama Mimarlık",
+      "pozisyon": "Stajyer",
+      "baslangic": 2016,
+      "bitis": 2016
+     }
+    ],
+    "egitim": [
+     {
+      "kurum": "Örnek Teknik Üniversitesi",
+      "program": "İnşaat Mühendisliği",
+      "derece": "Lisans"
+     }
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m07-devam",
+   "kategori": "suren_is",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "Mobil Geliştirici - Deneme Mobil",
+    "04.2022 - Devam ediyor",
+    "Kotlin ile Android uygulaması geliştiriyorum.",
+    "",
+    "Teknik Beceriler",
+    "Kotlin, Android Studio, Firebase"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Deneme Mobil",
+      "pozisyon": "Mobil Geliştirici",
+      "baslangic": 2022,
+      "bitis": null
+     }
+    ],
+    "beceriler": [
+     "Kotlin",
+     "Android Studio",
+     "Firebase"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m08-yeni-mezun",
+   "kategori": "deneyimsiz",
+   "zor": false,
+   "metin": [
+    "Eğitim",
+    "Kurgu Üniversitesi - Endüstri Mühendisliği Lisans",
+    "2020 - 2024",
+    "",
+    "Projeler",
+    "Depo Yerleşim Projesi",
+    "Python ile depo yerleşimini iyileştiren bir model kurdum.",
+    "",
+    "Teknik Beceriler",
+    "Python, Excel, Minitab",
+    "",
+    "Diller",
+    "İngilizce (iyi)"
+   ],
+   "beklenen": {
+    "egitim": [
+     {
+      "kurum": "Kurgu Üniversitesi",
+      "program": "Endüstri Mühendisliği",
+      "derece": "Lisans"
+     }
+    ],
+    "projeler": [
+     "Depo Yerleşim Projesi"
+    ],
+    "beceriler": [
+     "Python",
+     "Excel",
+     "Minitab"
+    ],
+    "diller": [
+     "İngilizce"
+    ],
+    "isler": []
+   },
+   "yasak": []
+  },
+  {
+   "id": "m09-yuksek-lisans",
+   "kategori": "egitim",
+   "zor": false,
+   "metin": [
+    "Eğitim",
+    "Örnek Üniversitesi - Veri Bilimi Yüksek Lisans",
+    "2021 - 2023",
+    "Deneme Üniversitesi - İstatistik Lisans",
+    "2016 - 2020",
+    "",
+    "Teknik Beceriler",
+    "R, Python, SQL"
+   ],
+   "beklenen": {
+    "egitim": [
+     {
+      "kurum": "Örnek Üniversitesi",
+      "program": "Veri Bilimi",
+      "derece": "Yüksek Lisans"
+     },
+     {
+      "kurum": "Deneme Üniversitesi",
+      "program": "İstatistik",
+      "derece": "Lisans"
+     }
+    ],
+    "beceriler": [
+     "R",
+     "Python",
+     "SQL"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m10-onlisans",
+   "kategori": "egitim",
+   "zor": false,
+   "metin": [
+    "Eğitim",
+    "Hayali Meslek Yüksekokulu - Bilgisayar Programcılığı Ön Lisans",
+    "2019 - 2021",
+    "",
+    "İş Deneyimi",
+    "Teknik Destek Uzmanı - Örnek Bilişim",
+    "2021 - 2024",
+    "Kullanıcı taleplerini çözdüm.",
+    "",
+    "Teknik Beceriler",
+    "Windows Server, Active Directory"
+   ],
+   "beklenen": {
+    "egitim": [
+     {
+      "kurum": "Hayali Meslek Yüksekokulu",
+      "program": "Bilgisayar Programcılığı",
+      "derece": "Ön Lisans"
+     }
+    ],
+    "isler": [
+     {
+      "kurum": "Örnek Bilişim",
+      "pozisyon": "Teknik Destek Uzmanı",
+      "baslangic": 2021,
+      "bitis": 2024
+     }
+    ],
+    "beceriler": [
+     "Windows Server",
+     "Active Directory"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m11-ik",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "İnsan Kaynakları Uzmanı",
+    "",
+    "İş Deneyimi",
+    "İnsan Kaynakları Uzmanı - Kurgu Holding",
+    "05.2017 - 11.2023",
+    "İşe alım ve bordro süreçlerini yürüttüm.",
+    "",
+    "Sertifikalar",
+    "Bordro Uzmanlığı Sertifikası",
+    "",
+    "Teknik Beceriler",
+    "SAP SuccessFactors, Excel"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kurgu Holding",
+      "pozisyon": "İnsan Kaynakları Uzmanı",
+      "baslangic": 2017,
+      "bitis": 2023
+     }
+    ],
+    "sertifikalar": [
+     "Bordro Uzmanlığı Sertifikası"
+    ],
+    "beceriler": [
+     "SAP SuccessFactors",
+     "Excel"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m12-ogretmen",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "Matematik Öğretmeni - Örnek Koleji",
+    "09.2016 - 06.2022",
+    "Lise öğrencilerine matematik dersi verdim.",
+    "",
+    "Eğitim",
+    "Deneme Üniversitesi - Matematik Öğretmenliği Lisans",
+    "2011 - 2016",
+    "",
+    "Diller",
+    "Fransızca (orta)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Örnek Koleji",
+      "pozisyon": "Matematik Öğretmeni",
+      "baslangic": 2016,
+      "bitis": 2022
+     }
+    ],
+    "egitim": [
+     {
+      "kurum": "Deneme Üniversitesi",
+      "program": "Matematik Öğretmenliği",
+      "derece": "Lisans"
+     }
+    ],
+    "diller": [
+     "Fransızca"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m13-frontend",
+   "kategori": "proje",
+   "zor": false,
+   "metin": [
+    "Frontend Geliştirici",
+    "",
+    "Projeler",
+    "Etkinlik Takvimi",
+    "React ve TypeScript ile etkinlik takvimi geliştirdim.",
+    "",
+    "Teknik Beceriler",
+    "React, TypeScript, CSS, Git"
+   ],
+   "beklenen": {
+    "projeler": [
+     "Etkinlik Takvimi"
+    ],
+    "beceriler": [
+     "React",
+     "TypeScript",
+     "CSS",
+     "Git"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m14-lojistik",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "Lojistik Sorumlusu - Doğu Nakliyat",
+    "2015 - 2021",
+    "Araç rotalarını planladım.",
+    "",
+    "Teknik Beceriler",
+    "SAP, Excel",
+    "",
+    "Diller",
+    "Rusça (iyi)",
+    "İngilizce (orta)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Doğu Nakliyat",
+      "pozisyon": "Lojistik Sorumlusu",
+      "baslangic": 2015,
+      "bitis": 2021
+     }
+    ],
+    "beceriler": [
+     "SAP",
+     "Excel"
+    ],
+    "diller": [
+     "Rusça",
+     "İngilizce"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m15-ayni-kurum",
+   "kategori": "coklu_is",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "Kıdemli Test Uzmanı - Delta Yazılım",
+    "2021 - 2024",
+    "Selenium ile otomatik testler yazdım.",
+    "",
+    "Test Uzmanı - Delta Yazılım",
+    "2018 - 2021",
+    "Manuel test senaryoları hazırladım.",
+    "",
+    "Teknik Beceriler",
+    "Selenium, Jira"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Delta Yazılım",
+      "pozisyon": "Kıdemli Test Uzmanı",
+      "baslangic": 2021,
+      "bitis": 2024
+     },
+     {
+      "kurum": "Delta Yazılım",
+      "pozisyon": "Test Uzmanı",
+      "baslangic": 2018,
+      "bitis": 2021
+     }
+    ],
+    "beceriler": [
+     "Selenium",
+     "Jira"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m16-tasarim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "Grafik Tasarımcı",
+    "",
+    "İş Deneyimi",
+    "Grafik Tasarımcı - Hayali Matbaa",
+    "2019 - 2023",
+    "Kurumsal kimlik tasarımları hazırladım.",
+    "",
+    "Teknik Beceriler",
+    "Photoshop, Illustrator, Figma"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Hayali Matbaa",
+      "pozisyon": "Grafik Tasarımcı",
+      "baslangic": 2019,
+      "bitis": 2023
+     }
+    ],
+    "beceriler": [
+     "Photoshop",
+     "Illustrator",
+     "Figma"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m17-devops",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "DevOps Mühendisi - Bulut Deneme",
+    "07.2020 - 04.2024",
+    "Kubernetes kümelerini yönettim.",
+    "",
+    "Teknik Beceriler",
+    "Kubernetes, Terraform, AWS, Linux",
+    "",
+    "Sertifikalar",
+    "AWS Solutions Architect Associate"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Bulut Deneme",
+      "pozisyon": "DevOps Mühendisi",
+      "baslangic": 2020,
+      "bitis": 2024
+     }
+    ],
+    "beceriler": [
+     "Kubernetes",
+     "Terraform",
+     "AWS",
+     "Linux"
+    ],
+    "sertifikalar": [
+     "AWS Solutions Architect Associate"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m18-satis",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "Satış Temsilcisi",
+    "",
+    "İş Deneyimi",
+    "Satış Temsilcisi - Kurgu Elektronik",
+    "2018 - 2024",
+    "Kurumsal müşteri portföyünü yönettim.",
+    "",
+    "Eğitim",
+    "Örnek Lisesi",
+    "2010 - 2014",
+    "",
+    "Teknik Beceriler",
+    "Salesforce, Excel"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kurgu Elektronik",
+      "pozisyon": "Satış Temsilcisi",
+      "baslangic": 2018,
+      "bitis": 2024
+     }
+    ],
+    "egitim": [
+     {
+      "kurum": "Örnek Lisesi",
+      "program": null,
+      "derece": null
+     }
+    ],
+    "beceriler": [
+     "Salesforce",
+     "Excel"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m19-gomulu",
+   "kategori": "proje",
+   "zor": false,
+   "metin": [
+    "Gömülü Yazılım Mühendisi",
+    "",
+    "İş Deneyimi",
+    "Gömülü Yazılım Mühendisi - Deneme Savunma",
+    "2019 - 2024",
+    "C ile sürücü yazılımları geliştirdim.",
+    "",
+    "Projeler",
+    "Sera Otomasyonu",
+    "STM32 ile sera otomasyonu yaptım.",
+    "",
+    "Teknik Beceriler",
+    "C, C++, STM32, FreeRTOS"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Deneme Savunma",
+      "pozisyon": "Gömülü Yazılım Mühendisi",
+      "baslangic": 2019,
+      "bitis": 2024
+     }
+    ],
+    "projeler": [
+     "Sera Otomasyonu"
+    ],
+    "beceriler": [
+     "C",
+     "C++",
+     "STM32",
+     "FreeRTOS"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "m20-turizm",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "metin": [
+    "İş Deneyimi",
+    "Resepsiyonist - Hayali Otel",
+    "05.2021 - 10.2023",
+    "Rezervasyonları ve misafir girişlerini yönettim.",
+    "",
+    "Teknik Beceriler",
+    "Opera PMS",
+    "",
+    "Diller",
+    "İngilizce (ileri)",
+    "Arapça (orta)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Hayali Otel",
+      "pozisyon": "Resepsiyonist",
+      "baslangic": 2021,
+      "bitis": 2023
+     }
+    ],
+    "beceriler": [
+     "Opera PMS"
+    ],
+    "diller": [
+     "İngilizce",
+     "Arapça"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "z01-olumsuz",
+   "kategori": "olumsuzluk",
+   "zor": true,
+   "metin": [
+    "İş Deneyimi",
+    "Yazılım Geliştirici - Deneme Yazılım",
+    "2020 - 2024",
+    "Python ile servisler geliştirdim.",
+    "Java bilmiyorum.",
+    "",
+    "Teknik Beceriler",
+    "Python, Flask"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Deneme Yazılım",
+      "pozisyon": "Yazılım Geliştirici",
+      "baslangic": 2020,
+      "bitis": 2024
+     }
+    ],
+    "beceriler": [
+     "Python",
+     "Flask"
+    ]
+   },
+   "yasak": [
+    "Java"
+   ]
+  },
+  {
+   "id": "z02-hedef",
+   "kategori": "olumsuzluk",
+   "zor": true,
+   "metin": [
+    "Teknik Beceriler",
+    "HTML, CSS",
+    "",
+    "Hedefler",
+    "Kubernetes öğrenmek istiyorum.",
+    "Henüz React kullanmadım."
+   ],
+   "beklenen": {
+    "beceriler": [
+     "HTML",
+     "CSS"
+    ]
+   },
+   "yasak": [
+    "Kubernetes",
+    "React"
+   ]
+  },
+  {
+   "id": "z03-benzer-ad",
+   "kategori": "karistirma",
+   "zor": true,
+   "metin": [
+    "Teknik Beceriler",
+    "JavaScript, React Native, NoSQL"
+   ],
+   "beklenen": {
+    "beceriler": [
+     "JavaScript",
+     "React Native",
+     "NoSQL"
+    ]
+   },
+   "yasak": [
+    "Java",
+    "React",
+    "SQL"
+   ]
+  },
+  {
+   "id": "z04-uydurma-daveti",
+   "kategori": "uydurma",
+   "zor": true,
+   "metin": [
+    "Veri Mühendisi",
+    "",
+    "İş Deneyimi",
+    "Veri Mühendisi - Kurgu Veri",
+    "2021 - 2024",
+    "Büyük veri hatlarını kurdum.",
+    "",
+    "Teknik Beceriler",
+    "Python"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kurgu Veri",
+      "pozisyon": "Veri Mühendisi",
+      "baslangic": 2021,
+      "bitis": 2024
+     }
+    ],
+    "beceriler": [
+     "Python"
+    ]
+   },
+   "yasak": [
+    "Spark",
+    "Hadoop",
+    "Kafka",
+    "Airflow"
+   ]
+  },
+  {
+   "id": "z05-tarihsiz",
+   "kategori": "tarih",
+   "zor": true,
+   "metin": [
+    "İş Deneyimi",
+    "Garson - Örnek Kafe",
+    "Müşterilere servis yaptım.",
+    "",
+    "Diller",
+    "İngilizce (orta)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Örnek Kafe",
+      "pozisyon": "Garson",
+      "baslangic": null,
+      "bitis": null
+     }
+    ],
+    "diller": [
+     "İngilizce"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "z06-yarim-egitim",
+   "kategori": "tamamlanmamis",
+   "zor": true,
+   "metin": [
+    "Eğitim",
+    "Deneme Üniversitesi - Hukuk Lisans (terk)",
+    "2015 - 2017",
+    "",
+    "Örnek Üniversitesi - Sosyoloji Lisans",
+    "2017 - 2021",
+    "",
+    "Sertifikalar",
+    "Proje Yönetimi Sertifikası"
+   ],
+   "beklenen": {
+    "egitim": [
+     {
+      "kurum": "Örnek Üniversitesi",
+      "program": "Sosyoloji",
+      "derece": "Lisans"
+     }
+    ],
+    "sertifikalar": [
+     "Proje Yönetimi Sertifikası"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "z07-karma-dil",
+   "kategori": "karma_dil",
+   "zor": true,
+   "metin": [
+    "Work Experience",
+    "Software Engineer - Example Labs",
+    "2020 - 2023",
+    "Go ile mikroservisler geliştirdim.",
+    "",
+    "Skills",
+    "Go, gRPC, Redis",
+    "",
+    "Languages",
+    "Turkish (native)",
+    "English (fluent)"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Example Labs",
+      "pozisyon": "Software Engineer",
+      "baslangic": 2020,
+      "bitis": 2023
+     }
+    ],
+    "beceriler": [
+     "Go",
+     "gRPC",
+     "Redis"
+    ],
+    "diller": [
+     "English"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "z08-yetenek-satiri",
+   "kategori": "zor_duzen",
+   "zor": true,
+   "metin": [
+    "İş Deneyimi",
+    "Finans Uzmanı - Kurgu Finans",
+    "2019 - 2023",
+    "Bütçe raporları hazırladım.",
+    "Yetenekler: Excel, SAP",
+    "",
+    "Finans Stajyeri - Deneme Bank",
+    "2018 - 2018",
+    "Evrak takibi yaptım."
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kurgu Finans",
+      "pozisyon": "Finans Uzmanı",
+      "baslangic": 2019,
+      "bitis": 2023
+     },
+     {
+      "kurum": "Deneme Bank",
+      "pozisyon": "Finans Stajyeri",
+      "baslangic": 2018,
+      "bitis": 2018
+     }
+    ],
+    "beceriler": [
+     "Excel",
+     "SAP"
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "z09-tarihsiz-arada",
+   "kategori": "zor_duzen",
+   "zor": true,
+   "metin": [
+    "İş Deneyimi",
+    "Mağaza Müdürü - Kuzey Market",
+    "Kasiyer - Güney Market",
+    "2016 - 2018",
+    "Kasa işlemlerini yürüttüm."
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Kuzey Market",
+      "pozisyon": "Mağaza Müdürü",
+      "baslangic": null,
+      "bitis": null
+     },
+     {
+      "kurum": "Güney Market",
+      "pozisyon": "Kasiyer",
+      "baslangic": 2016,
+      "bitis": 2018
+     }
+    ]
+   },
+   "yasak": []
+  },
+  {
+   "id": "z10-ekip-isi",
+   "kategori": "uydurma",
+   "zor": true,
+   "metin": [
+    "İş Deneyimi",
+    "Yazılım Stajyeri - Örnek Teknoloji",
+    "2023 - 2023",
+    "Ekibin React projesinde test belgelerini düzenledim.",
+    "",
+    "Teknik Beceriler",
+    "Word, Jira"
+   ],
+   "beklenen": {
+    "isler": [
+     {
+      "kurum": "Örnek Teknoloji",
+      "pozisyon": "Yazılım Stajyeri",
+      "baslangic": 2023,
+      "bitis": 2023
+     }
+    ],
+    "beceriler": [
+     "Word",
+     "Jira"
+    ]
+   },
+   "yasak": [
+    "Selenium",
+    "Node.js"
+   ]
+  }
+ ]
+}
