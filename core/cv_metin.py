@@ -1,10 +1,13 @@
 """PDF ve DOCX CV dosyalarından metni bellekte çıkarır."""
 
+from collections.abc import Iterator
 from io import BytesIO
 from pathlib import Path
+from typing import Any
 from zipfile import ZipFile
 
 from docx import Document
+from docx.oxml.ns import qn
 from pypdf import PdfReader
 
 
@@ -88,8 +91,39 @@ def _pdf_metin_cikar(icerik: bytes) -> str:
     return metin
 
 
+def _docx_ogeleri(ust: Any) -> Iterator[Any]:
+    """Alt öğeleri belge sırasıyla verir; Word içerik denetimlerinin (`w:sdt`) içine girer."""
+    for oge in ust:
+        if oge.tag == qn("w:sdt"):
+            for icerik in oge.iterchildren(qn("w:sdtContent")):
+                yield from _docx_ogeleri(icerik)
+        else:
+            yield oge
+
+
+def _docx_bloklari(ust: Any) -> Iterator[str]:
+    """Paragrafları ve tablo satırlarını okur; hücrelerdeki iç tablolar da dahildir.
+
+    Hücreler doğrudan XML'den okunur: python-docx `satir.cells`, birleştirilmiş hücreyi dosyada
+    yazan sayı kadar çoğaltır ve küçük bir dosya belleği doldurabilir.
+    """
+    for oge in _docx_ogeleri(ust):
+        if oge.tag == qn("w:p"):
+            yield "".join(
+                parca.text for parca in _docx_ogeleri(oge) if parca.tag in (qn("w:r"), qn("w:hyperlink"))
+            )
+        elif oge.tag == qn("w:tbl"):
+            for satir in _docx_ogeleri(oge):
+                if satir.tag == qn("w:tr"):
+                    yield "\t".join(
+                        "\n".join(_docx_bloklari(hucre))
+                        for hucre in _docx_ogeleri(satir)
+                        if hucre.tag == qn("w:tc")
+                    )
+
+
 def _docx_metin_cikar(icerik: bytes) -> str:
-    """DOCX paragraflarını ve tablo hücrelerini bellekte okur."""
+    """DOCX paragraflarını, tablolarını ve içerik denetimlerini bellekte okur."""
     arsiv_hatasi = False
     arsiv_siniri_asildi = False
 
@@ -111,12 +145,16 @@ def _docx_metin_cikar(icerik: bytes) -> str:
         raise ValueError("DOCX açılmış içerik boyutu sınırı aşıldı.")
 
     docx_okuma_hatasi = False
+    metin_siniri_asildi = False
+    bolumler = []
+    toplam_uzunluk = 0
     try:
-        belge = Document(BytesIO(icerik))
-        bolumler = [paragraf.text for paragraf in belge.paragraphs]
-        for tablo in belge.tables:
-            for satir in tablo.rows:
-                bolumler.append("\t".join(hucre.text for hucre in satir.cells))
+        for bolum in _docx_bloklari(Document(BytesIO(icerik)).element.body):
+            toplam_uzunluk += len(bolum) + bool(bolumler)
+            if toplam_uzunluk > MAX_METIN_UZUNLUGU:
+                metin_siniri_asildi = True
+                break
+            bolumler.append(bolum)
     except Exception:
         # Özgün istisna CV içeriği taşıyabileceğinden dışarı aktarılmaz.
         docx_okuma_hatasi = True
@@ -124,10 +162,7 @@ def _docx_metin_cikar(icerik: bytes) -> str:
     if docx_okuma_hatasi:
         raise ValueError("DOCX dosyası bozuk veya okunamıyor.") from None
 
-    toplam_uzunluk = sum(len(bolum) for bolum in bolumler)
-    toplam_uzunluk += max(0, len(bolumler) - 1)
-
-    if toplam_uzunluk > MAX_METIN_UZUNLUGU:
+    if metin_siniri_asildi:
         raise ValueError("Metin uzunluğu sınırı aşıldı.")
 
     metin = "\n".join(bolumler).strip()

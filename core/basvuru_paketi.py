@@ -389,3 +389,32 @@ def basvuru_paketi_dogrula(
     )  # fmt: skip
     if paket != beklenen:
         raise PaketHatasi("Paket değiştirilmiş.")
+
+
+def paket_metni(paket: BasvuruPaketi) -> str:
+    """Onaylı paketin indirilebilir düz metni. Kanıtsız beyanlar ayrı başlıkta ve etiketli durur."""
+    t = paket.taslak
+    skor = "hesaplanamadı" if t.uyum.skor is None else f"%{t.uyum.skor:g}".replace(".", ",")
+
+    def bolum(baslik: str, ogeler: tuple[str, ...]) -> list[str]:
+        maddeler = [f"- {' '.join(oge.split())}" for oge in ogeler]
+        return ["", baslik, *maddeler] if maddeler else []
+
+    satirlar = [
+        "BEAI BAŞVURU HAZIRLIK NOTLARI",
+        "Bu dosya size özeldir; işverene göndermek için hazırlanmamıştır.",
+        "",
+        f"İlan: {t.ilan_basligi}",
+        f"Şirket: {t.sirket}",
+        f"Uyum puanı: {skor} (karar destek göstergesidir)",
+        *bolum("KABUL ETTİĞİNİZ ÖNERİLER", tuple(n.metin for n in t.hazirlik_notlari)),
+        *bolum("CV'NİZDE KULLANABİLECEĞİNİZ İFADELER", tuple(m.metin for m in t.cv_metinleri)),
+        *bolum("CV KANITIYLA DOĞRULANMAYAN KENDİ BEYANLARINIZ", tuple(m.metin for m in t.dogrulanmamis_beyanlar)),
+        *bolum("KARŞILANAN GEREKSİNİMLER", t.uyum.karsilanan),
+        *bolum("EKSİK VEYA KISMEN KARŞILANAN GEREKSİNİMLER", t.uyum.eksik),
+        *bolum("BELİRSİZ GEREKSİNİMLER", t.uyum.belirsiz),
+        *bolum("UYARILAR", t.uyarilar),
+        "",
+        BILGILENDIRME,
+    ]
+    return "\n".join(satirlar) + "\n"

@@ -151,8 +151,10 @@ activemq-data/
 
 # Environments
 .env
+.env.*
+!.env.example
 .envrc
-.venv
+.venv*
 env/
 venv/
 ENV/
@@ -224,3 +226,6 @@ __marimo__/
 
 # macOS
 .DS_Store
+
+# Ayrılmış değerlendirme seti: yalnızca ekip onayıyla, bir kez çalıştırılır
+evals/cv_cikarim/ayrilmis.json

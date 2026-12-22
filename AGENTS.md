@@ -85,7 +85,11 @@ gereksinimleri incelenmelidir.
 
 Test komutu:
 
-    python -m pytest -q
+    python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py
+
+`tests/test_eval_cv_cikarim.py` ayrılmış değerlendirme setini yükler.
+Bu set yalnızca kurallar dondurulduktan ve etiketleri
+kontrol edildikten sonra, ekip onayıyla bir kez çalıştırılır.
 
 ## 9. Dokümantasyon Kuralları
 

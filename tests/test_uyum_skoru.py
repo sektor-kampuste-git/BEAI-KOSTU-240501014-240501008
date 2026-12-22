@@ -14,11 +14,15 @@ from core.rag import (
     ilanlari_yukle,
     kanitlari_dogrula,
     manuel_ilan_olustur,
+    statik_gereksinimleri_yukle,
 )
 from core.uyum_skoru import (
     AGIRLIKLAR,
+    KAPSAM_UYARISI,
     GereksinimDegerlendirmesi,
     UyumSonucu,
+    _gecer,
+    _Kaynak,
     uyum_skoru_hesapla,
 )
 
@@ -574,8 +578,8 @@ def dil(sart, cv_satiri, seviye, ifade="İngilizce", cv_dili="İngilizce"):
         ("İngilizce (okuma)", "İngilizce (A1)", "A1", "belirsiz"),
         ("İngilizce (okuma)", "İngilizce (B1)", "B1", "karsilandi"),
         ("Ana dili düzeyinde İngilizce", "İngilizce (C2)", "C2", "karsilandi"),
-        # Almancanın seviyesi İngilizceye yazılmış: metinle çelişir.
-        ("İngilizce B2", "İngilizce A2, Almanca C1", "C1", "belirsiz"),
+        # Almancanın seviyesi İngilizceye yazılmış: atılır, CV'de yazan A2 esas alınır.
+        ("İngilizce B2", "İngilizce A2, Almanca C1", "C1", "eksik"),
     ],
 )
 def test_dil_seviyeleri(sart, satir, seviye, beklenen):
@@ -624,6 +628,30 @@ def test_butun_sentetik_ilanlarda_skor_sinirda(ilan):
     assert all(d.ilan_kaniti in ilan.metin for d in sonuc.degerlendirmeler)
     # Ayrıştırılamayan eğitim/dil şartı sessizce kaybolmamalı.
     assert not any("yorumlanamadığı" in u for u in sonuc.uyarilar)
+
+
+SENTETIK_ILANLAR = ilanlari_yukle()
+STATIK_GEREKSINIMLER = statik_gereksinimleri_yukle(SENTETIK_ILANLAR)
+
+
+def test_statik_gereksinimler_butun_sentetik_ilanlarla_eslesir():
+    assert len(SENTETIK_ILANLAR) == 32
+    assert set(STATIK_GEREKSINIMLER) == {i.id for i in SENTETIK_ILANLAR}
+
+
+@pytest.mark.parametrize("ilan", SENTETIK_ILANLAR, ids=lambda i: i.id)
+def test_statik_gereksinimlerle_butun_sentetik_ilanlar_puanlanir(ilan):
+    gereksinimler = STATIK_GEREKSINIMLER[ilan.id]
+    assert gereksinimler.ilan_id == ilan.id
+    sonuc = hesapla(ilan=ilan, gereksinimler=gereksinimler)
+    assert sonuc.ilan_id == ilan.id
+    assert sonuc.durum == "hesaplandi" and sonuc.degerlendirmeler
+    assert 0 <= sonuc.skor <= 100
+    assert sonuc.korunan_ozellik_nedeniyle_atilan == 0
+    assert sonuc.atilan_ilan_maddesi == 0
+    assert all(d.ilan_kaniti in ilan.metin for d in sonuc.degerlendirmeler)
+    assert UyumSonucu.model_validate_json(sonuc.model_dump_json()) == sonuc
+    assert UyumSonucu.model_validate(sonuc.model_dump()) == sonuc
 
 
 # === Denetim bulguları (1-14) için regresyon testleri ===
@@ -1466,11 +1494,237 @@ def test_sondaki_edat_beceri_adina_karismaz(ifade):
     assert ozet(yonlendir(f"- {ifade}", [ifade])) == [("zorunlu_beceriler", "Python", "karsilandi")]
 
 
-def test_skor_yalnizca_cikarilan_sartlara_dayandigini_bildirir():
+def test_skor_hesaplaninca_kapsam_uyarisi_bir_kez_eklenir():
     """Canlı testte model iki zorunlu beceriyi atladı; skor bunu kendiliğinden fark edemez."""
     eksik_liste = hesapla(gereksinimler=tam_gereksinimler(zorunlu_beceriler=[g("Python")]))
     for sonuc in (hesapla(), eksik_liste):
-        (uyari,) = [u for u in sonuc.uyarilar if "atlamış olabilir" in u]
-        assert "çıkarılan ve doğrulanan" in uyari
-    skorsuz = hesapla(gereksinimler=IlanGereksinimleri())
-    assert skorsuz.skor is None and not any("atlamış olabilir" in u for u in skorsuz.uyarilar)
+        assert sonuc.durum == "hesaplandi" and sonuc.skor is not None
+        assert sonuc.uyarilar.count(KAPSAM_UYARISI) == 1
+
+
+@pytest.mark.parametrize(
+    "skorsuz, durum",
+    [
+        (lambda: hesapla(gereksinimler=IlanGereksinimleri()), "gecerli_gereksinim_yok"),
+        (lambda: hesapla(CVYapisi(), ""), "dogrulanmis_cv_bilgisi_yok"),
+    ],
+)
+def test_skor_yoksa_kapsam_uyarisi_eklenmez(skorsuz, durum):
+    sonuc = skorsuz()
+    assert sonuc.durum == durum and sonuc.skor is None
+    assert KAPSAM_UYARISI not in sonuc.uyarilar
+    assert not any(u.startswith("Değerlendirme kapsamı:") for u in sonuc.uyarilar)
+
+
+# --- Tamamlanmamış eğitim ---
+
+
+def _egitim_durumu(satirlar, derece="Doktora", sart="Bilgisayar Mühendisliği doktora mezunu", **tarihler):
+    kayit = {"kurum": "Örnek Üniversitesi", "program": "Bilgisayar Mühendisliği", "derece": derece, **tarihler}
+    sonuc = hesapla(
+        CVYapisi(egitim_bilgileri=[kayit]), "\n".join(["Eğitim", *satirlar]), ilan_yap(f"- {sart}"),
+        IlanGereksinimleri(egitim=[g(sart)]),
+    )  # fmt: skip
+    (d,) = sonuc.degerlendirmeler
+    return d.durum
+
+
+_OKUL = "Bilgisayar Mühendisliği, Örnek Üniversitesi"
+
+
+@pytest.mark.parametrize(
+    "satirlar",
+    [[f"Doktora adayı, {_OKUL}"], [f"DOKTORA ADAYI, {_OKUL}"], [f"{_OKUL}, Doktora (aday)"], [f"{_OKUL}", "Doktora adayı"],
+     [f"{_OKUL}, Doktora", "Adayım"], [f"{_OKUL}, Doktora", "Yarım bıraktım"], [f"{_OKUL}, Doktora, yarım kaldı"],
+     [f"{_OKUL}, Doktora programına başvurdum"], [f"{_OKUL}, Doktora", "Kaydımı dondurdum."],
+     [f"{_OKUL}, Doktora", "Doktoramı tamamlamadım."]],
+)  # fmt: skip
+def test_tamamlanmamis_doktora_mezuniyet_sayilmaz(satirlar):
+    assert _egitim_durumu(satirlar) == "belirsiz"
+
+
+def test_tarihli_doktora_adayligi_da_mezuniyet_sayilmaz():
+    tarihler = {"baslangic_tarihi": date(2018, 1, 1), "bitis_tarihi": date(2022, 1, 1)}
+    assert _egitim_durumu([f"Doktora adayı, {_OKUL}, 2018 - 2022"], **tarihler) == "belirsiz"
+    assert _egitim_durumu([f"Doktora, {_OKUL}, 2018 - 2022"], **tarihler) == "karsilandi"
+
+
+@pytest.mark.parametrize("satir", [f"Doktora, {_OKUL}", f"Doktora mezunu, {_OKUL}"])
+def test_tamamlanmis_doktora_karsilanmaya_devam_eder(satir):
+    assert _egitim_durumu([satir]) == "karsilandi"
+
+
+@pytest.mark.parametrize(
+    "satirlar",
+    [[f"Lisans, {_OKUL}", "Doktora adayı"], [f"Lisans mezunu, {_OKUL}, doktora adayı"], [f"Lisans, {_OKUL}", "Doktoramı yarım bıraktım."],
+     [f"Lisans, {_OKUL}", "Yüksek lisans programına başvurdum"], [f"Lisans, {_OKUL}", "Yılın girişimi ödülü adayı"]],
+)  # fmt: skip
+def test_baska_derecenin_tamamlanmamis_olmasi_lisansi_dusurmez(satirlar):
+    assert _egitim_durumu(satirlar, "Lisans", "Bilgisayar Mühendisliği lisans mezunu") == "karsilandi"
+
+
+@pytest.mark.parametrize(
+    "satirlar",
+    [[f"{_OKUL}, Doktora (yarım)"], [f"{_OKUL}, Doktora (tamamlanmamış)"], [f"{_OKUL}, Doktora", "TAMAMLAYAMADIM"],
+     [f"{_OKUL}, Doktora", "Maddi nedenlerle okulu bıraktım."], [f"{_OKUL}, Doktora", "KAYDI DONDURULMUŞTUR"],
+     [f"{_OKUL}, Doktora", "Doktora programına", "başvuruyorum"], [f"{_OKUL}, Doktora (başvuru yapıldı)"],
+     ["Bilgisayar Mühendisliği yarım bıraktım, Örnek Üniversitesi, Doktora"], [f"PhD CANDIDATE in {_OKUL}, Doktora"], [f"Ph.D. Candidate at {_OKUL}, Doktora"],
+     [f"{_OKUL}, Doktora (dropped out)"], [f"{_OKUL}, Doktora", "Not completed"], [f"{_OKUL}, Doktora (in progress)"],
+     [f"{_OKUL}, Doktora", "Yarıda bıraktım"], [f"{_OKUL}, Doktora", "Bıraktım"], [f"{_OKUL}, Doktora", "Doktorayı bitirmedim"],
+     [f"Doktora (sürüyor), {_OKUL}"], [f"Doktora (tez aşamasında), {_OKUL}"], [f"{_OKUL}, Doktora", "Henüz mezun olamadım"]],
+)  # fmt: skip
+def test_tamamlanmamis_doktoranin_diger_yazimlari(satirlar):
+    assert _egitim_durumu(satirlar) == "belirsiz"
+
+
+@pytest.mark.parametrize(
+    "satir",
+    ["Henüz diplomam yok", "Henüz diploma almadım", "Kaydımı sildirdim", "Okuldan ayrıldım", "Eğitimime ara verdim", "Programdan çekildim",
+     "Beklenen mezuniyet: 2027", "Expected graduation 2027", "Mezuniyet aşamasındayım", "Pursuing PhD"],
+)  # fmt: skip
+def test_diplomasi_olmayan_mezun_sayilmaz(satir):
+    assert _egitim_durumu([f"Doktora, {_OKUL}", satir]) != "karsilandi"
+
+
+@pytest.mark.parametrize("satir", ["Okul takımını bıraktım.", "Lisede diploma töreninde konuştum", "İşten ayrıldım"])
+def test_okul_etkinligi_veya_is_diplomayi_dusurmez(satir):
+    tarihler = {"baslangic_tarihi": date(2016, 1, 1), "bitis_tarihi": date(2020, 1, 1)}
+    assert _egitim_durumu([f"Doktora, {_OKUL}, 2016 - 2020", satir], **tarihler) == "karsilandi"
+
+
+@pytest.mark.parametrize(
+    "satirlar",
+    [["Erasmus programına başvurdum"], ["TÜBİTAK projesine başvurdum"], ["Burs başvurusu kabul edildi"], ["Yaz okuluna başvurdum"],
+     ["Lisans bursuna başvurdum"], ["Yandal programını tamamlamadım"], ["Yarım kalan projeyi tamamladım"],
+     ["Tez: Yarım kalmış yapıların analizi"], ["Lisans tezi: Aday ilaçların taranması"], ["Yüksek lisans", "Yarım bıraktım"],
+     ["Patent başvurusu yaptım"], ["Aday mühendis"], ["Doktoradan mezun olmadım"],
+     ["Dondurulmuş gıda üzerine tez"],
+     ["İktisat, Deneme Üniversitesi", "Yarım bıraktım"], ["Doctoral candidate"]],
+)  # fmt: skip
+def test_egitimle_ilgisiz_satir_tamamlanmis_lisansi_dusurmez(satirlar):
+    lisans = "Bilgisayar Mühendisliği lisans mezunu"
+    assert _egitim_durumu([f"Lisans, {_OKUL}", *satirlar], "Lisans", lisans) == "karsilandi"
+    if len(satirlar) == 1:
+        assert _egitim_durumu([f"Lisans, {_OKUL}, {satirlar[0]}"], "Lisans", lisans) == "karsilandi"
+
+
+@pytest.mark.parametrize("ifade", ["Henüz mezun değilim", "Henüz mezun olmadım", "MEZUN DEĞİLİM", "Mezun olamadım."])
+def test_mezun_olmadigini_yazan_aday_mezun_sayilmaz(ifade):
+    lisans = "Bilgisayar Mühendisliği lisans mezunu"
+    assert _egitim_durumu([f"Lisans, {_OKUL}", ifade], "Lisans", lisans) != "karsilandi"
+    assert _egitim_durumu([f"Lisans, {_OKUL}, {ifade}"], "Lisans", lisans) != "karsilandi"
+
+
+def test_lisans_adayi_mezun_degildir():
+    tarihsiz = [f"Lisans adayı, {_OKUL}"]
+    assert _egitim_durumu(tarihsiz, "Lisans", "Bilgisayar Mühendisliği lisans mezunu") == "belirsiz"
+    # Lisans adayı henüz kayıtlı olmayabilir; "doktora adayı" ise yeterliği geçmiş öğrencidir.
+    assert _egitim_durumu(tarihsiz, "Lisans", "Bilgisayar Mühendisliği lisans öğrencisi") == "belirsiz"
+
+
+def test_doktora_adayi_ogrencidir_ama_birakan_veya_suresi_biten_degildir():
+    sart = "Bilgisayar Mühendisliği doktora öğrencisi"
+    tarihler = {"baslangic_tarihi": date(2018, 1, 1), "bitis_tarihi": date(2022, 1, 1)}
+    assert _egitim_durumu([f"Doktora adayı, {_OKUL}"], sart=sart) == "karsilandi"
+    assert _egitim_durumu([f"Doktora adayı, {_OKUL}", "Yarım bıraktım"], sart=sart) == "belirsiz"
+    assert _egitim_durumu([f"Doktora adayı, {_OKUL}, 2018 - 2022"], sart=sart, **tarihler) == "belirsiz"
+    assert _egitim_durumu([f"Doktora adayı, {_OKUL}, 2018 - 2022"], sart=sart) == "belirsiz"
+
+
+# --- core/cv_kayit.py ile ortak tarih ve bölüm yardımcıları ---
+
+
+def _deneyim(tarih_satiri, bas=date(2018, 9, 1), bit=date(2022, 9, 1), ust="İş Deneyimi", ek=()):
+    cv = CVYapisi(is_deneyimleri=[{"kurum": "Örnek Yazılım", "pozisyon": "Backend Geliştirici", "baslangic_tarihi": bas, "bitis_tarihi": bit}])
+    sonuc = hesapla(
+        cv, "\n".join([ust, "Backend Geliştirici, Örnek Yazılım", tarih_satiri, *ek]), ilan_yap("- En az 8 yıl deneyim"),
+        IlanGereksinimleri(min_deneyim_yili=8, deneyim_kaniti="En az 8 yıl deneyim"),
+    )  # fmt: skip
+    (d,) = sonuc.degerlendirmeler
+    return d
+
+
+@pytest.mark.parametrize(
+    "tarih",
+    ["Eylül 2018 - Eylül 2022", "09.2018 - 09.2022", "Eyl 2018 - Eyl 2022", "Eyl. 2018 – Eyl. 2022", "Eylül'18 - Eylül'22",
+     "09/18 - 09/22", "2018 Eylül - 2022 Eylül"],
+)  # fmt: skip
+def test_ayni_tarihin_butun_yazimlari_ayni_sureyi_verir(tarih):
+    d = _deneyim(tarih)
+    assert d.durum == "kismi" and "48 ay;" in d.aciklama
+    assert any("22" in k for k in d.cv_kanitlari)  # tarih satırı kanıtta gizlenmez
+
+
+def test_yaninda_baska_yil_yazan_tarih_satiri_ise_baglanmaz():
+    assert _deneyim("Eylül 2018 - Eylül 2022, 2024").durum == "belirsiz"
+
+
+def test_iki_satirli_etiketli_tarih_yeni_yazimlarda_da_okunur():
+    assert "48 ay;" in _deneyim("Başlangıç: Eyl 2018", ek=["Bitiş: Eyl 2022"]).aciklama
+
+
+def test_kisa_yazilmis_dogum_tarihi_kanitta_gorunmez():
+    d = _deneyim("Eyl 2018 - Eyl 2022, Mart'90")
+    assert not any("90" in k for k in d.cv_kanitlari)
+
+
+@pytest.mark.parametrize("baslik", ["Kariyer Hedefi", "Kurslar", "Ödüller", "Ek Bilgiler", "Projem", "İş Projeleri", "Mesleki Eğitim"])
+def test_ortak_bolum_basligi_is_kaydini_bitirir(baslik):
+    """Başlığın altındaki "Tam zamanlı", üstündeki işin çalışma biçimi değildir."""
+    sart = "En az 3 yıl tam zamanlı deneyim"
+
+    def durum(*ek):
+        sonuc = hesapla(
+            tam_cv(egitim_bilgileri=[], teknik_beceriler=[], yabanci_diller=[]),
+            "\n".join(["İş Deneyimi", *CV_METNI.split("\n")[:3], *ek]), ilan_yap(f"- {sart}"),
+            IlanGereksinimleri(min_deneyim_yili=3, deneyim_kaniti=sart),
+        )  # fmt: skip
+        return [d.durum for d in sonuc.degerlendirmeler]
+
+    assert durum("Tam zamanlı") == ["karsilandi"]
+    assert durum(baslik, "Tam zamanlı") == ["belirsiz"]
+
+
+def test_okunamayan_bitis_tarihi_suren_is_sayilmaz():
+    """13. ay yoktur; aralık "halen" gibi bugüne kadar uzatılmaz."""
+    d = _deneyim("Eylül 2018 - 13.2022", bit=None)
+    assert d.durum == "belirsiz" and d.oran == 0
+
+
+@pytest.mark.parametrize("ek", ["'90", "03/90"])
+def test_tarih_satirindaki_kisa_dogum_yili_kanitta_gorunmez(ek):
+    cv = CVYapisi(is_deneyimleri=[{"kurum": "Örnek Yazılım", "pozisyon": "Backend Geliştirici"}])
+    kaynak = _Kaynak("Backend Geliştirici, Örnek Yazılım", cv, "Backend Geliştirici")
+    for satir in (f"{ek} - 2018 - 2022", f"2018 - 2022, {ek}"):
+        assert "2018" in kaynak.alinti(satir, yillar={2018, 2022})
+        assert "90" not in kaynak.alinti(satir, yillar={2018, 2022})
+    assert "90" not in kaynak.alinti("Mart 90 Eylül 2018 - Eylül 2022", yillar={2018, 2022})
+
+
+def test_ayiricisiz_uzun_kelime_hesaplamayi_kilitlemez():
+    bas = time.monotonic()
+    hesapla(cv_metni=f"{CV_METNI}\n{'a' * 24_000}")
+    assert time.monotonic() - bas < 5
+
+
+def test_kisa_beceri_aramasi_uzun_kelimede_kilitlenmez():
+    bas = time.monotonic()
+    assert not _gecer("Go", "a" * 28_000)
+    assert time.monotonic() - bas < 2
+
+
+@pytest.mark.parametrize("tekrar", ["bıraktım x ", "lisans doktora adayı "])
+def test_tekrarli_egitim_satiri_hesaplamayi_kilitlemez(tekrar):
+    bas = time.monotonic()
+    _egitim_durumu([f"Doktora, {_OKUL}", (tekrar * 3000)[:29_000]])
+    assert time.monotonic() - bas < 3
+
+
+@pytest.mark.parametrize(
+    "sinir", ["Bu araçları ticari amaçla kullanmadım", "Bu alanda satış deneyimim yok", "İş ortamında hiç kullanmadım", "Profesyonel projede kullanma fırsatım olmadı"]
+)
+def test_deneyim_siniri_beceriyi_dusurmez_profesyonel_deneyim_kaniti_da_olmaz(sinir):
+    sartlar = ("Docker", "Profesyonel Docker deneyimi", "İş ortamında Docker deneyimi", "Satış deneyimi")
+    ilan = "Aranan nitelikler:\n" + "\n".join(f"- {s}." for s in sartlar)
+    sonuc = beceri_sonucu(["Python", "Docker"], f"Beceriler\nPython, Docker\n{sinir}", ilan, [g(s) for s in sartlar])
+    assert [d.durum for d in sonuc.degerlendirmeler] == ["karsilandi", "eksik", "eksik", "eksik"]

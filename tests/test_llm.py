@@ -1,5 +1,7 @@
 """Sağlayıcıdan bağımsız LLM istemcisinin çevrimdışı testleri."""
 
+from datetime import date
+from decimal import Decimal
 from types import SimpleNamespace
 
 import pytest
@@ -12,6 +14,7 @@ from core.llm import (
     LLMIstemcisi,
     LLMYapilandirmaHatasi,
     ayarlari_yukle,
+    yedek_ayarlari_yukle,
 )
 
 SAHTE_ANAHTAR = "sk-test-gizli-anahtar-123"
@@ -321,3 +324,93 @@ def test_gemini_normalizasyonu_vektor_kontrollerini_atlamaz():
     sdk.embeddings.create(model="m", input=[]).data[1].embedding[0] = float("nan")
     with pytest.raises(LLMHatasi):
         _gemini_istemci(sdk).embed(["a", "b"])
+
+
+# --- LLM_MAX_TOKENS ---
+
+_TOKEN_ORTAMI = {"LLM_PROVIDER": "openrouter", "LLM_API_KEY": SAHTE_ANAHTAR, "LLM_MODEL": "m"}
+
+
+@pytest.mark.parametrize("saglayici", ["openrouter", "gemini"])
+@pytest.mark.parametrize("deger, beklenen", [(None, None), ("", None), ("  ", None), (" 2048 ", 2048), ("999999", 999999)])
+def test_max_tokens_ayari(saglayici, deger, beklenen):
+    ortam = _TOKEN_ORTAMI | {"LLM_PROVIDER": saglayici} | ({} if deger is None else {"LLM_MAX_TOKENS": deger})
+    assert ayarlari_yukle(ortam=ortam).max_tokens == beklenen
+
+
+@pytest.mark.parametrize("deger", ["0", "-5", "1.5", "abc", "1e3", "1000000", "9" * 5000, "٣"])
+def test_gecersiz_max_tokens_anlasilir_hata_verir(deger):
+    with pytest.raises(LLMYapilandirmaHatasi, match="LLM_MAX_TOKENS") as hata:
+        ayarlari_yukle(ortam=_TOKEN_ORTAMI | {"LLM_MAX_TOKENS": deger})
+    assert SAHTE_ANAHTAR not in str(hata.value)
+
+
+def test_max_tokens_embedding_ayarini_etkilemez():
+    ortam = {"EMBEDDING_API_KEY": SAHTE_ANAHTAR, "LLM_MAX_TOKENS": "abc", "EMBEDDING_MAX_TOKENS": "abc"}
+    assert ayarlari_yukle("EMBEDDING", ortam=ortam).max_tokens is None
+
+
+# --- Yedek sağlayıcı ve fiyat ayarları ---
+
+_YEDEK_ORTAMI = {"LLM_YEDEK_PROVIDER": "gemini", "LLM_YEDEK_API_KEY": "yedek-anahtar", "LLM_YEDEK_MODEL": "y"}
+
+
+def _yedek(ortam):
+    return yedek_ayarlari_yukle(ayarlari_yukle(ortam=_TOKEN_ORTAMI), _TOKEN_ORTAMI | ortam)
+
+
+def test_yedek_tanimli_degilse_tek_saglayici_kullanilir():
+    assert _yedek({}) is None and _yedek({"LLM_YEDEK_PROVIDER": " "}) is None
+
+
+def test_yedek_kendi_anahtari_ve_adresiyle_yuklenir():
+    yedek = _yedek(_YEDEK_ORTAMI | {"LLM_YEDEK_MAX_TOKENS": "99"})
+    assert (yedek.saglayici, yedek.model, yedek.max_tokens) == ("gemini", "y", 99)
+    assert yedek.base_url == SAGLAYICI_ADRESLERI["gemini"] and yedek.api_key.get_secret_value() == "yedek-anahtar"
+    assert "yedek-anahtar" not in repr(yedek)
+
+
+@pytest.mark.parametrize(
+    "ortam",
+    [
+        {"LLM_YEDEK_MODEL": "y"},
+        _YEDEK_ORTAMI | {"LLM_YEDEK_API_KEY": ""},
+        _YEDEK_ORTAMI | {"LLM_YEDEK_API_KEY": "buraya-anahtar"},
+        _YEDEK_ORTAMI | {"LLM_YEDEK_MODEL": ""},
+        _YEDEK_ORTAMI | {"LLM_YEDEK_PROVIDER": "openrouter"},
+        _YEDEK_ORTAMI | {"LLM_YEDEK_BASE_URL": "https://saldirgan.example/"},
+        _YEDEK_ORTAMI | {"LLM_YEDEK_MAX_TOKENS": "0"},
+    ],
+)
+def test_yarim_gecersiz_veya_ayni_saglayicili_yedek_acik_hata_verir(ortam):
+    with pytest.raises(LLMYapilandirmaHatasi, match="LLM_YEDEK") as hata:
+        _yedek(ortam)
+    assert "yedek-anahtar" not in str(hata.value)
+
+
+_FIYAT = {"LLM_PRICE_MODEL": "m", "LLM_PRICE_INPUT": "0.30", "LLM_PRICE_OUTPUT": "2.5"}
+
+
+def test_fiyat_ayardan_okunur_ve_varsayilan_fiyat_yoktur():
+    assert ayarlari_yukle(ortam=_TOKEN_ORTAMI).fiyat is None
+    fiyat = ayarlari_yukle(ortam=_TOKEN_ORTAMI | _FIYAT | {"LLM_PRICE_VALID_UNTIL": "2026-12-31"}).fiyat
+    assert (fiyat.model, fiyat.girdi, fiyat.cikti) == ("m", Decimal("0.30"), Decimal("2.5"))
+    assert fiyat.son_gecerlilik == date(2026, 12, 31)
+    yedek = _yedek(_YEDEK_ORTAMI | {ad.replace("LLM_", "LLM_YEDEK_"): d for ad, d in _FIYAT.items()})
+    assert yedek.fiyat.cikti == Decimal("2.5") and _yedek(_YEDEK_ORTAMI | _FIYAT).fiyat is None
+
+
+@pytest.mark.parametrize(
+    "degisiklik",
+    [{"LLM_PRICE_MODEL": ""}, {"LLM_PRICE_INPUT": ""}, {"LLM_PRICE_OUTPUT": ""}, {"LLM_PRICE_INPUT": "-1"},
+     {"LLM_PRICE_INPUT": "nan"}, {"LLM_PRICE_INPUT": "inf"}, {"LLM_PRICE_INPUT": "0,30"}, {"LLM_PRICE_INPUT": "1e3"},
+     {"LLM_PRICE_VALID_UNTIL": "31.12.2026"}, {"LLM_PRICE_VALID_UNTIL": "2026-02-30"}, {"LLM_PRICE_VALID_UNTIL": "1"}],
+)  # fmt: skip
+def test_eksik_veya_gecersiz_fiyat_acik_hata_verir(degisiklik):
+    with pytest.raises(LLMYapilandirmaHatasi, match="LLM_PRICE"):
+        ayarlari_yukle(ortam=_TOKEN_ORTAMI | _FIYAT | degisiklik)
+
+
+def test_yalnizca_gecerlilik_tarihi_verilirse_hata_verir():
+    with pytest.raises(LLMYapilandirmaHatasi, match="LLM_PRICE"):
+        ayarlari_yukle(ortam=_TOKEN_ORTAMI | {"LLM_PRICE_VALID_UNTIL": "2026-12-31"})

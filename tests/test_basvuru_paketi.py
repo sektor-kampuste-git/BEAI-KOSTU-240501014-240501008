@@ -19,12 +19,14 @@ from core.basvuru_paketi import (
     basvuru_paketi_dogrula,
     basvuru_paketi_olustur,
     paket_taslagi_hazirla,
+    BILGILENDIRME,
+    paket_metni,
 )
 from core.cv_analiz import CVOnizleme, GozdenGecirmeOnayi, cv_onizleme_hazirla
 from core.cv_model import CVYapisi
 from core.cv_oneri import cv_onerileri_uret, oneri_karari_ver
 from core.rag import Gereksinim, IlanGereksinimleri, manuel_ilan_olustur
-from core.uyum_skoru import uyum_skoru_hesapla
+from core.uyum_skoru import KAPSAM_UYARISI, uyum_skoru_hesapla
 
 BUGUN = date(2026, 6, 15)
 ACIKLAMA = "Python ve Django ile ödeme servisi geliştirdim"
@@ -444,9 +446,10 @@ def test_skor_uyarilari_taslakta_ve_pakette_korunur():
     s = senaryo(zorunlu=("Python", "Lisans mezunu veya en az 5 yıl deneyim"))
     s = karar(s, "Python")
     assert any("yorumlanamadığı" in u for u in s.uyum.uyarilar)
-    assert any("atlamış olabilir" in u for u in s.uyum.uyarilar)
+    assert s.uyum.uyarilar.count(KAPSAM_UYARISI) == 1
     for t in (taslak(s), olustur(s).taslak):
         assert set(s.uyum.uyarilar) <= set(t.uyarilar) and len(set(t.uyarilar)) == len(t.uyarilar)
+        assert t.uyarilar.count(KAPSAM_UYARISI) == 1
         assert any("kalibre edilmemiştir" in u for u in t.uyarilar)
 
 
@@ -464,3 +467,24 @@ def test_skor_uyarisi_silinmis_paket_reddedilir():
         olustur(s, onayla(eksik))
     with pytest.raises(PaketHatasi):
         basvuru_paketi_dogrula(BasvuruPaketi(taslak=eksik, onay=onayla(eksik)), *girdiler(s), referans_tarihi=BUGUN)
+
+
+# --- İndirilebilir metin ---
+
+
+def test_paket_metni_yalnizca_kabul_edilenleri_ve_uyarilari_tasir():
+    s = karar(karar(karar(senaryo(), "Python"), "Kubernetes"), "Redis", "red")
+    paket = olustur(s)
+    metin = paket_metni(paket)
+    assert ONERI in metin and "%75" in metin and "karar destek göstergesidir" in metin
+    (not_,) = paket.taslak.hazirlik_notlari
+    assert not_.metin in metin and all(u in metin for u in paket.taslak.uyarilar)
+    red = next(o for o in s.oneriler.oneriler if o.kaynak.gereksinim == "Redis")
+    assert red.onerilen_metin not in metin
+    assert BILGILENDIRME in metin and "DOĞRULANMAYAN" not in metin
+
+
+def test_paket_metninde_kanitsiz_beyan_ayri_baslikta_durur():
+    metin = paket_metni(olustur(karar(senaryo(), "Python", metin="Python uzmanıyım")))
+    kanitli, _, beyan = metin.partition("DOĞRULANMAYAN KENDİ BEYANLARINIZ")
+    assert "Python uzmanıyım" in beyan and "Python uzmanıyım" not in kanitli

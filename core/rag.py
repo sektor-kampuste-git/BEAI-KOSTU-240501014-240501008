@@ -12,8 +12,9 @@ import math
 import re
 import uuid
 import zlib
+from bisect import bisect_left, bisect_right
 from collections import Counter
-from collections.abc import Callable
+from collections.abc import Callable, Iterable
 from pathlib import Path
 from typing import Literal, Self
 
@@ -31,6 +32,7 @@ from core.kisisel_veri import kisisel_veri_kalmis, kisisel_verileri_maskele
 from core.llm import LLMHatasi, LLMIstemcisi, embedding_dogrula
 
 VARSAYILAN_ILAN_YOLU = Path(__file__).resolve().parent.parent / "data" / "ilanlar.json"
+VARSAYILAN_GEREKSINIM_YOLU = Path(__file__).resolve().parent.parent / "data" / "ilan_gereksinimleri.json"
 KOLEKSIYON = "ilanlar"
 _KOK_UZUNLUGU = 5
 _SEYREK_BOYUT = 2**20
@@ -451,8 +453,18 @@ _KAPSAM_DISI = re.compile(
     r"(?:\s+(?:deneyim|tecrübe|çalışma|iş)\w*)?)\s+(?:hariç|haric|dışında|dahil\s+değil\w*"
     r"|(?:sayıl|kabul\s+edil|değerlendiril)m(?:[ae]z|[ae]m[ae]kt|[ıiuü]yor)\w*|(?:are\s+|is\s+)?not\s+\w+)(?!\w)"
 )
+# Deneyimin türünü sınırlayan söz: "iş ortamında kullanmadım" becerinin bilinmediğini göstermez; "pratik bilgim yok" gösterir.
+_BILMEME = r"(?<!\w)(?:bilm[ei]|bilgi)"
+_DENEYIM_SINIRI = (
+    r"(?<!\w)(?:(?:profesyonel|ticar[iî]|kurumsal|akademik|uygulamalı|pratik|satış|saha|sektör|proje|canlı|üretim)\w*"
+    r"|iş\s+(?:ortam|hayat|yaşam|yer|deneyim|tecrübe)\w*|\w*'?[dt][ae]\s+(?:hiç\s+)?(?:kullan|çalış)\w*)"
+)
 _SADELESTIRME = (
+    # "Docker (iş ortamında hiç kullanmadım)": beceri listededir, parantez yalnızca deneyimi sınırlar.
+    (re.compile(rf"\s?\((?=[^()]{{0,80}}?{_DENEYIM_SINIRI})(?![^()]{{0,80}}?{_BILMEME})[^()]{{1,80}}(?:m[ae]d[ıi]m|yok|bulunmuyor|olmadı)\)"), ""),
     (_KAPSAM_DISI, r"\1 harici"),
+    # "Docker bilgim var, iş deneyimim yok": bilgi beyanı, sağdaki deneyim eksikliğini durdurur.
+    (re.compile(r"(?<!\w)(?:bilgim\s+(?:var|mevcut)|bilgi(?:sine)?\s+sahibi(?:m|yim)|öğrendim|kullanabiliyorum)(?!\w)"), "biliyorum"),
     (re.compile(r"(?<!\w)engel\w*\s+(?:yok\w*|olmayan|bulunmayan)(?!\w)"), "engelsiz"),
     # "Sadece Docker değil, ..." olumlu bir cümledir.
     (re.compile(r"(?<!\w)(?:sadece|yalnızca|yalnız)(\s[^.,;\n]{1,80}?)\sdeğil(?!\w)"), r"\1 hakim"),
@@ -464,6 +476,9 @@ _SADELESTIRME = (
     (re.compile(r"(?<!\w)de[ğg]il\w+"), "yok"),
     (re.compile(r"(?<!\w)yoktur?(?!\w)"), "yok"),
     (re.compile(rf"(?<!\w){_OLUMSUZ_FIIL}(?!\w)"), "yok"),
+    # "Profesyonel projede kullanma fırsatım olmadı" ve "iş deneyimim olmadı" yalnızca deneyimi sınırlar.
+    (re.compile(r"(?<!\w)(?<!projede )(?<!ortamında )(?<!hayatında )(?<!olarak )(?<!amaçla )(?:kullanma|çalışma|deneme|öğrenme)\s+(?:fırsat|imk[aâ]n)\w*\s+(?:hiç\s+|henüz\s+)?(?:olmadı|bulamadı\w*)(?!\w)"), "yok"),
+    (re.compile(rf"(?<!\w)(?<!profesyonel )(?<!ticari )(?<!pratik )(?<!satış )(?<!iş ){_BILGI}(?:i?m)?\s+(?:olmadı|kazanamadı\w*)(?!\w)"), "yok"),
     (re.compile(rf"(?<!\w){_BILGI}siz\w*"), "yok"),
     (re.compile(rf"(?<!\w){_BILGI}\w*\s+(?:olma(?:yan|sa|dan)\w*|eksik\w*|yetersiz\w*)"), "yok"),
     (
@@ -571,20 +586,122 @@ def _satiri_sadelestir(satir: str) -> str:
     return satir
 
 
-def mantiksal_satirlar(metin: str) -> list[str]:
-    """Boş satırları atar; alt satıra kaymış olumsuz yüklemi ("Docker / bilmiyorum") birleştirir."""
-    sonuc: list[str] = []
+# "Henüz sertifikam yok", "Henüz mezun değilim": beceriden başka bir konusu olan satır. Liste bilerek
+# kapalıdır; tanınmayan satır üstteki beceriye bağlanır. Türkçe harfleri sadeleştirilmiş metinde aranır.
+_HENUZ_KONUSU = re.compile(
+    r"henuz\s+(?:mezun\s+(?:degil|ola?ma)|(?:sertifika|ehliyet|diploma|staj|askerlik)\s+(?:alma|yapma)"
+    r"|(?:\w+\s+)?(?:(?:is|staj|yoneticilik|disi)\s+(?:deneyim|tecrube)"
+    r"|sertifika|belge|diploma|ehliyet|lisans|yayin|makale|kitab|tez|bildiri|patent|odul|referans|portfolyo|portfoy"
+    r"|blog|site|hesab|profil|uyeli|pasaport|vize|izn|kayd|skor|puan|araba|sirket|ofis|sube|servis|yemekhane|kres|otopark"
+    r"|hakla)\w*\s+(?:yok|bulunmu|bulunmamakta))"
+)
+
+
+def _henuz_kendi_konusu(satir: str, ust_satir: str) -> bool:
+    """"Henüz ..." satırı üstündeki becerilerden başka bir şeyi mi anlatıyor? Emin değilse hayır."""
+    kelimeler = _kelimeler(satir)
+    if _HENUZ_KONUSU.match(" ".join(kelimeler).translate(_AD_SADELESTIR)):
+        return True
+    # "Henüz Kubernetes'i bilmiyorum": arada yalnızca başka bir beceri vardır. "Cloud ortamında
+    # kullanmadım" ve "net bilmiyorum" ise üstteki beceriyi anlatır.
+    konu = re.fullmatch(
+        rf"hen[üu]z ((?:[^\W_]+ )+?)(?:y?[ıiuü] )?(?:(?:bil|kullan|öğren)\w*|(?:{_BILGI}\w* )?yok\w*)", " ".join(kelimeler)
+    )
+    konular = set(konu[1].split()) if konu else set()
+    return bool(konular) and konular.isdisjoint({"net", *_kelimeler(ust_satir)}) and all(
+        k in BILINEN_TEKNOLOJILER or re.fullmatch(_DIL_ADI, k) for k in konular
+    )
+
+
+# Üstteki satıra gönderme yapan olumsuz satır ("bu konuda yeterli deneyimim yok") uzun olsa da ona aittir. Göndermeyle
+# yokluk arasında yalnızca dolgu kelimeleri bulunabilir: "ticari amaçla", "satış" gibi tanınmayan her söz, becerinin
+# kendisini değil bir deneyim türünü sınırlar. Desenler Türkçe harfleri sadeleştirilmiş metindedir.
+_GONDERME = re.compile(
+    r"(?:(?:henuz|maalesef|hala|daha once|simdiye kadar|su ana kadar|su an(?: icin)?) ){0,3}"
+    r"(?:(?:bu|soz konusu|yukaridaki) (?:iki )?(?:konu|alan|teknoloji|arac|dil|beceri|program|yazilim|kutuphane|platform)\w* "
+    r"|bun(?:u|da|lar)\w* |(?:konusunda|konularinda|hakkinda|alaninda|ile) )"
+)
+_BECERI_YOKLUGU = re.compile(
+    r"(?<!\w)(?:(?:bilgi|deneyim|tecrube|beceri|yetkinli|hakimiyet|birikim|fikri)\w* (?:hic |henuz )?(?:yok|bulunmu|bulunmama|olmadi|kazanamadi|sahip degil)\w*"
+    r"|(?:hakim|yetkin|deneyimli|tecrubeli|bilgili|yeterli) (?:degil|gormuyor)\w*"
+    r"|(?:bil|kullan|calis|dene)[ae]?m(?:iyor|[ae]di|[ae]m[ae]kt[ae])\w*"
+    r"|(?:kullanma|calisma|deneme|ogrenme) (?:firsat|imkan)\w* (?:hic |henuz )?(?:olmadi|bulamadi\w*))$"
+)
+_YOKLUK_DOLGUSU = frozenset(
+    """hic hicbir hicbirini herhangi bir yeterli yeterince cok fazla ciddi detayli derin kapsamli tam net iyi ileri
+    daha once henuz ilgili dair kendimi duzeyde seviyede derecede gerekli simdiye dek kadar kullanmayi""".split()
+)
+_BITMIS_CUMLE = re.compile(r"(?:d[ıiuü]|[çfhkpsşt]t[ıiuü]|yoru)m$")
+
+
+def _ust_satira_gonderme(satir: str, ust_satir: str) -> bool:
+    """Olumsuz satır, üstünde yazan becerilerin bilinmediğini mi söylüyor? Emin değilse hayır."""
+    sade, ust, son_parca = (" ".join(_kelimeler(s)).translate(_AD_SADELESTIR) for s in (satir, ust_satir, satir.rpartition(",")[2]))
+    gonderme = _GONDERME.match(sade)
+    # "Docker ile çalıştım" kendi yüklemini taşır.
+    if not gonderme or _BITMIS_CUMLE.search(kucuk_harf(ust_satir.split()[-1])):
+        return False
+    if len(son_parca) < len(sade) - gonderme.end() and not re.search(r"(?:kulland|calist|gelistird|yapt|kullaniyor|biliyor)", sade):
+        sade = son_parca  # "Bunları sadece duydum, hiç kullanmadım"
+    else:
+        sade = sade[gonderme.end():]
+    son = " ".join(sade.split()[-4:])
+    yokluk = _BECERI_YOKLUGU.search(son)
+    if not yokluk:
+        return False
+    ara = sade[: len(sade) - len(son) + yokluk.start()].split()
+    return _YOKLUK_DOLGUSU.union(ust.split()).issuperset(ara)
+
+
+def _yalniz_deneyim_siniri(satir: str) -> bool:
+    satir = kucuk_harf(satir)
+    return re.search(_DENEYIM_SINIRI, satir) is not None and not re.search(_BILMEME, satir)
+
+
+# Neyin deneyimi olduğunu söylemeyen cümle: yalnızca hemen üstündeki beceriye bağlanabilir.
+_GENEL_YOKLUK = re.compile(r"(?:(?:henüz|henuz|hiç) ){0,2}(?:deneyimim|tecrübem) (?:yok|bulunmuyor|bulunmamaktadır|olmadı)\.?")
+_BECERI_BEYANI = re.compile(r"(?:biliyorum|bilirim|kullanıyorum|kullandım|çalıştım|çalışıyorum|geliştirdim|geliştiriyorum)$")
+
+
+def _satirlari_ayir(metin: str) -> tuple[list[str], set[int]]:
+    """Boş olmayan satırlar ve üstündeki beceriye ait olmayan genel deneyim cümlelerinin sıraları."""
+    satirlar: list[str] = []
+    boslar: list[bool] = []
+    bos = False
     for satir in (" ".join(s.split()) for s in metin.splitlines()):
-        if not satir:
-            continue
-        devam_olabilir = sonuc and sonuc[-1][-1] not in ":.;!?" and satir[0] not in "-–•*"
+        if satir:
+            satirlar.append(satir)
+            boslar.append(bos and len(satirlar) > 1)
+        bos = not satir
+    bosluk_ayirir = 2 * sum(boslar) < len(satirlar)  # Her satırın arası boşsa boş satır bir şey ayırmaz.
+    return satirlar, {
+        no for no, satir in enumerate(satirlar)
+        if no and len(satir) < 60 and _GENEL_YOKLUK.fullmatch(kucuk_harf(satir))
+        and ((boslar[no] and bosluk_ayirir) or _BECERI_BEYANI.search(kucuk_harf(satirlar[no - 1])))
+    }  # fmt: skip
+
+
+def mantiksal_satirlar(metin: str) -> list[str]:
+    """Boş satırları atar; alt satıra kaymış olumsuz yüklemi ("Docker / bilmiyorum") birleştirir.
+
+    "Henüz sertifikam yok" gibi kendi konusu olan satır üstündeki becerilere bağlanmaz. "İş ortamında
+    kullanmadım" gibi deneyimin türünü sınırlayan satır da bağlanmaz.
+    """
+    sonuc: list[str] = []
+    satirlar, bagimsizlar = _satirlari_ayir(metin)
+    for no, (ust_satir, satir) in enumerate(zip(["", *satirlar], satirlar)):
+        devam_olabilir = sonuc and no not in bagimsizlar and sonuc[-1][-1] not in ":.;!?" and satir[0] not in "-–•*"
         if devam_olabilir and len(satir.split()) <= 4 and _OLUMSUZ.search(_satiri_sadelestir(satir)):
             ilk = next(iter(re.findall(r"[^\W_]+", kucuk_harf(satir))), "")
-            if _OLUMSUZ.search(_satiri_sadelestir(ilk)) or re.match(
-                rf"{_BILGI}|hak[iı]m|konusunda|hakkında|kullanmay", ilk
-            ):
+            if (
+                _OLUMSUZ.search(_satiri_sadelestir(ilk))
+                or re.match(rf"{_BILGI}|hak[iı]m|konusunda|hakkında|kullanmay", ilk)
+            ) and not (_henuz_kendi_konusu(satir, ust_satir) or _yalniz_deneyim_siniri(satir)):
                 sonuc[-1] += f" {satir}"
                 continue
+        if devam_olabilir and (_GENEL_YOKLUK.fullmatch(kucuk_harf(satir)) or _ust_satira_gonderme(satir, ust_satir)):
+            sonuc[-1] += f" {satir}"
+            continue
         sonuc.append(satir)
     return sonuc
 
@@ -598,37 +715,42 @@ def olumsuz_ifade_iceriyor(metin: str) -> bool:
     return _OLUMSUZ.search(olumsuzlugu_sadelestir(metin)) is not None
 
 
-def _olumsuz_baglamda(metin: str, bas: int, son: int) -> bool:
-    """Geçişin bulunduğu cümle parçası olumsuz mu? (sezgisel)
-
-    Virgülle ayrılmış listelerde ("Java, Docker bilmiyorum") olumsuzluk sağdaki
-    ilk yüklemden gelir: geçişin parçasından sağa doğru ilk olumsuz/olumlu
-    işaret karar verir.
-    """
-    cumle_bas, cumle_son = 0, len(metin)
-    for sinir in _CUMLE_SINIRI.finditer(metin):
-        if sinir.end() <= bas:
-            cumle_bas = sinir.end()
-        elif sinir.start() >= son:
-            cumle_son = sinir.start()
-            break
-    sol = metin[cumle_bas:bas].rsplit(",", 1)[-1]
-    sag_parcalar = metin[son:cumle_son].split(",")
-    parcalar = [sol + metin[bas:son] + sag_parcalar[0], *sag_parcalar[1:]]
-    for parca in parcalar:
-        if _OLUMSUZ.search(parca):
-            return True
-        if _OLUMLU.search(parca):
-            return False
-    return False
-
-
 def olumlu_geciyor(sade_parca: str, sade_metin: str) -> bool:
-    """`olumsuzlugu_sadelestir` çıktılarında olumsuz bağlam dışında bir geçiş arar."""
+    """`olumsuzlugu_sadelestir` çıktılarında olumsuz bağlam dışında bir geçiş arar. (sezgisel)
+
+    Virgülle ayrılmış listelerde ("Java, Docker bilmiyorum") olumsuzluk sağdaki ilk yüklemden
+    gelir: geçişin parçasından sağa doğru, aynı cümledeki ilk olumsuz/olumlu işaretin parçası
+    karar verir. Metin bir kez taranır; çok tekrarlanan ifadede süre geçiş sayısıyla katlanmaz.
+    """
     desen = _gecis_deseni(sade_parca)
-    return desen is not None and any(
-        not _olumsuz_baglamda(sade_metin, m.start(), m.end()) for m in desen.finditer(sade_metin)
-    )
+    if desen is None or not desen.search(sade_metin):
+        return False
+    son_konum = len(sade_metin)
+    sinirlar = [m.span() for m in _CUMLE_SINIRI.finditer(sade_metin)]
+    sinir_baslari, sinir_sonlari = [b for b, _ in sinirlar], [s for _, s in sinirlar]
+    virguller = [m.start() for m in re.finditer(",", sade_metin)]
+    olumsuzlar = [m.start() for m in _OLUMSUZ.finditer(sade_metin)]
+    isaretler = sorted(olumsuzlar + [m.start() for m in _OLUMLU.finditer(sade_metin)])
+
+    def sonraki(konumlar: list[int], konum: int) -> int:
+        sira = bisect_left(konumlar, konum)
+        return konumlar[sira] if sira < len(konumlar) else son_konum
+
+    def onceki(konumlar: list[int], konum: int) -> int:
+        sira = bisect_right(konumlar, konum)
+        return konumlar[sira - 1] if sira else 0
+
+    for m in desen.finditer(sade_metin):
+        bas, son = m.span()
+        cumle_son = sonraki(sinir_baslari, son)
+        parca_bas = max(onceki(sinir_sonlari, bas), onceki(virguller, bas - 1))
+        isaret = sonraki(isaretler, parca_bas)
+        if isaret >= cumle_son:
+            return True
+        parca_son = min(sonraki(virguller, max(isaret, son)), cumle_son)
+        if sonraki(olumsuzlar, parca_bas) >= parca_son:
+            return True
+    return False
 
 
 def ifade_geciyor(parca: str, metin: str, olumsuzu_reddet: bool = False) -> bool:
@@ -645,9 +767,9 @@ def ifade_geciyor(parca: str, metin: str, olumsuzu_reddet: bool = False) -> bool
     if not olumsuzu_reddet or not desen.search(normal):
         return desen.search(normal) is not None
     sade_parca = olumsuzlugu_sadelestir(parca)
-    satirlar = [s for s in normal.split("\n") if s]
+    satirlar, bagimsizlar = _satirlari_ayir(normal)
     # Uzun CV'lerde yalnızca ifadenin geçtiği satırlar (ve olası devamları) işlenir.
-    adaylar = ["\n".join(satirlar[no: no + 2]) for no, s in enumerate(satirlar) if desen.search(s)]
+    adaylar = ["\n".join(satirlar[no: no + 1 + (no + 1 not in bagimsizlar)]) for no, s in enumerate(satirlar) if desen.search(s)]
     return any(olumlu_geciyor(sade_parca, olumsuzlugu_sadelestir(a)) for a in adaylar or [normal])
 
 
@@ -795,3 +917,64 @@ def ilan_gereksinimlerini_cikar(ilan: Ilan, istemci: LLMIstemcisi) -> IlanGereks
         IlanGereksinimleri, ILAN_SISTEM_ISTEMI, f"<ilan>\n{metin}\n</ilan>"
     )
     return kanitlari_dogrula(ilan, IlanGereksinimleri.model_validate(yanit.model_dump()))
+
+
+# --- Sentetik ilanların önceden hazırlanmış (statik) gereksinimleri ---
+
+
+def _yinelenen_anahtari_reddet(ciftler: list[tuple[str, object]]) -> dict:
+    sozluk = dict(ciftler)
+    if len(sozluk) != len(ciftler):
+        raise ValueError("yinelenen anahtar")
+    return sozluk
+
+
+def statik_gereksinimleri_yukle(
+    ilanlar: Iterable[Ilan], yol: Path = VARSAYILAN_GEREKSINIM_YOLU
+) -> dict[str, IlanGereksinimleri]:
+    """Sentetik ilanların hazır gereksinimlerini okur ve katı biçimde doğrular; model çağrısı yapmaz.
+
+    Veri, ilan metinlerinden kurallarla hazırlanmıştır. Dosya ile ilanlar ayrışırsa sessizce
+    devam edilmez; şu durumlarda ValueError verilir:
+    - dosya okunamaz, geçerli JSON değildir veya yinelenen anahtar içerir,
+    - kimlik kümesi sentetik ilanlarla birebir aynı değildir (eksik, fazla, manuel kimlik),
+    - kayıt modele uymaz veya içindeki `ilan_id` anahtarıyla aynı değildir,
+    - bir kanıt ilan metninde birebir geçmez,
+    - `kanitlari_dogrula` tek bir maddeyi bile atar ya da korunan özelliğe dayanan madde bulur.
+    Hata mesajları yalnızca sentetik ilan kimliği içerir.
+    """
+    sentetik: dict[str, Ilan] = {}
+    for ilan in ilanlar:
+        if ilan.kaynak != "sentetik" or ilan.id in sentetik:
+            raise ValueError("Statik gereksinimler yalnızca benzersiz sentetik ilanlar için yüklenir.")
+        sentetik[ilan.id] = ilan
+    try:
+        ham = json.loads(yol.read_text("utf-8"), object_pairs_hook=_yinelenen_anahtari_reddet)
+    except (OSError, ValueError):
+        raise ValueError("Statik gereksinim dosyası okunamadı veya geçerli değil.") from None
+    if not isinstance(ham, dict):
+        raise ValueError("Statik gereksinim dosyası ilan kimliğine göre bir nesne olmalıdır.")
+    if set(ham) != set(sentetik):
+        raise ValueError("Statik gereksinim kimlikleri sentetik ilanlarla birebir eşleşmiyor.")
+
+    sonuc: dict[str, IlanGereksinimleri] = {}
+    for kimlik, kayit in ham.items():
+        try:
+            gereksinimler = IlanGereksinimleri.model_validate(kayit)
+        except ValidationError:
+            raise ValueError(f"{kimlik} için statik gereksinim kaydı modele uymuyor.") from None
+        if gereksinimler.ilan_id != kimlik:
+            raise ValueError(f"{kimlik} için kayıttaki ilan kimliği tutarsız.")
+        ilan = sentetik[kimlik]
+        kanitlar = [m.kanit for alan in _LISTE_ALANLARI for m in getattr(gereksinimler, alan)]
+        kanitlar += [gereksinimler.deneyim_kaniti] if gereksinimler.deneyim_kaniti else []
+        if not all(kanit in ilan.metin for kanit in kanitlar):
+            raise ValueError(f"{kimlik} için bir kanıt ilan metninde birebir geçmiyor.")
+        dogrulanmis = kanitlari_dogrula(ilan, gereksinimler)
+        if (
+            gereksinimler.atilan_madde_sayisi or gereksinimler.korunan_ozellik_nedeniyle_atilan
+            or dogrulanmis != gereksinimler
+        ):  # fmt: skip
+            raise ValueError(f"{kimlik} için doğrulanamayan veya korunan özelliğe dayanan madde var.")
+        sonuc[kimlik] = dogrulanmis
+    return sonuc
