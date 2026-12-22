@@ -30,8 +30,9 @@
 | 21.12.2026 | `openrouter/free` | Arayüzden | 90 saniyelik sınırda zaman aşımı |
 | 21.12.2026 | `google/gemma-4-31b-it:free`, `z-ai/glm-5.3:free` | Terminalden tanı ölçümü | Sağlayıcı yoğun (429) |
 | 22.12.2026 | `gemini-flash-lite-latest` | Arayüzden | Projede ücretsiz katman kapalı (403) |
+| 22.12.2026 | `recursive/flint-v1.1:free` | Arayüzden | CV analizi 222,2 saniyede başarılı; 2.916 girdi, 4.339 çıktı tokenı |
 
-**Arayüz üzerinden gerçek modelle başarılı bir analiz henüz alınmadı.**
+**Arayüz üzerinden gerçek modelle bir başarılı analiz alındı.** Tek denemedir, modelin doğruluğunu ölçmez.
 
 ## Değerlendirme
 
