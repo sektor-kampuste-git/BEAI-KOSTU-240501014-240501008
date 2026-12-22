@@ -78,5 +78,5 @@ Token sayısı başka bir modele aittir ve tek örnektir; seçilen modelle yenid
 
 ## 9. Prototip
 
-- **Uygulama:** `app/main.py`, Streamlit. Yerelde sahte modelle uçtan uca çalıştı. Gerçek modelle arayüz testi henüz tamamlanmadı.
+- **Uygulama:** `app/main.py`, Streamlit. Yerelde sahte modelle uçtan uca çalıştı. Gerçek modelle CV analizi, ilan arama ve uyum puanı 22.12.2026'da bir kez denendi ve çalıştı (222 sn).
 - **Canlı URL:** — · **Ekran görüntüsü:** `[EKİP]`

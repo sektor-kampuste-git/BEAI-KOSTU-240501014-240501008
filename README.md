@@ -4,7 +4,7 @@
 >
 > **Canlı demo:** Henüz yok
 > **2 dakikadan kısa tanıtım videosu:** Henüz yok
-> **Prototip durumu:** Kısmen hazır. CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları tek akışta çalışır. Akış yerelde sahte modelle doğrulandı. Gerçek modelle arayüz testi henüz yapılamadı: ücretsiz modeller zaman aşımı ve 429 hatası veriyor, Gemini'de projemize ücretsiz katman açılmadı. Eval ve red team koşucuları hazır ama gerçek modelle çalıştırılmadı. Canlı yayın ve maliyet ölçümü henüz yok.
+> **Prototip durumu:** Kısmen hazır. CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları tek akışta çalışır. Akışın tamamı yerelde sahte modelle doğrulandı. Gerçek modelle ilk arayüz denemesinde CV analizi, ilan arama ve uyum puanı çalıştı (22.12.2026); analiz 222 saniye sürdü. Eval ve red team koşucuları hazır ama gerçek modelle çalıştırılmadı. Canlı yayın ve maliyet ölçümü henüz yok.
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
 
@@ -289,13 +289,13 @@ macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_
 |---|---|---|
 | Canlı API testi | Sağlayıcı API'lerini terminalden, gerçek modelle | Yapıldı (05.12 ve 06.12.2026): tek seferlik, sentetik veriyle; sonuçlar aşağıdaki PROJ-03 bölümünde ve [TESLIM.md, PROJ-04](TESLIM.md#proj-04--uyum-skoru-cv-önerileri-ve-başvuru-paketi) bölümünde |
 | Yerel uçtan uca arayüz testi | CV yüklemeden hazırlık notlarını indirmeye kadar bütün ekranları gerçek tarayıcıda, **sahte modelle** | Yapıldı (21.12.2026, Claude'un test ortamı): başarılı. Deneme betiği repoda değildir |
-| Gerçek modelle arayüz testi | Aynı ekranları gerçek sağlayıcı ve modelle | **Yapılamadı.** 21.12.2026'da `openrouter/free` 90 saniyelik sınırda zaman aşımına uğradı; sınır 240 saniyeye çıkarıldı. 22.12.2026'da Gemini 403 verdi (projede ücretsiz katman yok), gizlilik ayarımıza uyan ücretsiz OpenRouter modelleri (Gemma 4, GLM 5.3) 429 verdi |
+| Gerçek modelle arayüz testi | Aynı ekranları gerçek sağlayıcı ve modelle | **Kısmen yapıldı, tek deneme.** 22.12.2026'da yerelde, sentetik CV ve `recursive/flint-v1.1:free` ile CV analizi, ilan arama ve uyum puanı çalıştı: 1 istek, 2.916 girdi ve 4.339 çıktı tokenı, 222,2 sn, bildirilen maliyet 0. ILN-001 için uyum puanı %90. Öneri kararları ve hazırlık notları bu denemede doğrulanmadı. Önceki denemeler: 21.12.2026'da `openrouter/free` 90 saniyelik sınırda zaman aşımına uğradı; sınır 240 saniyeye çıkarıldı. 22.12.2026'da Gemini 403 verdi (projede ücretsiz katman yok), gizlilik ayarımıza uyan ücretsiz OpenRouter modelleri (Gemma 4, GLM 5.3) 429 verdi |
 
 ## 8. Ders gereksinimleri ve kanıtları
 
 | Gereksinim | Durum | Kod veya kanıt | Açıklama |
 |---|---|---|---|
-| Streamlit prototipi | Hazır; yayınlanmadı | app/, tests/test_ekranlar.py, tests/test_akis.py | CV yüklemeden hazırlık notlarına kadar akış yerelde sahte modelle uçtan uca çalıştı; gerçek modelle arayüz testi tamamlanmadı |
+| Streamlit prototipi | Hazır; yayınlanmadı | app/, tests/test_ekranlar.py, tests/test_akis.py | CV yüklemeden hazırlık notlarına kadar akış yerelde sahte modelle uçtan uca çalıştı; gerçek modelle CV analizi, ilan arama ve uyum puanı bir kez denendi ve çalıştı |
 | Tipli CV modeli | Hazır | core/cv_model.py, tests/test_cv_model.py | CV model alanları ve güvenli doğrulama API'si |
 | PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte okur; dosya güvenlik sınırları mevcut; PDF için OCR yok |
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, core/cv_analiz.py, tests/test_kisisel_veri.py, tests/test_maskeleme_kacaklari.py | Desen ve ad listesi tabanlı maskeleme; kapsam ve sınırlar güvenlik bölümünde |
@@ -374,7 +374,7 @@ LLM modülleri hazır, ama sistematik maliyet ölçümü yapılmadı. Uygulama h
   - Kişisel veri maskeleme modülü geliştirildi (`core/kisisel_veri.py`). Desteklenen kurallarla tespit edilen maskelenmemiş kişisel veriler CV modelinde reddedilir (`core/cv_model.py`).
   - Mevcut maskeleme kapsamı: TCKN; telefon (Türkiye, ülke kodlu yabancı ve "Tel:" gibi etiketli yazımlar); e-posta (`[at]`, `(@)`, "at … dot …" gibi gizlenmiş yazımlar dahil); IBAN (TR dahil 89 ülke kodu, yani 88 yabancı ülke; yapılar SWIFT IBAN Registry sürüm 101'den); etiketli ad-soyad; doğum tarihi, yılı ve yeri; etiketli veya kapı numarası içeren açık adres; pasaport; LinkedIn ve GitHub bağlantıları. Yalnızca CV'de ayrıca medeni durum, askerlik, cinsiyet, uyruk, din, kan grubu, sağlık ve engel durumu gibi etiketli özel bilgiler gizlenir. CV'nin ilk satırındaki etiketsiz ad ile üst satırlarda ve referanslarda bilinen bir ön ad içeren adlar da gizlenir.
   - Maskelemenin sınırları: Kurallar sezgiseldir ve **tam anonimleştirme garantisi vermez**. Cümle içindeki adlar, listede olmayan referans adları, kişisel alan adları ve araç plakaları kaçabilir. "Din:" ve "Cinsiyet:" gibi başka anlama gelebilen etiketler yalnızca bilinen değerlerde gizlenir. Belçika ve Norveç IBAN'ı, sağlaması tutmuyorsa ve "IBAN" etiketi yoksa maskelenmez.
-  - `core/cv_analiz.py` CV'yi önce yerelde maskeler ve artık desen taraması yapar; şüpheli veri kalırsa çağrı yapılmaz. Maskeli metin kullanıcıya gösterilmeli ve açıkça onaylanmalıdır: onay, gösterilen metnin SHA-256 özetine bağlıdır ve metin değişirse istek gönderilmez. Bu kontrol tam anonimleştirme sağlamaz. CV çıkarımı sentetik CV ile canlı API testinde doğrulandı; aynı akış arayüze bağlıdır, ancak arayüz üzerinden gerçek modelle başarılı bir analiz henüz alınmadı.
+  - `core/cv_analiz.py` CV'yi önce yerelde maskeler ve artık desen taraması yapar; şüpheli veri kalırsa çağrı yapılmaz. Maskeli metin kullanıcıya gösterilmeli ve açıkça onaylanmalıdır: onay, gösterilen metnin SHA-256 özetine bağlıdır ve metin değişirse istek gönderilmez. Bu kontrol tam anonimleştirme sağlamaz. CV çıkarımı sentetik CV ile canlı API testinde doğrulandı; aynı akış arayüze bağlıdır ve 22.12.2026'da arayüz üzerinden gerçek modelle bir başarılı analiz alındı.
   - PDF/DOCX dosyaları süre sınırlı ayrı bir işlemde okunur; bellek sınırı yalnızca Linux'ta uygulanır. Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar yalnızca oturum belleğinde durur; "Verilerimi Sil" düğmesi veya sayfanın yenilenmesi bunları kaldırır.
   - Aktarımdan önce bilgilendirme metni gösterilir ve açık izin istenir; metin taslaktır, hukuki incelemesi yapılmadı. Repoda ve testlerde yalnızca sentetik veri kullanılır.
 - **Prompt injection ve yetki kısıtı:** CV ve ilan metni istemde `<cv>`/`<ilan>` sınırlayıcıları içinde güvenilmeyen veri olarak verilir; metindeki sınırlayıcı etiketleri etkisizleştirilir, çıktı Pydantic şemasına zorlanır, girdi uzunluğu sınırlanır (core/cv_analiz.py, core/rag.py). Red team yalnızca çevrimdışı denendi (§9). Sistemin yan etkili bir aracı yoktur: e-posta göndermez ve başvuru yapmaz. Dışarıya yalnızca kullanıcının izin verdiği yapay zekâ sağlayıcısına istek gider.
@@ -401,7 +401,8 @@ Ders kuralına göre yapay zekâ araçlarını kullanmamız bekleniyor. Bu böl�
 
 ## 13. Sınırlamalar
 
-- Uygulama henüz yayınlanmadı. Arayüz akışı yalnızca yerelde ve sahte modelle uçtan uca çalıştı; gerçek modelle arayüz testi yapılamadı (zaman aşımı, 429 ve 403 hataları; §7).
+- Uygulama henüz yayınlanmadı. Gerçek modelle arayüz yalnızca bir kez, yerelde denendi (§7).
+- Kullandığımız ücretsiz modelle tek CV analizi 222 saniye sürdü; bu, 240 saniyelik sınıra çok yakındır ve zaman aşımı görülebilir.
 - Gizlilik ayarımıza uyan ücretsiz modeller sık sık yoğunluk (429) hatası veriyor. Gemini'de projemize ücretsiz katman açılmadı.
 - Uygulamada bir model işlemi en fazla 240 saniye sürer (yedek sağlayıcıda 60). Yavaş ücretsiz modeller bu süreyi de aşabilir; varsa düzeltme isteği aynı süreye dahildir.
 - PDF metin çıkarımı OCR yapmaz; taranmış belgelerde metin çıkarılamayabilir.
@@ -419,7 +420,7 @@ Ders kuralına göre yapay zekâ araçlarını kullanmamız bekleniyor. Bu böl�
 
 ## 14. Gelecek çalışmalar
 
-1. Çalışan bir model bulmak, gerçek modelle arayüz testini yapmak, uygulamayı Streamlit Community Cloud'da yayınlamak ve canlı adreste yeniden denemek (PROJ-05).
+1. Daha hızlı bir model bulmak, gerçek modelle öneri ve hazırlık notu adımlarını da denemek, uygulamayı Streamlit Community Cloud'da yayınlamak ve canlı adreste yeniden denemek (PROJ-05).
 2. Kullanıcının eklediği ilandan ayrı izinle gereksinim çıkarmak (PROJ-05).
 3. Hibrit aramayı seyrek aramayla karşılaştırıp yararı ölçülürse arayüzde açmak.
 4. Eval ve red team'i gerçek modelle çalıştırmak, kırılan üç saldırıyı düzeltmek; uyum eşiğini, ağırlıkları, gereksinim çıkarımını ve öneri kalitesini ölçmek (PROJ-06).
@@ -447,7 +448,7 @@ PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
 | PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Tamamlandı; main'e birleştirildi (PR #33) |
 | PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Modüller main'e birleştirildi (PR #34); issue yeniden açıldı, ölçümler PROJ-06'da |
 | PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Modüller main'e birleştirildi (PR #35); issue yeniden açıldı, eşik kalibrasyonu PROJ-06'da |
-| PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kısmen tamamlandı: kullanıcı akışı hazır, PR #37 açık; gerçek modelle arayüz testi ve yayın kaldı ([ayrıntı](TESLIM.md#proj-05--kapanış-durumu-21122026)) |
+| PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kısmen tamamlandı: kullanıcı akışı hazır, PR #37 `main`'e alındı; yayın ve canlı adreste test kaldı ([ayrıntı](TESLIM.md#proj-05--kapanış-durumu-21122026)) |
 | PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Kısmen hazır: eval ve red team koşucuları var; gerçek model sonucu, maliyet ve performans ölçümü yok |
 | PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Planlandı |
 
@@ -499,7 +500,7 @@ Lisans metni ve koşulları için LICENSE dosyasına bakın.
 - Bu sonuçlar tek seferlik duman testleridir; başarı oranı, sadakat, kaynak isabeti, gecikme, token ve maliyet **ölçülmedi**.
 - **Dinamik model sınırlaması:** `openrouter/free` istekleri o an uygun olan ücretsiz modellere yönlendirir; `gemini-flash-lite-latest` ise Google tarafından değiştirilebilen bir takma addır. Yanıtı üreten model zamanla değişebilir. Bu nedenle sonuçlar birebir tekrarlanabilir değildir; yapılandırılmış çıktı desteği ve kalite değişebilir. Eval ve maliyet ölçümünde (PROJ-06) sabit sürümlü model kullanılmalı ve ölçüm anındaki model adı kaydedilmelidir.
 - Canlı testlerde yalnızca sentetik CV ve sentetik/kurgusal ilan metinleri kullanıldı; gerçek CV kullanılmadı.
-- **Canlı API testi ≠ canlı uygulama demosu:** Yukarıdaki sonuçlar sağlayıcı API'lerinin terminalden çağrıldığı testlerdir; arayüz testi değildir. Arayüz bu modüllere sonradan bağlandı ve sahte modelle denendi. Gerçek modelle arayüz testi tamamlanmadı, yayınlanmış bir canlı demo yoktur (PROJ-05).
+- **Canlı API testi ≠ canlı uygulama demosu:** Yukarıdaki sonuçlar sağlayıcı API'lerinin terminalden çağrıldığı testlerdir; arayüz testi değildir. Arayüz bu modüllere sonradan bağlandı. Gerçek modelle ilk arayüz denemesi 22.12.2026'da yapıldı (§7); yayınlanmış bir canlı demo yoktur (PROJ-05).
 
 #### PROJ-04 / PROJ-05 entegrasyon arayüzü (PROJ-03 modülleri)
 
