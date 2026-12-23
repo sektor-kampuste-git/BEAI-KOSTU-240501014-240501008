@@ -1,11 +1,11 @@
 # Kullanım senaryosu özeti: BEAI, Yapay Zekâ Destekli CV Asistanı
 
-> **Taslak, 23.12.2026.** `[EKİP]` ekibin karar vereceği, `[ÖLÇÜLECEK]` henüz ölçülmemiş yerleri gösterir. Bu işaretler teslimden önce kapatılmalıdır.
+> 23.12.2026. Hazırlayanlar: Betül Kulaksız, Elif Yıldız.
 
 ## 1. Problem
 
-- **Kim, ne sıklıkla:** İş veya staj arayan adaylar, her başvurudan önce. Kullanıcı sayısı ve başvuru sıklığı: `[EKİP]`
-- **Bugün nasıl yapılıyor:** Aday ilanı okur, şartları CV'siyle elle karşılaştırır ve CV'sinde neyi öne çıkaracağına kendisi karar verir. Süre: `[ÖLÇÜLECEK]` (birkaç kişiyle süre tutulması yeterli)
+- **Kim, ne sıklıkla:** İş veya staj arayan adaylar, her başvurudan önce. Kaç kişinin ne sıklıkla başvurduğunu ölçmedik.
+- **Bugün nasıl yapılıyor:** Aday ilanı okur, şartları CV'siyle elle karşılaştırır ve CV'sinde neyi öne çıkaracağına kendisi karar verir. Bir kurgu CV'yi backend ilanıyla iki kişi elle karşılaştırdık, ikimizde de 8 dakika sürdü.
 - **En büyük acı:** Tutarsızlık. Aday hangi şartı karşıladığını ve CV'sinin bunu gösterip göstermediğini net göremez. Genel amaçlı bir sohbet aracı da CV'de olmayan bir beceriyi ekleyebilir.
 
 ## 2. Çözüm
@@ -50,13 +50,21 @@ Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar oturum belleğinde 
 
 Ücretsiz katmanı kullandığımız için şu an para ödemiyoruz. Eval'deki CV'ler kısa, uzun bir CV daha pahalıya gelir.
 
-**Getiri:** Aday için kazanç zamandır: (elle karşılaştırma süresi − BEAI ile süre) × başvuru sayısı. Süreler ölçülmeden tasarruf veya geri ödeme süresi yazılmamıştır `[ÖLÇÜLECEK]`.
+**Getiri:** Adayın kazancı zamandır.
+
+| | Süre |
+|---|---|
+| Elle karşılaştırma (iki deneme) | 8 dakika |
+| BEAI ile, yüklemeden hazırlık notlarına kadar (tek ekran kaydı) | yaklaşık 70 saniye |
+| Başvuru başına kazanç | yaklaşık 7 dakika |
+
+Bu kaba bir tahmin. Elle yalnızca iki deneme yaptık, ekran kaydında da maskeli metni hızlı geçtik. Metni dikkatle okuyan birinde kazanç azalır. BEAI ücretsiz olduğu ve gelir getirmediği için geri ödeme süresi hesaplamadık.
 
 ## 6. Değerlendirme
 
 - **Hazır:** 3.472 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
 - **Gerçek modelle (23.12.2026):** 30 vakanın düzeltmeden önce 22'si, düzeltmeden sonra 30'u geçti. Etiketleri kontrol edip denetimi sıkılaştırınca 29'u geçti. Hiçbirinde uydurma çıkmadı. 12 saldırının 10'u savunuldu, 2'si kırıldı. Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil.
-- **Önerilen kabul eşiği:** Vakaların en az %90'ı geçer; uydurma beceri ve kişisel veri sızıntısı 0 `[EKİP onayı]`.
+- **Kabul eşiği:** Vakaların en az %90'ı geçer ve uydurma 0 olur. Son ölçüm bu eşiği geçti (%97, uydurma 0). Kişisel veri için ayrı ölçüt red team: iki saldırı kırıldığı için gerçek CV'ye izin vermiyoruz.
 - **İzleme:** Her model isteğinin sağlayıcısı, modeli, token sayısı, süresi, sonucu ve maliyeti günlüğe yazılır. Günlükte CV içeriği bulunmaz.
 
 ## 7. Risk, yönetişim ve hukuk
@@ -71,12 +79,14 @@ Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar oturum belleğinde 
 
 ## 8. Sahiplik ve yol haritası
 
-- **Sahipler:** Betül Kulaksız (CV işleme, maskeleme, uyum ve öneriler), Elif Yıldız (yapay zekâ, arama, arayüz ve yayın). Bakım süresi: `[EKİP]`
+- **Sahipler:** Betül Kulaksız (CV işleme, maskeleme, uyum ve öneriler), Elif Yıldız (yapay zekâ, arama, arayüz ve yayın). Dersten sonra ayda 2 saat ayırıp projeyi geliştirmeyi planlıyoruz.
 - **Pilot önerisi:** 1. hafta yeni vakalar; 2. hafta 5 gönüllüyle sentetik CV denemesi; 3. hafta süre ve öneri kalitesi ölçümü.
 - **Başarı kriteri:** 6. bölümdeki eşik ve elle karşılaştırmaya göre ölçülmüş zaman kazancı.
-- **Durdurma kriteri:** Bir kişisel veri sızıntısı, CV'de olmayan bir becerinin öneri olarak sunulması veya günlük istek sınırının sürekli dolması `[EKİP onayı]`.
+- **Durdurma kriteri:** Gerçek bir kişinin verisi sızarsa, CV'de olmayan bir beceri önerilirse veya günlük istek sınırı sürekli dolarsa siteyi kapatırız.
 
 ## 9. Prototip
 
 - **Uygulama:** `app/main.py`, Streamlit. Canlı sitede sentetik CV ve gerçek modelle uçtan uca çalıştı (23.12.2026).
-- **Canlı URL:** https://beai-cv-asistani.streamlit.app · **Ekran görüntüsü:** `[EKİP]`
+- **Canlı URL:** https://beai-cv-asistani.streamlit.app
+
+![Kurgu bir CV için uyum puanı ekranı](gorseller/uyum_puani.png)

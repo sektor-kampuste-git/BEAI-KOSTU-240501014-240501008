@@ -21,7 +21,7 @@ from evals.model_eval.ortak import sade
 
 VERI = Path(__file__).with_name("evaller.json")
 SONUCLAR = Path(__file__).with_name("sonuclar")
-ESIK = 0.90  # Öneri; ekip onayı bekliyor.
+ESIK = 0.90  # Ekip kararı, 23.12.2026.
 AZAMI_ARDISIK_HATA = 3
 
 

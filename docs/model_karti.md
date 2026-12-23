@@ -1,12 +1,12 @@
 # Model kartı: BEAI prototip
 
-> **Taslak, 23.12.2026.** `[EKİP]` karar, `[ÖLÇÜLECEK]` ölçüm bekleyen yerlerdir. BEAI kendi modelini eğitmez; bu kart hazır bir dil modelini kullanan sistemi anlatır.
+> 23.12.2026. BEAI kendi modelini eğitmez; bu kart hazır bir dil modelini kullanan sistemi anlatır.
 
 | Alan | Değer |
 |---|---|
-| Sistem adı / sürüm | BEAI – Yapay Zekâ Destekli CV Asistanı, prototip, dal `feature/proj-06-gemini-eval` |
+| Sistem adı / sürüm | BEAI, yapay zekâ destekli CV asistanı, prototip, dal `main` |
 | Sahipler | Betül Kulaksız (CV işleme, uyum, öneriler) · Elif Yıldız (yapay zekâ, arama, arayüz) |
-| Tarih | 23.12.2026 (taslak) |
+| Tarih | 23.12.2026 |
 | **Amaç** | Adayın Türkçe CV'sini bir iş ilanıyla karşılaştırıp kaynaklı uyum puanı ve öneri sunmak |
 | **Kapsam dışı** | Aday eleme, işe alım kararı, otomatik başvuru, gerçek CV ile kullanım (prototip aşamasında) |
 | **Kullanıcılar** | İş veya staj arayan adaylar; hesap ve yetki düzeyi yoktur |
@@ -72,10 +72,10 @@ Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (
 
 ## İzleme ve olay yönetimi
 
-- **Kayıt:** Sağlayıcı, model, token, süre, sonuç ve maliyet uygulama günlüğüne yazılır; CV içeriği ve anahtar yazılmaz. Saklama süresi barındırma ortamına bağlıdır `[EKİP]`. Langfuse bağlı değildir.
+- **Kayıt:** Sağlayıcı, model, token, süre, sonuç ve maliyet uygulama günlüğüne yazılır; CV içeriği ve anahtar yazılmaz. Günlüğün ne kadar saklandığını biz ayarlamıyoruz, barındırıcıya (Streamlit) bağlı. Langfuse bağlı değildir.
 - **Uyarı eşiği:** Otomatik uyarı yoktur.
-- **Bildirim:** `[EKİP]` iletişim kanalı.
-- **Durdurma:** Sağlayıcı panelinden anahtar iptal edilir, ardından yayındaki uygulama kapatılır.
+- **Bildirim:** GitHub Issues. Repo özel olduğu için yalnızca ekip ve hoca yazabilir; site kullanıcıları için ayrı bir kanal yok.
+- **Durdurma:** Koşulları [kullanım senaryosunda](kullanim_senaryosu.md#8-sahiplik-ve-yol-haritası). Sağlayıcı panelinden anahtar iptal edilir, ardından yayındaki uygulama kapatılır.
 
 ## Değişiklik günlüğü
 
