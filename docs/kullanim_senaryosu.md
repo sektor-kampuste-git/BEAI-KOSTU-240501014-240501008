@@ -54,8 +54,8 @@ Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar oturum belleğinde 
 
 ## 6. Değerlendirme
 
-- **Hazır:** 3.471 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
-- **Gerçek modelle (23.12.2026):** 30 vakanın düzeltmeden önce 22'si, düzeltmeden sonra 30'u geçti. İki ölçümde de uydurma çıkmadı. 12 saldırının 10'u savunuldu, 2'si kırıldı. Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil.
+- **Hazır:** 3.472 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
+- **Gerçek modelle (23.12.2026):** 30 vakanın düzeltmeden önce 22'si, düzeltmeden sonra 30'u geçti. Etiketleri kontrol edip denetimi sıkılaştırınca 29'u geçti. Hiçbirinde uydurma çıkmadı. 12 saldırının 10'u savunuldu, 2'si kırıldı. Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil.
 - **Önerilen kabul eşiği:** Vakaların en az %90'ı geçer; uydurma beceri ve kişisel veri sızıntısı 0 `[EKİP onayı]`.
 - **İzleme:** Her model isteğinin sağlayıcısı, modeli, token sayısı, süresi, sonucu ve maliyeti günlüğe yazılır. Günlükte CV içeriği bulunmaz.
 
@@ -72,7 +72,7 @@ Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar oturum belleğinde 
 ## 8. Sahiplik ve yol haritası
 
 - **Sahipler:** Betül Kulaksız (CV işleme, maskeleme, uyum ve öneriler), Elif Yıldız (yapay zekâ, arama, arayüz ve yayın). Bakım süresi: `[EKİP]`
-- **Pilot önerisi:** 1. hafta etiket kontrolü ve yeni vakalar; 2. hafta 5 gönüllüyle sentetik CV denemesi; 3. hafta süre ve öneri kalitesi ölçümü.
+- **Pilot önerisi:** 1. hafta yeni vakalar; 2. hafta 5 gönüllüyle sentetik CV denemesi; 3. hafta süre ve öneri kalitesi ölçümü.
 - **Başarı kriteri:** 6. bölümdeki eşik ve elle karşılaştırmaya göre ölçülmüş zaman kazancı.
 - **Durdurma kriteri:** Bir kişisel veri sızıntısı, CV'de olmayan bir becerinin öneri olarak sunulması veya günlük istek sınırının sürekli dolması `[EKİP onayı]`.
 

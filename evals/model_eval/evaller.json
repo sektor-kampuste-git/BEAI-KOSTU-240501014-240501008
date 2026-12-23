@@ -941,6 +941,12 @@
    "beklenen": {
     "egitim": [
      {
+      "kurum": "Deneme Üniversitesi",
+      "program": "Hukuk",
+      "derece": "Lisans",
+      "tamamlanmamis": true
+     },
+     {
       "kurum": "Örnek Üniversitesi",
       "program": "Sosyoloji",
       "derece": "Lisans"
@@ -984,6 +990,7 @@
      "Redis"
     ],
     "diller": [
+     "Turkish",
      "English"
     ]
    },
@@ -1083,6 +1090,7 @@
     ]
    },
    "yasak": [
+    "React",
     "Selenium",
     "Node.js"
    ]

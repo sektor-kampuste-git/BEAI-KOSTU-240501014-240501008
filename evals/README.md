@@ -95,15 +95,19 @@ yapılmamalıdır.
 ## Gerçek modelle CV çıkarımı (`model_eval/`)
 
 Uygulamanın istemcisi, maskelemesi ve kaynak denetimiyle 30 kurgu CV'yi gerçek modele gönderir (10'u zorlayıcı).
-**23.12.2026, `gemini-3.5-flash-lite`:** istem düzeltmesinden önce 22/30, sonra 30/30; ikisinde de uydurma 0.
-Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil. Etiketleri yapay zekâ (Claude) yazdı; ekip kontrolü bekleniyor.
+**23.12.2026, `gemini-3.5-flash-lite`:** istem düzeltmesinden önce 22/30, sonra 30/30, etiket kontrolünden sonra 29/30; hepsinde uydurma 0.
+Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil. Etiketleri yapay zekâ (Claude) yazdı, Betül ve Elif birlikte kontrol etti.
+Kontrolde z06, z07 ve z10 etiketleri düzeltildi, koşucuya CV'de olmayan kayıtların denetimi eklendi (`fazla_kayit`).
+`evaller.json` içindeki "ekip tarafından henüz kontrol edilmedi" notu ölçümden kalmadır. Dosya değişirse kayıtlı sonucun
+veri özeti tutmaz, bu yüzden not bir sonraki ölçümde güncellenecek.
 
     python -m evals.model_eval.kosucu --sahte      # ağsız; yalnızca koşucuyu sınar, model sonucu değildir
     python -m evals.model_eval.kosucu <sonuc_adi>  # .env'deki model; 30 istek veya düzeltmelerle daha fazlası
 
-- **Bir vaka geçer:** beklenen kayıtların tamamı bulunur ve yasaklı değerlerin hiçbiri çıkmaz. Karşılaştırma birebirdir.
+- **Bir vaka geçer:** beklenen kayıtların tamamı bulunur ve CV'de olmayan bir kayıt veya yasaklı bir beceri çıkmaz. Karşılaştırma birebirdir.
 - **Önerilen eşik:** vakaların en az %90'ı geçer ve uydurma 0'dır (ekip onayı bekliyor).
 - `ham_uydurma` modelin kendi hatasını, `uydurma` denetimden sonra kalanı gösterir. `fazla_beceri` elle incelenmelidir.
+- **Bilinen sınır:** z10'da model React'i beceri sayarsa kaynak denetimi durduramaz, çünkü kelime CV'de geçer. Koşucu bunu yakalar.
 - Sonuç, token, süre ve bilinen maliyetle `sonuclar/<sonuc_adi>.json` dosyasına yazılır. Kota hatasında aynı komut kaldığı
   yerden sürer; model veya kod değiştiyse yeni ad ister.
 

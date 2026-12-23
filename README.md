@@ -4,7 +4,7 @@
 >
 > **Canlı demo:** https://beai-cv-asistani.streamlit.app
 > **2 dakikadan kısa tanıtım videosu:** https://youtu.be/sszuXYDPdbk (70 sn)
-> **Prototip durumu:** Yayında. CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları canlı sitede sentetik CV ile uçtan uca çalıştı (23.12.2026). Gerçek modelle eval 30/30, red team 10/12. **Gerçek CV yüklemeyin.**
+> **Prototip durumu:** Yayında. CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları canlı sitede sentetik CV ile uçtan uca çalıştı (23.12.2026). Gerçek modelle eval 29/30, red team 10/12. **Gerçek CV yüklemeyin.**
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
 
@@ -91,6 +91,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 │   └── ilanlar.json
 ├── docs/
 │   ├── .gitkeep
+│   ├── gelistirme_kaydi.md
 │   ├── kullanim_senaryosu.md
 │   ├── model_karti.md
 │   └── spec.md
@@ -112,6 +113,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 │   │   └── sonuclar/
 │   │       ├── flint-22aralik.json
 │   │       ├── gemini-23aralik-v2.json
+│   │       ├── gemini-23aralik-v3.json
 │   │       └── gemini-23aralik.json
 │   └── red_team/
 │       ├── kosucu.py
@@ -161,6 +163,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 - [AGENTS.md](AGENTS.md): Ajan destekli geliştirme, Git, güvenlik ve test kuralları.
 - [Teknik gereksinim belgesi](docs/spec.md): Sistem mimarisi, fonksiyonel gereksinimler ve kabul kriterleri.
 - [TESLIM.md](TESLIM.md): Ders gereksinimleri, kanıtlar ve değerlendirme sonuçları.
+- [Geliştirme kaydı](docs/gelistirme_kaydi.md): Modül ayrıntıları, test geçmişi ve PROJ bazında kayıtlar.
 - [Kullanım senaryosu](docs/kullanim_senaryosu.md) ve [model kartı](docs/model_karti.md): İlk taslaklar; ekip kararı ve ölçüm bekleyen yerler işaretli.
 
 ### Mimari akış
@@ -284,7 +287,7 @@ Testler dosya adına göre türlerine ayrılır: `-m birim`, `-m entegrasyon`, `
 
 | Ortam | Sonuç | Çalıştıran |
 |---|---|---|
-| Python 3.12 (Linux) | 3.471 passed | Claude'un test ortamı |
+| Python 3.12 (Linux) | 3.472 passed | Claude'un test ortamı |
 | Python 3.14.6 (macOS) | 3.428 passed, 1 skipped | Ekip, yerel; 22.12.2026, bu daldaki değişikliklerden önce |
 
 macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_cv_isci.py::test_linuxta_bellek_siniri_uygulanir`). Bu otomatik testlerde gerçek API çağrısı yapılmaz; sonuç bir LLM eval sonucu değildir.
@@ -293,7 +296,7 @@ macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_
 
 | Test türü | Ne sınar? | Durum |
 |---|---|---|
-| Canlı API testi | Sağlayıcı API'lerini terminalden, gerçek modelle | Yapıldı (05.12 ve 06.12.2026): tek seferlik, sentetik veriyle; sonuçlar aşağıdaki PROJ-03 bölümünde ve [TESLIM.md, PROJ-04](TESLIM.md#proj-04-uyum-skoru-cv-önerileri-ve-başvuru-paketi) bölümünde |
+| Canlı API testi | Sağlayıcı API'lerini terminalden, gerçek modelle | Yapıldı (05.12 ve 06.12.2026): tek seferlik, sentetik veriyle; sonuçlar aşağıdaki PROJ-03 bölümünde ve [geliştirme kaydı, PROJ-04](docs/gelistirme_kaydi.md#proj-04-uyum-skoru-cv-önerileri-ve-başvuru-paketi) bölümünde |
 | Yerel uçtan uca arayüz testi | CV yüklemeden hazırlık notlarını indirmeye kadar bütün ekranları gerçek tarayıcıda, **sahte modelle** | Yapıldı (21.12.2026, Claude'un test ortamı): başarılı. Deneme betiği repoda değildir |
 | Gerçek modelle arayüz testi | Aynı ekranları gerçek sağlayıcı ve modelle | **Yapıldı, canlı sitede (23.12.2026).** Sentetik CV ve `gemini-3.5-flash-lite` ile CV analizi, ilan arama, uyum puanı (ILN-001 için %90), öneri kabul/ret ve hazırlık notlarının indirilmesi çalıştı. Analiz, Gemini'nin geçici sunucu hatası yüzünden 5. denemede tamamlandı. Bunun üzerine otomatik yeniden denemeyi ekledik. Önceki deneme: 22.12.2026, yerel, `recursive/flint-v1.1:free`, analiz 222,2 sn |
 
@@ -331,18 +334,21 @@ Hazır doğrulayıcılar (core/cv_model.py): desteklenen maskelenmemiş kişisel
 
 CV çıkarımındaki kaynak denetimi için çevrimdışı bir değerlendirme ve sentetik bir kayıt bölme ölçümü (B-dar) yapıldı; ayrıntılar ve sınırları [evals/README.md](evals/README.md) içindedir. Kayıt bölme ölçümünde (180 sentetik senaryo) G-D grubunda 360 alanın 360'ı korundu; G-E grubunda 136 alanda bilgi kaybı ve 4 tam sızma bulundu. Bu sorunlar 2.5c öncesi sürümde de vardı; 2.5c yeni bir gerileme oluşturmadı. 2.5c entegrasyonu sonrası son tam test sonucu (`python -m pytest -q --ignore=tests/test_eval_cv_cikarim.py`): 2906 passed, 1 skipped; bu komut ayrılmış değerlendirme setini çalıştırmaz. Ayrılmış set henüz çalıştırılmadı; etiketlerin Elif Yıldız tarafından kontrolü bekleniyor.
 
-CV çıkarımını gerçek modelle **30 kurgu CV** üzerinde ölçtük (`evals/model_eval/`). Vakaların 10'u zorlayıcı: olumsuz ifadeler, benzer adlar, tarihsiz işler, karma dil ve bildiğimiz sınırlar. Bir vakanın geçmesi için beklenen kayıtların hepsi bulunmalı ve yasaklı değerlerin hiçbiri çıkmamalı. Yanıtı etiketle birebir karşılaştırdığımız için hakem model kullanmadık. Eşik önerimiz %90 geçme ve 0 uydurma.
+CV çıkarımını gerçek modelle **30 kurgu CV** üzerinde ölçtük (`evals/model_eval/`). Vakaların 10'u zorlayıcı: olumsuz ifadeler, benzer adlar, tarihsiz işler, karma dil ve bildiğimiz sınırlar. Bir vakanın geçmesi için beklenen kayıtların hepsi bulunmalı, CV'de olmayan bir kayıt veya yasaklı bir beceri çıkmamalı. Yanıtı etiketle birebir karşılaştırdığımız için hakem model kullanmadık. Eşik önerimiz %90 geçme ve 0 uydurma.
 
 | Ölçüm (gerçek model, `gemini-3.5-flash-lite`) | N | Geçme | Zorlayıcı | Doğru bilgi | Uydurma | Medyan süre |
 |---|---|---|---|---|---|---|
 | 23.12.2026, düzeltmeden önce | 30 | 22/30 (%73) | 10/10 | 114/123 | 0 | 1,45 sn |
-| 23.12.2026, düzeltmeden sonra | 30 | **30/30 (%100)** | 10/10 | 123/123 | 0 | 1,50 sn |
+| 23.12.2026, düzeltmeden sonra | 30 | 30/30 (%100) | 10/10 | 123/123 | 0 | 1,50 sn |
+| 23.12.2026, etiket kontrolünden sonra | 30 | **29/30 (%97)** | 9/10 | 124/125 | 0 | 4,00 sn |
 
 **Ne bozuldu, nasıl düzelttik:**
 - İlk ölçümde 8 vaka kaldı ve hepsinde eksik olan eğitim bilgisiydi. Model, "Bilgisayar Mühendisliği Lisans" gibi satırlarda bölüm ile dereceyi beklediğimiz gibi ayırmıyordu. İsteme "bölümü ve dereceyi ayrı yaz" kuralını ekledik. Vakalara ve beklenen cevaplara dokunmadık.
-- Gemini bazı isteklere 5xx hatası döndü. Artık yedek sağlayıcı tanımlı değilse uygulama 1, 2 ve 4 saniye bekleyip yeniden deniyor. Analiz başına en fazla 4 istek sınırı aynı kaldı. İkinci ölçümde 4 sunucu hatası böyle atlatıldı.
+- Gemini bazı isteklere 5xx hatası döndü. Artık yedek sağlayıcı tanımlı değilse uygulama 1, 2 ve 4 saniye bekleyip yeniden deniyor. Analiz başına en fazla 4 istek sınırı aynı kaldı. İkinci ölçümde 4, üçüncüde 10 sunucu hatası böyle atlatıldı.
 
-**Bu sonuç neyi göstermez?** Düzeltmeyi aynı 30 vakaya bakarak yaptık. Yani %100, modelin yeni CV'lerdeki başarısı değildir. CV'ler kısa ve kurgu. Vakaları ve etiketleri Claude yazdı, ekip olarak henüz kontrol etmedik. Model aynı CV'ye her seferinde aynı yanıtı da vermiyor: istem değişmeden m01 bir denemede geçti, diğerinde kaldı.
+**Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Model Hukuk eğitimini buldu ve tamamlanmamış diye işaretledi, ama bölüm veya derece yazısı etiketle birebir aynı çıkmadı. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık.
+
+**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler kısa ve kurgu. Vakaları ve etiketleri Claude yazdı, biz kontrol ettik. Model aynı CV'ye her seferinde aynı yanıtı da vermiyor: istem değişmeden m01 bir denemede geçti, diğerinde kaldı.
 
 CI gerçek modeli çağırmaz, çünkü bu anahtar ve kota ister. Onun yerine `tests/test_eval_sonuclari.py` koşucuyu ağsız sınar, kayıtlı sonucun eşiği geçtiğine ve güncel istemle alındığına bakar. İstemi değiştirip eval'i yeniden çalıştırmazsak CI kırmızı olur.
 
@@ -445,7 +451,7 @@ Ders kuralına göre yapay zekâ araçlarını kullanmamız bekleniyor. Bu böl�
 - Kullanıcının eklediği ilanlar için uyum puanı ve öneri üretilmez; bu, ilan metninin sağlayıcıya gönderilmesi için ayrı izin gerektirir.
 - CV çıkarımını 30 kısa kurgu CV ile ölçtük. Bu sonuç gerçek CV'lere genellenemez (§9).
 - **70 puanlık uyum eşiği geçicidir ve kalibre edilmemiştir**; eşik altı ret anlamına gelmez, yalnızca hazırlık notları için ek onay ister.
-- Modelin ilandan çıkarmadığı şart skora girmez. Son canlı testte model iki zorunlu beceriyi atladı; bu sınırlama artık skor sonucunda ve başvuru paketinde uyarı olarak yer alır. Kanıta dayanan bir öneri de anlamsız veya bozuk cümle olabilir. Ayrıntılar: [TESLIM.md, PROJ-04](TESLIM.md#proj-04-uyum-skoru-cv-önerileri-ve-başvuru-paketi).
+- Modelin ilandan çıkarmadığı şart skora girmez. Son canlı testte model iki zorunlu beceriyi atladı; bu sınırlama artık skor sonucunda ve başvuru paketinde uyarı olarak yer alır. Kanıta dayanan bir öneri de anlamsız veya bozuk cümle olabilir. Ayrıntılar: [geliştirme kaydı, PROJ-04](docs/gelistirme_kaydi.md#proj-04-uyum-skoru-cv-önerileri-ve-başvuru-paketi).
 - `openrouter/free` ve `gemini-flash-lite-latest` dinamik modellerdir; sonuçlar birebir tekrarlanabilir değildir.
 - İlan veri kümesi 32 sentetik ilanla sınırlıdır.
 - Oturum başına kullanım sınırı sayfa yenilenince sıfırlanır; ortak koruma günlük toplam sınırdır.
@@ -458,7 +464,7 @@ Ders kuralına göre yapay zekâ araçlarını kullanmamız bekleniyor. Bu böl�
 1. Yoğun anlar için ikinci bir hızlı sağlayıcıyı yedek olarak eklemek ve soğuk başlangıç süresini ölçmek.
 2. Kullanıcının eklediği ilandan ayrı izinle gereksinim çıkarmak (PROJ-05).
 3. Hibrit aramayı seyrek aramayla karşılaştırıp yararı ölçülürse arayüzde açmak.
-4. Kırılan saldırıları (cümle içinde ad, plaka, kişisel site) düzeltmek, eval etiketlerini ekipçe kontrol etmek ve yeni vakalarla bağımsız ölçüm yapmak; uyum eşiğini, ağırlıkları, gereksinim çıkarımını ve öneri kalitesini ölçmek (PROJ-06).
+4. Kırılan saldırıları (cümle içinde ad, plaka, kişisel site) düzeltmek, yeni vakalarla bağımsız ölçüm yapmak; uyum eşiğini, ağırlıkları, gereksinim çıkarımını ve öneri kalitesini ölçmek (PROJ-06).
 5. Güvenlik, kullanıcı bilgilendirmesi ve yayın koşullarını değerlendirmek.
 
 **Otomatik başvuru neden yok?** Projenin ilk fikri, uyumu yüksek ilanlara sistemin kullanıcı adına başvurmasıydı. Bu özelliği kapsam dışı bıraktık:
@@ -483,8 +489,8 @@ PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
 | PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Tamamlandı; main'e birleştirildi (PR #33) |
 | PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Modüller main'e birleştirildi (PR #34); issue yeniden açıldı, ölçümler PROJ-06'da |
 | PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Modüller main'e birleştirildi (PR #35); issue yeniden açıldı, eşik kalibrasyonu PROJ-06'da |
-| PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kullanıcı akışı hazır, uygulama yayında ve canlı adreste uçtan uca denendi (23.12.2026); önerilerde "düzeltme" yok ([ayrıntı](TESLIM.md#proj-05-kapanış-durumu-21122026)) |
-| PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Eval, red team ve maliyet gerçek modelle ölçüldü; eşik kalibrasyonu, etiket kontrolü ve izleme aracı (Langfuse) kaldı |
+| PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kullanıcı akışı hazır, uygulama yayında ve canlı adreste uçtan uca denendi (23.12.2026); önerilerde "düzeltme" yok ([ayrıntı](docs/gelistirme_kaydi.md#proj-05-kapanış-durumu-21122026)) |
+| PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Eval, red team ve maliyet gerçek modelle ölçüldü; eşik kalibrasyonu ve izleme aracı (Langfuse) kaldı |
 | PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Planlandı |
 
 ## 16. Lisans
