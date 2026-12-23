@@ -92,6 +92,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 ├── docs/
 │   ├── .gitkeep
 │   ├── gelistirme_kaydi.md
+│   ├── gorseller/uyum_puani.png
 │   ├── kullanim_senaryosu.md
 │   ├── model_karti.md
 │   └── spec.md
@@ -164,7 +165,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 - [Teknik gereksinim belgesi](docs/spec.md): Sistem mimarisi, fonksiyonel gereksinimler ve kabul kriterleri.
 - [TESLIM.md](TESLIM.md): Ders gereksinimleri, kanıtlar ve değerlendirme sonuçları.
 - [Geliştirme kaydı](docs/gelistirme_kaydi.md): Modül ayrıntıları, test geçmişi ve PROJ bazında kayıtlar.
-- [Kullanım senaryosu](docs/kullanim_senaryosu.md) ve [model kartı](docs/model_karti.md): İlk taslaklar; ekip kararı ve ölçüm bekleyen yerler işaretli.
+- [Kullanım senaryosu](docs/kullanim_senaryosu.md) ve [model kartı](docs/model_karti.md): Problem, getiri, model, riskler ve sahiplik.
 
 ### Mimari akış
 
@@ -322,7 +323,7 @@ macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_
 | 3 | Sıfır maliyetli deploy, gizli bilgiler ortam değişkenlerinde | Hazır: gizli pencerede girişsiz açılıyor (23.12.2026); anahtar Streamlit Secrets'ta | https://beai-cv-asistani.streamlit.app, .env.example |
 | 4 | Eval (≥ 15, hedef 30 vaka, en az 5'i zorlayıcı) + red team (≥ 8) + izler + CI | Büyük ölçüde hazır: gerçek modelle 30 vakalık eval ve 12 saldırı çalıştırıldı; CI kayıtlı sonucu denetliyor. Her isteğin token ve süresi günlükte ve Oturumum sayfasında; Langfuse bağlı değil | evals/model_eval/, evals/red_team/, tests/test_eval_sonuclari.py, .github/workflows/ci.yml |
 | 5 | Maliyet ölçümü | Hazır: istek başına ve aylık tahmin, kaldıraçlar | maliyet_hesapla.py, §10 |
-| 6 | Güvenlik ve yönetişim | Kısmen hazır: README bölümü ve iki belgenin taslağı | §11, docs/kullanim_senaryosu.md, docs/model_karti.md |
+| 6 | Güvenlik ve yönetişim | Hazır: README bölümü, kullanım senaryosu ve model kartı. KVKK metni hukuki incelemeden geçmedi | §11, docs/kullanim_senaryosu.md, docs/model_karti.md |
 | 7 | Sağlayıcıdan bağımsız kod, en az iki sağlayıcı | Hazır; iki sağlayıcı arayüzden gerçek CV analizinde çalıştı | .env.example, core/llm.py, tests/test_llm.py |
 | 8 | README "AI kullanımı" bölümü | Hazır | §12 |
 

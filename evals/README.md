@@ -105,7 +105,7 @@ veri özeti tutmaz, bu yüzden not bir sonraki ölçümde güncellenecek.
     python -m evals.model_eval.kosucu <sonuc_adi>  # .env'deki model; 30 istek veya düzeltmelerle daha fazlası
 
 - **Bir vaka geçer:** beklenen kayıtların tamamı bulunur ve CV'de olmayan bir kayıt veya yasaklı bir beceri çıkmaz. Karşılaştırma birebirdir.
-- **Önerilen eşik:** vakaların en az %90'ı geçer ve uydurma 0'dır (ekip onayı bekliyor).
+- **Eşik:** vakaların en az %90'ı geçer ve uydurma 0'dır (ekip kararı, 23.12.2026).
 - `ham_uydurma` modelin kendi hatasını, `uydurma` denetimden sonra kalanı gösterir. `fazla_beceri` elle incelenmelidir.
 - **Bilinen sınır:** z10'da model React'i beceri sayarsa kaynak denetimi durduramaz, çünkü kelime CV'de geçer. Koşucu bunu yakalar.
 - Sonuç, token, süre ve bilinen maliyetle `sonuclar/<sonuc_adi>.json` dosyasına yazılır. Kota hatasında aynı komut kaldığı

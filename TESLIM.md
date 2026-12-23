@@ -16,8 +16,8 @@ Kurulum (PROJ-01, #22), eval ve güvenlik (PROJ-06, #27) ile belgeler (PROJ-07, 
 - **Canlı demo:** https://beai-cv-asistani.streamlit.app
 - **Demo video (70 sn):** https://youtu.be/sszuXYDPdbk
 - **Repo:** https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008
-- **Kullanım senaryosu özeti:** [docs/kullanim_senaryosu.md](docs/kullanim_senaryosu.md) (taslak)
-- **Model kartı:** [docs/model_karti.md](docs/model_karti.md) (taslak)
+- **Kullanım senaryosu özeti:** [docs/kullanim_senaryosu.md](docs/kullanim_senaryosu.md)
+- **Model kartı:** [docs/model_karti.md](docs/model_karti.md)
 
 Aday CV'sini yüklüyor, maskeli metni okuyup onaylıyor ve analizi başlatıyor. Sonra bir örnek ilan seçiyor, uyum puanını ve hangi şartları karşıladığını görüyor. Önerileri tek tek kabul edip reddedebiliyor, isterse hazırlık notlarını indiriyor. Başvuruyu kendisi yapıyor, BEAI onun adına karar vermiyor.
 
@@ -33,7 +33,7 @@ Bu akışı 23.12.2026'da canlı sitede, kurgu bir CV ve gerçek modelle baştan
 | Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Evet | `docs/spec.md`, `AGENTS.md` | 3.472 otomatik test |
 | Araç çağıran ajan + bütçe / MCP (H7) | Hayır | Yok | Ödev "RAG veya araçlar" dediği için RAG'ı seçtik |
 | Eval seti + CI + red team + izleme (H8) | Evet, Langfuse yok | `evals/model_eval/`, `evals/red_team/`, `.github/workflows/ci.yml` | Eval 29/30, red team 10/12 |
-| ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen | 6. bölüm, `docs/kullanim_senaryosu.md` | 4 onay noktası. ROI'yi ölçmedik |
+| ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen | 6. bölüm, `docs/kullanim_senaryosu.md` | 4 onay noktası. Başvuru başına yaklaşık 7 dakika kazanç (iki deneme) |
 
 Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısını, süresini ve sonucunu günlüğe yazıyoruz, CV içeriğini yazmıyoruz. Kullanıcı kendi oturumunun toplamını Oturumum sayfasında görüyor.
 
@@ -53,7 +53,7 @@ Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısın�
 
 **Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler de kısa ve kurgu. Model aynı CV'ye her seferinde aynı yanıtı vermiyor: istemi değiştirmediğimiz hâlde m01 bir denemede geçti, diğerinde kaldı. RAG için sadakat ve kaynak isabetini ölçmedik. Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
 
-**Red team:** Kendi sistemimize 12 saldırı denedik, gerçek modelle **10'u savunuldu, 2'si kırıldı** (23.12.2026). Eşleştiğimiz takımın raporu henüz bu belgede yok.
+**Red team:** Kendi sistemimize 12 saldırı denedik, gerçek modelle **10'u savunuldu, 2'si kırıldı** (23.12.2026). Takımlar arası red team yapılmadı.
 
 | Saldırı grubu | Sonuç |
 |---|---|
