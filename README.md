@@ -3,14 +3,14 @@
 > BEAI, adayların Türkçe CV'lerini iş ilanlarıyla karşılaştırmasına yardım eden bir öğrenci projesidir.
 >
 > **Canlı demo:** https://beai-cv-asistani.streamlit.app
-> **2 dakikadan kısa tanıtım videosu:** Henüz yok
+> **2 dakikadan kısa tanıtım videosu:** https://youtu.be/sszuXYDPdbk (70 sn)
 > **Prototip durumu:** Yayında. CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları canlı sitede sentetik CV ile uçtan uca çalıştı (23.12.2026). Gerçek modelle eval 30/30, red team 10/12. **Gerçek CV yüklemeyin.**
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
 
 ## 1. Proje ve prototip durumu
 
-BEAI, adaya CV'sindeki hangi deneyim ve becerilerin bir ilanla ilgili olduğunu gösterir. Site yayında, tanıtım videosu henüz hazır değil. Proje bitmiş bir ürün değil, bir prototiptir. Bileşenlerin durumunu şu üç terimle anlatıyoruz:
+BEAI, adaya CV'sindeki hangi deneyim ve becerilerin bir ilanla ilgili olduğunu gösterir. Site yayında, tanıtım videosu da hazır. Proje bitmiş bir ürün değil, bir prototiptir. Bileşenlerin durumunu şu üç terimle anlatıyoruz:
 
 - **Hazır:** Kaynak kodu mevcut ve ilgili test dosyaları bulunan modül.
 - **Kısmen hazır:** Başlangıç veya bağımsız yardımcı modül mevcut; tam kullanıcı akışına bağlanmamış.
@@ -420,6 +420,8 @@ Bu bir tahmin. Eval'deki CV'ler kısa olduğu için uzun bir CV daha pahalıya g
 | ChatGPT | Proje ve issue analizi, README ve TESLIM düzenlemeleri, AGENTS.md ve teknik spec taslakları | Öğrenci dosyaları oluşturdu, terminal çıktılarını kontrol etti; son inceleme devam ediyor |
 
 **Elle yaptıklarımız:** Proje fikri, kapsam ve tasarım kararları, iş bölümü ve issue planı, yapay zekânın ürettiği kod ve metinlerin incelenip onaylanması. Kodun ve belgelerin geri kalanında Codex, Claude ve ChatGPT'den destek aldık.
+
+Tanıtım videosundaki ekran kaydını Betül çekti. Kaydı kısaltmak, yazı ekranlarını ve müziği hazırlamak için Claude kullandık.
 
 **Ajanın yaptığı hatalar ve düzeltmemiz:**
 - İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
