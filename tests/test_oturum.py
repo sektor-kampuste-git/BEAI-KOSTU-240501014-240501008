@@ -741,9 +741,50 @@ def test_yedek_de_basarisizsa_ucuncu_gecis_olmaz(ikili):
     assert maliyet_ozeti(o.kullanim_kayitlari[0]).metin() == "hesaplanamadı (2 istek bilinmiyor)"
 
 
-def test_yedek_tanimli_degilse_hata_doner(ikili):
-    ikili[0].yanit = json_yanit(b"{}", 503)
-    assert hata_al(yedekli(ikili, Oturum(), yedek=False)).tur == "sunucu" and istekler(ikili) == [1, 0]
+@pytest.fixture
+def beklemesiz(monkeypatch):
+    monkeypatch.setattr("app.oturum.SUNUCU_HATASI_BEKLEMELERI", (0.01, 0.01, 0.01))
+
+
+def test_yedek_tanimli_degilse_sunucu_hatasi_sinirli_yeniden_denenir(ikili, beklemesiz):
+    ikili[0].yanit, o, sayac = json_yanit(b"{}", 503), Oturum(), GunlukSayac()
+    assert hata_al(yedekli(ikili, o, sayac, yedek=False)).tur == "sunucu"
+    assert istekler(ikili) == [4, 0] and (o.kullanilan_istek, sayac._adet) == (1, 4)
+
+
+def test_yedeksiz_gecici_sunucu_hatasindan_sonra_yanit_alinir(ikili, beklemesiz):
+    hata, o = json_yanit(b"{}", 503), Oturum()
+    ikili[0].yanit = sirayla(hata, hata, hata, BASARILI)
+    assert iste(yedekli(ikili, o, yedek=False)) == 3 and o.kullanilan_istek == 1
+    assert [s for _, s in sonuclar(o)[0]] == ["sunucu", "sunucu", "sunucu", "basarili"]
+
+
+@pytest.mark.parametrize("durum", [400, 401, 403, 404, 429])
+def test_yedeksiz_diger_hatalar_yeniden_denenmez(ikili, beklemesiz, durum):
+    ikili[0].yanit = json_yanit(b"{}", durum)
+    hata_al(yedekli(ikili, Oturum(), yedek=False))
+    assert istekler(ikili) == [1, 0]
+
+
+def test_gecersiz_ciktiyla_birlikte_de_dort_istek_asilmaz(ikili, beklemesiz):
+    hata = json_yanit(b"{}", 503)
+    ikili[0].yanit = sirayla(GECERSIZ, hata, GECERSIZ, hata, BASARILI)
+    assert hata_al(yedekli(ikili, Oturum(), yedek=False)).tur == "sunucu" and istekler(ikili) == [4, 0]
+
+
+def test_bekleme_sirasinda_kalkan_izin_yeniden_denemeyi_engeller(ikili, monkeypatch):
+    monkeypatch.setattr("app.oturum.SUNUCU_HATASI_BEKLEMELERI", (5.0,))
+    ikili[0].yanit, bas = json_yanit(b"{}", 503), time.monotonic()
+    istemci = yedekli(ikili, Oturum(), yedek=False).izinle(lambda: time.monotonic() - bas < 0.6)
+    assert isinstance(hata_al(istemci), IslemIptalHatasi)
+    assert istekler(ikili) == [1, 0] and time.monotonic() - bas < 3
+
+
+def test_yeniden_deneme_toplam_sureyi_asmaz(ikili, monkeypatch):
+    monkeypatch.setattr("app.oturum.SUNUCU_HATASI_BEKLEMELERI", (0.1, 5.0))
+    ikili[0].yanit, bas = json_yanit(b"{}", 503), time.monotonic()
+    assert hata_al(yedekli(ikili, Oturum(), yedek=False, ayar={"toplam_sure": 1.0})).tur == "sunucu"
+    assert istekler(ikili) == [2, 0] and time.monotonic() - bas < 1.5
 
 
 def en_kotu(ikili):

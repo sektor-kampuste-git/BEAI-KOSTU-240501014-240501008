@@ -12,6 +12,7 @@ import copy
 import logging
 import os
 import re
+import time
 from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, date, datetime
@@ -46,6 +47,8 @@ AZAMI_SAGLAYICI_ISTEGI = 2
 # Ortam değişkenleri bu değerleri düşürebilir, yükseltemez.
 BIRINCIL_SURE_SINIRI = 240.0
 YEDEK_SURE_SINIRI = 60.0
+# Yedek sağlayıcı yoksa sunucu hatasında (5xx) bu bekleme süreleriyle yeniden denenir.
+SUNUCU_HATASI_BEKLEMELERI = (1.0, 2.0, 4.0)
 CIKTI_TOKEN_SINIRI = 16_000
 _SAGLAYICI_ADLARI = {"openrouter": "OpenRouter", "gemini": "Google Gemini"}
 _GUNLUK_SINIR_MESAJI = "Uygulamanın günlük yapay zekâ kullanım sınırı doldu. Lütfen yarın yeniden deneyin."
@@ -477,6 +480,20 @@ class _Islem:
         with self._kilit:
             self._saglayicida = 0  # Toplam sınır korunur.
 
+    def yeniden_denenebilir(self) -> bool:
+        with self._kilit:
+            return self._toplam < AZAMI_ANALIZ_ISTEGI
+
+    def bekle_ve_yeniden_dene(self, sure: float) -> None:
+        """Beklerken izni denetler; toplam istek sınırı korunur."""
+        son = time.monotonic() + sure
+        while (kalan := son - time.monotonic()) > 0:
+            self.izni_denetle()
+            time.sleep(min(kalan, 0.2))
+        self.izni_denetle()
+        with self._kilit:
+            self._saglayicida = 0
+
     def bitir(self) -> None:
         for kayit in self._kayitlar:
             _kullanim_logu.info("%s", kayit.log_satiri())
@@ -486,6 +503,8 @@ class _Islem:
 
 class SinirliIstemci(LLMIstemcisi):
     """Kullanım sınırlarını uygular ve geçici erişim hatasında yedek sağlayıcıya bir kez geçer.
+
+    Yedek tanımlı değilse sunucu hatasında (5xx) aynı sağlayıcıyı kısa beklemelerle yeniden dener.
 
     Devralınan `embed` bu sınıfta denetlenmez; ilan aramasının embedding istekleri `ilan_indeksi`
     içinde ayrı günlük sayaçla sınırlanır. Başarısız işlem de sağlayıcı kotasını harcayabildiğinden
@@ -525,7 +544,7 @@ class SinirliIstemci(LLMIstemcisi):
         kwargs["denetim"] = islem.denetim
         try:
             try:
-                return super().yapilandirilmis_yanit(*args, **kwargs)
+                return self._birincile_gonder(islem, args, kwargs)
             except LLMHatasi as hata:
                 birincil_hata = hata
             if self.yedek is None or birincil_hata.tur not in GECICI_HATALAR:
@@ -534,6 +553,26 @@ class SinirliIstemci(LLMIstemcisi):
             return self.yedek.yapilandirilmis_yanit(*args, **kwargs)
         finally:
             islem.bitir()
+
+    def _birincile_gonder(self, islem: _Islem, args: tuple, kwargs: dict[str, Any]) -> Any:
+        bitis = time.monotonic() + self.ayarlar.toplam_sure
+        istemci = self
+        for bekleme in (*SUNUCU_HATASI_BEKLEMELERI, None):
+            try:
+                return LLMIstemcisi.yapilandirilmis_yanit(istemci, *args, **kwargs)
+            except LLMHatasi as hata:
+                if self.yedek is not None or hata.tur != "sunucu" or bekleme is None:
+                    raise
+                if not islem.yeniden_denenebilir() or time.monotonic() + bekleme >= bitis:
+                    raise
+            islem.bekle_ve_yeniden_dene(bekleme)
+            # Bütün denemeler aynı toplam süreyi paylaşır.
+            kalan = max(bitis - time.monotonic(), 0.1)
+            istemci = copy.copy(self)
+            istemci.ayarlar = self.ayarlar.model_copy(
+                update={"toplam_sure": kalan, "zaman_asimi": min(self.ayarlar.zaman_asimi, kalan)}
+            )
+        raise AssertionError("Buraya ulaşılmaz.")
 
 
 def _sinirla(ayarlar: LLMAyarlari, sure_siniri: float) -> LLMAyarlari:
