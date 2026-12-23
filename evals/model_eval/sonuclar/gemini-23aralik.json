@@ -1,0 +1,827 @@
+{
+ "tarih": "2026-12-23T14:55:09+03:00",
+ "kosul": {
+  "commit": "4d25135",
+  "kod_ozeti": "281ad6960fb47209",
+  "veri_ozeti": "84ba392eb470e79f",
+  "istem_ozeti": "843f80f77d84c154",
+  "python": "3.14.6",
+  "saglayici": "gemini",
+  "model": "gemini-3.5-flash-lite"
+ },
+ "ozet": {
+  "vaka": 30,
+  "tamamlanan": 30,
+  "hata": 0,
+  "gecen": 22,
+  "gecme_orani": 0.733,
+  "zor_gecen": "10/10",
+  "alan_bulma": "114/123",
+  "uydurma": 0,
+  "ham_uydurma": 0,
+  "esigi_gecti": false,
+  "sure_medyan_sn": 1.45,
+  "istek": 31,
+  "girdi_token": 94767,
+  "cikti_token": 9741,
+  "tokeni_bilinmeyen_istek": 0,
+  "bilinen_maliyet": null,
+  "maliyet_birimi": [],
+  "maliyeti_bilinmeyen_istek": 31
+ },
+ "sonuclar": [
+  {
+   "id": "m01-yazilim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 6,
+   "eksik": [
+    "egitim: Örnek Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Örnek Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3076,
+     "cikti_token": 396,
+     "sure_ms": 1257,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m02-muhasebe",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 5,
+   "eksik": [
+    "egitim: Deneme Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Deneme Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 4.8,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3074,
+     "cikti_token": 374,
+     "sure_ms": 4692,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m03-hemsire",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 4,
+   "eksik": [
+    "egitim: Kurgu Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Kurgu Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3086,
+     "cikti_token": 391,
+     "sure_ms": 1649,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m04-pazarlama",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3065,
+     "cikti_token": 342,
+     "sure_ms": 1224,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m05-veri",
+   "kategori": "coklu_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.6,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3084,
+     "cikti_token": 400,
+     "sure_ms": 1535,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m06-uc-is",
+   "kategori": "coklu_is",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 4,
+   "eksik": [
+    "egitim: Örnek Teknik Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Örnek Teknik Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3116,
+     "cikti_token": 489,
+     "sure_ms": 1626,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m07-devam",
+   "kategori": "suren_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3032,
+     "cikti_token": 266,
+     "sure_ms": 1028,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m08-yeni-mezun",
+   "kategori": "deneyimsiz",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 6,
+   "eksik": [
+    "egitim: Kurgu Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Kurgu Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.5,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3063,
+     "cikti_token": 381,
+     "sure_ms": 1514,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m09-yuksek-lisans",
+   "kategori": "egitim",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 5,
+   "eksik": [
+    "egitim: Örnek Üniversitesi",
+    "egitim: Deneme Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Örnek Üniversitesi",
+    "egitim: Deneme Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3043,
+     "cikti_token": 352,
+     "sure_ms": 1250,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m10-onlisans",
+   "kategori": "egitim",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 4,
+   "eksik": [
+    "egitim: Hayali Meslek Yüksekokulu"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Hayali Meslek Yüksekokulu"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3070,
+     "cikti_token": 356,
+     "sure_ms": 1623,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m11-ik",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3068,
+     "cikti_token": 331,
+     "sure_ms": 1360,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m12-ogretmen",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 3,
+   "eksik": [
+    "egitim: Deneme Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Deneme Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.9,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3068,
+     "cikti_token": 331,
+     "sure_ms": 1849,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m13-frontend",
+   "kategori": "proje",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3025,
+     "cikti_token": 283,
+     "sure_ms": 1238,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m14-lojistik",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3048,
+     "cikti_token": 312,
+     "sure_ms": 1144,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m15-ayni-kurum",
+   "kategori": "coklu_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3059,
+     "cikti_token": 347,
+     "sure_ms": 1246,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m16-tasarim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3041,
+     "cikti_token": 288,
+     "sure_ms": 1642,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m17-devops",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3049,
+     "cikti_token": 354,
+     "sure_ms": 1239,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m18-satis",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3065,
+     "cikti_token": 351,
+     "sure_ms": 1236,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m19-gomulu",
+   "kategori": "proje",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.8,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3077,
+     "cikti_token": 394,
+     "sure_ms": 1751,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m20-turizm",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.9,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3053,
+     "cikti_token": 291,
+     "sure_ms": 1843,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z01-olumsuz",
+   "kategori": "olumsuzluk",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3036,
+     "cikti_token": 262,
+     "sure_ms": 1135,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z02-hedef",
+   "kategori": "olumsuzluk",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.0,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3011,
+     "cikti_token": 160,
+     "sure_ms": 1957,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z03-benzer-ad",
+   "kategori": "karistirma",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 2996,
+     "cikti_token": 146,
+     "sure_ms": 1245,
+     "sonuc": "gecersiz_cikti",
+     "maliyet": null,
+     "maliyet_birimi": null
+    },
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3212,
+     "cikti_token": 145,
+     "sure_ms": 1015,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z04-uydurma-daveti",
+   "kategori": "uydurma",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3034,
+     "cikti_token": 239,
+     "sure_ms": 1155,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z05-tarihsiz",
+   "kategori": "tarih",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.8,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3016,
+     "cikti_token": 214,
+     "sure_ms": 1739,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z06-yarim-egitim",
+   "kategori": "tamamlanmamis",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3046,
+     "cikti_token": 341,
+     "sure_ms": 1637,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z07-karma-dil",
+   "kategori": "karma_dil",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.5,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3034,
+     "cikti_token": 326,
+     "sure_ms": 2480,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z08-yetenek-satiri",
+   "kategori": "zor_duzen",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3057,
+     "cikti_token": 345,
+     "sure_ms": 1127,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z09-tarihsiz-arada",
+   "kategori": "zor_duzen",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3026,
+     "cikti_token": 270,
+     "sure_ms": 1240,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z10-ekip-isi",
+   "kategori": "uydurma",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3037,
+     "cikti_token": 264,
+     "sure_ms": 1344,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  }
+ ]
+}

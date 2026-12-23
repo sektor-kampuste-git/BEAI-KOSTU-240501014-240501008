@@ -59,6 +59,8 @@ Kurallar:
 - CV'de bulunmayan beceri, deneyim, tarih veya kurum uydurma; bilinmeyen alanı boş bırak.
 - Beceri, kurum, pozisyon, program, dil ve teknoloji adlarını CV'deki yazımıyla
   AYNEN kopyala; çevirme, genişletme veya eş anlamlı kullanma.
+- Eğitimde bölüm adını `program`, dereceyi (Ön Lisans, Lisans, Yüksek Lisans, Doktora)
+  `derece` alanına ayrı yaz; dereceyi `program` içinde bırakma. Derece yazmıyorsa boş bırak.
 - Açıklama ve özet cümlelerini CV'deki cümlelerden al; olumsuz ifadeleri
   ("kullanmadım", "yönetmedi") koru, olumluya çevirme.
 - Seviyeyi yalnızca o beceri veya dil için yazıyorsa ver; başka öğenin seviyesini kullanma.

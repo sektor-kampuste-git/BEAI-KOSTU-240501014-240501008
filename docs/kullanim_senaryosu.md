@@ -1,6 +1,6 @@
-# Kullanım senaryosu özeti — BEAI, Yapay Zekâ Destekli CV Asistanı
+# Kullanım senaryosu özeti: BEAI, Yapay Zekâ Destekli CV Asistanı
 
-> **Taslak, 22.12.2026.** `[EKİP]` ekibin karar vereceği, `[ÖLÇÜLECEK]` henüz ölçülmemiş yerleri gösterir. Bu işaretler teslimden önce kapatılmalıdır.
+> **Taslak, 23.12.2026.** `[EKİP]` ekibin karar vereceği, `[ÖLÇÜLECEK]` henüz ölçülmemiş yerleri gösterir. Bu işaretler teslimden önce kapatılmalıdır.
 
 ## 1. Problem
 
@@ -33,29 +33,29 @@ Ham dosya ve ham metin saklanmaz. Maskeli metin ve sonuçlar oturum belleğinde 
 
 ## 4. Model ve mimari
 
-- **Model:** `[EKİP]` Yayında kullanılacak model henüz seçilmedi. Sağlayıcı, model ve anahtar ortam değişkenlerinden okunur; kod değişmeden değiştirilebilir.
+- **Model:** `gemini-3.5-flash-lite`. Sağlayıcı, model ve anahtar ortam değişkenlerinden okunur; kod değişmeden değiştirilebilir.
 - **Kademe:** Tek model çağrısı CV çıkarımındadır. Kalan adımlar kurallarla çalıştığı için ikinci bir model gerekmez.
 - **RAG:** Arayüzde Türkçe kelime tabanlı arama ve kaynak atfı. Hibrit arama modül düzeyinde hazırdır.
 - **Sınırlar:** Oturum başına 15 işlem, günlük toplam 200 istek, analiz başına en fazla 4 istek, yanıt başına en fazla 16.000 token, işlem başına en fazla 240 saniye.
 
 ## 5. Maliyet ve getiri
 
-**Ön hesap, ölçüm değildir.** 06.12.2026 canlı testindeki tek CV analizi 2.747 girdi ve 7.548 çıktı tokenı kullandı. Bu sayı `gemini-3.1-flash-lite` liste fiyatıyla (1 milyon token için 0,25 $ girdi, 1,50 $ çıktı) çarpılırsa:
+30 vakalık eval'de analiz başına ortalama 3.111 girdi ve 321 çıktı tokenı ölçüldü (23.12.2026). `gemini-3.5-flash-lite` liste fiyatıyla (1 milyon token için 0,30 $ girdi, 2,50 $ çıktı):
 
-| Kalem | Ön hesap |
+| Kalem | Tahmin |
 |---|---|
-| Analiz başına | yaklaşık 0,012 $ |
-| 1.000 kullanıcı/ay, kişi başı 1 analiz | yaklaşık 12 $ |
+| Analiz başına | yaklaşık 0,0017 $ |
+| 1.000 kullanıcı/ay, kişi başı 1 analiz | yaklaşık 1,74 $ |
 | Barındırma (Streamlit Community Cloud) | 0 $ |
 
-Token sayısı başka bir modele aittir ve tek örnektir; seçilen modelle yeniden ölçülecektir `[ÖLÇÜLECEK]`.
+Ücretsiz katmanı kullandığımız için şu an para ödemiyoruz. Eval'deki CV'ler kısa, uzun bir CV daha pahalıya gelir.
 
 **Getiri:** Aday için kazanç zamandır: (elle karşılaştırma süresi − BEAI ile süre) × başvuru sayısı. Süreler ölçülmeden tasarruf veya geri ödeme süresi yazılmamıştır `[ÖLÇÜLECEK]`.
 
 ## 6. Değerlendirme
 
-- **Hazır:** 3.429 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
-- **Yapılacak:** Gerçek modelle en az 30 vakalık eval (en az 5'i zorlayıcı) ve en az 8 saldırılık red team `[ÖLÇÜLECEK]`.
+- **Hazır:** 3.471 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
+- **Gerçek modelle (23.12.2026):** 30 vakanın düzeltmeden önce 22'si, düzeltmeden sonra 30'u geçti. İki ölçümde de uydurma çıkmadı. 12 saldırının 10'u savunuldu, 2'si kırıldı. Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil.
 - **Önerilen kabul eşiği:** Vakaların en az %90'ı geçer; uydurma beceri ve kişisel veri sızıntısı 0 `[EKİP onayı]`.
 - **İzleme:** Her model isteğinin sağlayıcısı, modeli, token sayısı, süresi, sonucu ve maliyeti günlüğe yazılır. Günlükte CV içeriği bulunmaz.
 
@@ -72,11 +72,11 @@ Token sayısı başka bir modele aittir ve tek örnektir; seçilen modelle yenid
 ## 8. Sahiplik ve yol haritası
 
 - **Sahipler:** Betül Kulaksız (CV işleme, maskeleme, uyum ve öneriler), Elif Yıldız (yapay zekâ, arama, arayüz ve yayın). Bakım süresi: `[EKİP]`
-- **Pilot önerisi:** 1. hafta eval ve red team; 2. hafta yayın ve 5 gönüllüyle sentetik CV denemesi; 3. hafta süre ve öneri kalitesi ölçümü.
+- **Pilot önerisi:** 1. hafta etiket kontrolü ve yeni vakalar; 2. hafta 5 gönüllüyle sentetik CV denemesi; 3. hafta süre ve öneri kalitesi ölçümü.
 - **Başarı kriteri:** 6. bölümdeki eşik ve elle karşılaştırmaya göre ölçülmüş zaman kazancı.
 - **Durdurma kriteri:** Bir kişisel veri sızıntısı, CV'de olmayan bir becerinin öneri olarak sunulması veya günlük istek sınırının sürekli dolması `[EKİP onayı]`.
 
 ## 9. Prototip
 
-- **Uygulama:** `app/main.py`, Streamlit. Yerelde sahte modelle uçtan uca çalıştı. Gerçek modelle CV analizi, ilan arama ve uyum puanı 22.12.2026'da bir kez denendi ve çalıştı (222 sn).
-- **Canlı URL:** — · **Ekran görüntüsü:** `[EKİP]`
+- **Uygulama:** `app/main.py`, Streamlit. Canlı sitede sentetik CV ve gerçek modelle uçtan uca çalıştı (23.12.2026).
+- **Canlı URL:** https://beai-cv-asistani.streamlit.app · **Ekran görüntüsü:** `[EKİP]`
