@@ -1,0 +1,112 @@
+{
+ "tarih": "2026-12-22T13:27:28+03:00",
+ "kosul": {
+  "commit": "07e9da0",
+  "kod_ozeti": "281ad6960fb47209",
+  "veri_ozeti": "84ba392eb470e79f",
+  "istem_ozeti": "843f80f77d84c154",
+  "python": "3.14.6",
+  "saglayici": "openrouter",
+  "model": "recursive/flint-v1.1:free"
+ },
+ "ozet": {
+  "vaka": 30,
+  "tamamlanan": 2,
+  "hata": 28,
+  "gecen": 0,
+  "gecme_orani": 0.0,
+  "zor_gecen": "0/0",
+  "alan_bulma": "9/11",
+  "uydurma": 0,
+  "ham_uydurma": 0,
+  "esigi_gecti": null,
+  "sure_medyan_sn": 187.55,
+  "istek": 3,
+  "girdi_token": 5386,
+  "cikti_token": 8423,
+  "tokeni_bilinmeyen_istek": 1,
+  "bilinen_maliyet": 0.0,
+  "maliyet_birimi": [
+   "kredi"
+  ],
+  "maliyeti_bilinmeyen_istek": 1
+ },
+ "sonuclar": [
+  {
+   "id": "m01-yazilim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 6,
+   "eksik": [
+    "egitim: Örnek Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Örnek Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 202.1,
+   "istekler": [
+    {
+     "donen_model": "recursive/flint-v1.1:free",
+     "girdi_token": 2694,
+     "cikti_token": 4517,
+     "sure_ms": 201909,
+     "sonuc": "basarili",
+     "maliyet": "0",
+     "maliyet_birimi": "kredi"
+    }
+   ]
+  },
+  {
+   "id": "m02-muhasebe",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "kaldi",
+   "beklenen": 5,
+   "eksik": [
+    "egitim: Deneme Üniversitesi"
+   ],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [
+    "egitim: Deneme Üniversitesi"
+   ],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 173.0,
+   "istekler": [
+    {
+     "donen_model": "recursive/flint-v1.1:free",
+     "girdi_token": 2692,
+     "cikti_token": 3906,
+     "sure_ms": 172958,
+     "sonuc": "basarili",
+     "maliyet": "0",
+     "maliyet_birimi": "kredi"
+    }
+   ]
+  },
+  {
+   "id": "m03-hemsire",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "hata",
+   "hata": "zaman_asimi",
+   "istekler": [
+    {
+     "donen_model": null,
+     "girdi_token": null,
+     "cikti_token": null,
+     "sure_ms": 239993,
+     "sonuc": "zaman_asimi",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  }
+ ]
+}
