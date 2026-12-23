@@ -32,7 +32,7 @@ Yukarıdaki sayılar otomatik ve çevrimdışı testlere aittir; LLM eval sonucu
 
 | Ortam | Sonuç | Çalıştıran |
 |---|---|---|
-| Python 3.12 (Linux) | 3.472 passed | Claude'un test ortamı |
+| Python 3.12 (Linux) | 3.473 passed | Claude'un test ortamı |
 | Python 3.14.6 (macOS) | 3.428 passed, 1 skipped | Ekip, yerel; 22.12.2026, bu daldaki değişikliklerden önce |
 
 macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_cv_isci.py::test_linuxta_bellek_siniri_uygulanir`). Bu otomatik testlerde gerçek API çağrısı yapılmaz; sonuç bir LLM eval sonucu değildir.

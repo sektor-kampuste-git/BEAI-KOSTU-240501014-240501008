@@ -40,7 +40,7 @@ Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (
 
 | Ölçüm | Sonuç | Neyi göstermez |
 |---|---|---|
-| Otomatik testler (23.12.2026) | 3.472 passed, Python 3.12 | Model doğruluğunu |
+| Otomatik testler (23.12.2026) | 3.473 passed, Python 3.12 | Model doğruluğunu |
 | Kaynak denetimi, 32 vakalık geliştirme seti | 0/133 yanlış kabul, 0/327 doğru kayıp | Genellenebilir başarıyı; kurallar bu sete bakılarak yazıldı |
 | Kayıt bölme, 180 sentetik senaryo | 4 senaryoda tam sızma, 136 alanda bilgi kaybı | Gerçek CV'lerdeki sıklığı |
 | Gerçek modelle eval, 30 vaka (23.12.2026) | Düzeltmeden önce 22/30, sonra 30/30, etiket kontrolünden sonra 29/30; uydurma 0 | Bağımsız başarıyı; düzeltme aynı vakalara bakılarak yapıldı |

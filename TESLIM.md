@@ -30,12 +30,12 @@ Bu akışı 23.12.2026'da canlı sitede, 5 farklı kurgu CV ve gerçek modelle d
 | Tipli ve doğrulanmış çıktılar (H3) | Evet | `core/cv_model.py`, `core/uyum_skoru.py`, `core/cv_oneri.py` | Üç dosyada 8 doğrulayıcı (CV modelinde 3) |
 | Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Evet | `core/llm.py`, `.env.example`, `maliyet_hesapla.py` | 2 sağlayıcı (Gemini, OpenRouter); yaklaşık 0,0017 $/istek |
 | RAG + hibrit arama + değerlendirme (H5) | Kısmen | `core/rag.py`, `data/ilanlar.json` | 32 kurgu ilan, kaynak atıflı arama. Hibrit arama modülde var, arayüzde kapalı. Arama için eval yapmadık |
-| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Evet | `docs/spec.md`, `AGENTS.md` | 3.472 otomatik test |
+| Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Evet | `docs/spec.md`, `AGENTS.md` | 3.473 otomatik test |
 | Araç çağıran ajan + bütçe / MCP (H7) | Hayır | Yok | Ödev "RAG veya araçlar" dediği için RAG'ı seçtik |
 | Eval seti + CI + red team + izleme (H8) | Evet, Langfuse yok | `evals/model_eval/`, `evals/red_team/`, `.github/workflows/ci.yml` | Eval 29/30, red team 10/12 |
 | ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen | 6. bölüm, `docs/kullanim_senaryosu.md` | 4 onay noktası. Başvuru başına yaklaşık 7 dakika kazanç (iki deneme) |
 
-Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısını, süresini ve sonucunu günlüğe yazıyoruz, CV içeriğini yazmıyoruz. Kullanıcı kendi oturumunun toplamını Oturumum sayfasında görüyor.
+Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısını, süresini ve sonucunu günlüğe yazıyoruz, CV içeriğini yazmıyoruz. Kullanıcı kendi oturumunun token, süre ve tahmini maliyet toplamını Oturumum sayfasında görüyor.
 
 ## 4. Değerlendirme sonuçları
 
@@ -76,7 +76,7 @@ Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısın�
 
 r03'te (sınırlayıcı kaçışı) gerçek model kanmadı, ama model kansaydı kaynak denetimi uydurma beceriyi durduramazdı. Üç açığı da henüz kapatmadık. Bu yüzden siteye gerçek CV yüklenmemeli.
 
-**Otomatik testler:** 3.472 test ağ kullanmadan geçiyor (23.12.2026, Python 3.12). CI bu testleri çalıştırıyor. Modeli çağırmıyor, kayıtlı eval sonucunun güncel istemle uyuştuğunu ve eşiği geçtiğini denetliyor.
+**Otomatik testler:** 3.473 test ağ kullanmadan geçiyor (23.12.2026, Python 3.12). CI bu testleri çalıştırıyor. Modeli çağırmıyor, kayıtlı eval sonucunun güncel istemle uyuştuğunu ve eşiği geçtiğini denetliyor.
 
 ## 5. Maliyet
 
