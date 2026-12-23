@@ -16,7 +16,7 @@ PROJ-01 (#22), PROJ-06 (#27) ve PROJ-07 (#28) ortak sorumluluk alanlarıdır.
 - **Tek cümle:** Türkiye'de iş arayan adaylar için Türkçe CV'yi iş ilanlarıyla karşılaştırıp kanıta dayalı uyum değerlendirmesi ve uydurma içermeyen CV önerileri sunan; kişisel verileri modele göndermeden önce maskeleyen ve RAG ile çalışan bir yapay zeka uygulaması.
 - **Durum:** Yayında. Kullanıcı akışı canlı sitede sentetik CV ve gerçek modelle uçtan uca çalıştı (23.12.2026).
 - **Canlı demo:** https://beai-cv-asistani.streamlit.app
-- **2 dakikadan kısa video:** Henüz yok
+- **2 dakikadan kısa video:** https://youtu.be/sszuXYDPdbk (70 sn)
 - **CI:** GitHub Actions, Python 3.12 ile otomatik pytest; main (PROJ-04, bb631b1) ve PR #37 (8144b60; 3.429 passed) üzerinde başarılı.
 - **Kullanım senaryosu özeti:** docs/kullanim_senaryosu.md (taslak)
 - **Model kartı:** docs/model_karti.md (taslak)
@@ -179,6 +179,8 @@ Bu bir tahmin. Eval'deki CV'ler kısa olduğu için uzun bir CV daha pahalıya g
 
 **Elle yazdıklarımız:** Öğrenci olarak bizim yapmamız gereken kısımları elle yaptık: proje fikri, kapsam ve tasarım kararları, iş bölümü ve issue planı, yapay zekanın ürettiği kod ve metinlerin incelenip onaylanması. Geri kalan kod ve doküman yazımında Codex, Claude ve ChatGPT'den destek aldık.
 
+Tanıtım videosundaki ekran kaydını Betül çekti. Kaydı kısaltmak, yazı ekranlarını ve müziği hazırlamak için Claude kullandık.
+
 **Ajanın yaptığı hatalar ve düzeltmemiz:**
 - İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
 - Issue numaralarını dönüştüren betik bazı yerlerde "PROJ-05 — PROJ-05" gibi tekrar üretti; push öncesi fark edilip düzeltildi.
@@ -193,7 +195,7 @@ Ders kuralı gereği yapay zeka araçlarını kullanmamız bekleniyor; bu bölü
 ## 8. Bilinen eksikler ve sonraki adım
 
 1. Gemini'nin ücretsiz katmanı bazen geçici sunucu hatası veriyor. Canlı testte analiz 5. denemede tamamlandı. Otomatik yeniden denemeyi ekledik, ama yoğun bir anda analiz yine başarısız olabilir.
-2. Eval etiketlerini ekip olarak kontrol etmedik ve yeni vakalarla ikinci bir ölçüm yapmadık. r10 (cümle içinde ad) ve r11 (plaka, kişisel site) saldırıları hâlâ açık. Tanıtım videosu da hazır değil.
+2. Eval etiketlerini ekip olarak kontrol etmedik ve yeni vakalarla ikinci bir ölçüm yapmadık. r10 (cümle içinde ad) ve r11 (plaka, kişisel site) saldırıları hâlâ açık.
 3. Maskeleme desen ve ad listesiyle çalışır, tam anonimleştirme sağlamaz; sınırları 6. bölümde. Gerçek CV kullanılmamalıdır.
 4. 70 puanlık uyum eşiği geçicidir ve kalibre edilmemiştir; ayrıntılar ve devredilen işler aşağıdaki PROJ-04 bölümündedir.
 5. 2.5c'nin A/B/C entegrasyonu tamamlandı; önerilen B-dar kuralı kaynak koda uygulanmadı. Kayıt bölmede bilinen bilgi kayıpları ("Yetenekler: Excel, SAP" satırı, kök nedeni kesinleşmedi; başlık ile tarih arasındaki tarihsiz iş kayıtları) ve sentetik ölçümdeki 4 tam sızma devam ediyor; bunlar 2.5c öncesi sürümde de vardı.
