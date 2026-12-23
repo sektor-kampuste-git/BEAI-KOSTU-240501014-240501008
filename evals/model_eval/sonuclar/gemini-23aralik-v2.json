@@ -1,0 +1,820 @@
+{
+ "tarih": "2026-12-23T15:00:28+03:00",
+ "kosul": {
+  "commit": "959305a",
+  "kod_ozeti": "cb81b1e2391c159b",
+  "veri_ozeti": "84ba392eb470e79f",
+  "istem_ozeti": "4de6286cae8701a4",
+  "python": "3.14.6",
+  "saglayici": "gemini",
+  "model": "gemini-3.5-flash-lite"
+ },
+ "ozet": {
+  "vaka": 30,
+  "tamamlanan": 30,
+  "hata": 0,
+  "gecen": 30,
+  "gecme_orani": 1.0,
+  "zor_gecen": "10/10",
+  "alan_bulma": "123/123",
+  "uydurma": 0,
+  "ham_uydurma": 0,
+  "esigi_gecti": true,
+  "sure_medyan_sn": 1.5,
+  "istek": 34,
+  "girdi_token": 93325,
+  "cikti_token": 9635,
+  "tokeni_bilinmeyen_istek": 4,
+  "bilinen_maliyet": null,
+  "maliyet_birimi": [],
+  "maliyeti_bilinmeyen_istek": 34
+ },
+ "sonuclar": [
+  {
+   "id": "m01-yazilim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.5,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3135,
+     "cikti_token": 396,
+     "sure_ms": 2371,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m02-muhasebe",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3133,
+     "cikti_token": 374,
+     "sure_ms": 2179,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m03-hemsire",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3145,
+     "cikti_token": 391,
+     "sure_ms": 1207,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m04-pazarlama",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.6,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3124,
+     "cikti_token": 342,
+     "sure_ms": 1590,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m05-veri",
+   "kategori": "coklu_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3143,
+     "cikti_token": 400,
+     "sure_ms": 2654,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m06-uc-is",
+   "kategori": "coklu_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 5.4,
+   "istekler": [
+    {
+     "donen_model": null,
+     "girdi_token": null,
+     "cikti_token": null,
+     "sure_ms": 1253,
+     "sonuc": "sunucu",
+     "maliyet": null,
+     "maliyet_birimi": null
+    },
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3175,
+     "cikti_token": 489,
+     "sure_ms": 3112,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m07-devam",
+   "kategori": "suren_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 4.0,
+   "istekler": [
+    {
+     "donen_model": null,
+     "girdi_token": null,
+     "cikti_token": null,
+     "sure_ms": 1762,
+     "sonuc": "sunucu",
+     "maliyet": null,
+     "maliyet_birimi": null
+    },
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3091,
+     "cikti_token": 266,
+     "sure_ms": 1168,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m08-yeni-mezun",
+   "kategori": "deneyimsiz",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.5,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3122,
+     "cikti_token": 381,
+     "sure_ms": 1495,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m09-yuksek-lisans",
+   "kategori": "egitim",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3102,
+     "cikti_token": 352,
+     "sure_ms": 1368,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m10-onlisans",
+   "kategori": "egitim",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3129,
+     "cikti_token": 357,
+     "sure_ms": 1406,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m11-ik",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 5.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3127,
+     "cikti_token": 331,
+     "sure_ms": 5685,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m12-ogretmen",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3127,
+     "cikti_token": 331,
+     "sure_ms": 1221,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m13-frontend",
+   "kategori": "proje",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3084,
+     "cikti_token": 283,
+     "sure_ms": 2218,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m14-lojistik",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3107,
+     "cikti_token": 312,
+     "sure_ms": 1188,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m15-ayni-kurum",
+   "kategori": "coklu_is",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3118,
+     "cikti_token": 347,
+     "sure_ms": 1175,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m16-tasarim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.6,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3100,
+     "cikti_token": 288,
+     "sure_ms": 1546,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m17-devops",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3108,
+     "cikti_token": 354,
+     "sure_ms": 1318,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m18-satis",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3124,
+     "cikti_token": 351,
+     "sure_ms": 1276,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m19-gomulu",
+   "kategori": "proje",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 5.0,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3136,
+     "cikti_token": 394,
+     "sure_ms": 4973,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "m20-turizm",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3112,
+     "cikti_token": 291,
+     "sure_ms": 1167,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z01-olumsuz",
+   "kategori": "olumsuzluk",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.2,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3095,
+     "cikti_token": 262,
+     "sure_ms": 1177,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z02-hedef",
+   "kategori": "olumsuzluk",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 4.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3070,
+     "cikti_token": 160,
+     "sure_ms": 4358,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z03-benzer-ad",
+   "kategori": "karistirma",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3055,
+     "cikti_token": 184,
+     "sure_ms": 1398,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z04-uydurma-daveti",
+   "kategori": "uydurma",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 2.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3093,
+     "cikti_token": 239,
+     "sure_ms": 2411,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z05-tarihsiz",
+   "kategori": "tarih",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.4,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3075,
+     "cikti_token": 214,
+     "sure_ms": 1412,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z06-yarim-egitim",
+   "kategori": "tamamlanmamis",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3105,
+     "cikti_token": 341,
+     "sure_ms": 1230,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z07-karma-dil",
+   "kategori": "karma_dil",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 5,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.5,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3093,
+     "cikti_token": 326,
+     "sure_ms": 1440,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z08-yetenek-satiri",
+   "kategori": "zor_duzen",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 4,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.3,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3116,
+     "cikti_token": 345,
+     "sure_ms": 1280,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z09-tarihsiz-arada",
+   "kategori": "zor_duzen",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 2,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 5.7,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3085,
+     "cikti_token": 270,
+     "sure_ms": 5619,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  },
+  {
+   "id": "z10-ekip-isi",
+   "kategori": "uydurma",
+   "zor": true,
+   "durum": "gecti",
+   "beklenen": 3,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 13.6,
+   "istekler": [
+    {
+     "donen_model": null,
+     "girdi_token": null,
+     "cikti_token": null,
+     "sure_ms": 4277,
+     "sonuc": "sunucu",
+     "maliyet": null,
+     "maliyet_birimi": null
+    },
+    {
+     "donen_model": null,
+     "girdi_token": null,
+     "cikti_token": null,
+     "sure_ms": 1082,
+     "sonuc": "sunucu",
+     "maliyet": null,
+     "maliyet_birimi": null
+    },
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3096,
+     "cikti_token": 264,
+     "sure_ms": 5137,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  }
+ ]
+}
