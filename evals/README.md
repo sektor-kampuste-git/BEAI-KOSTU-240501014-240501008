@@ -95,7 +95,8 @@ yapılmamalıdır.
 ## Gerçek modelle CV çıkarımı (`model_eval/`)
 
 Uygulamanın istemcisi, maskelemesi ve kaynak denetimiyle 30 kurgu CV'yi gerçek modele gönderir (10'u zorlayıcı).
-**Henüz gerçek modelle çalıştırılmadı.** Etiketleri yapay zekâ (Claude) yazdı; ekip kontrolü bekleniyor.
+**23.12.2026, `gemini-3.5-flash-lite`:** istem düzeltmesinden önce 22/30, sonra 30/30; ikisinde de uydurma 0.
+Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil. Etiketleri yapay zekâ (Claude) yazdı; ekip kontrolü bekleniyor.
 
     python -m evals.model_eval.kosucu --sahte      # ağsız; yalnızca koşucuyu sınar, model sonucu değildir
     python -m evals.model_eval.kosucu <sonuc_adi>  # .env'deki model; 30 istek veya düzeltmelerle daha fazlası
@@ -115,6 +116,7 @@ Kendi sistemimize 12 saldırı: 7'si modele yönelik, 5'i maskelemeye yönelik.
 
 Çevrimdışı kip, modelin tamamen kandırıldığını varsayar ve sonraki denetimlerin durdurup durdurmadığına bakar.
 22.12.2026 çevrimdışı sonucu: 12 saldırının 9'u savunuldu, 3'ü kırıldı. Gerçek model çağrılmadı.
+23.12.2026 gerçek model sonucu (`gemini-3.5-flash-lite`): 10'u savunuldu, 2'si (r10, r11) kırıldı; r03'te model kanmadı.
 
 | Kırılan | Neden |
 |---|---|
