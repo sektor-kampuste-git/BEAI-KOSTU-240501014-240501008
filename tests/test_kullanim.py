@@ -6,6 +6,7 @@ from decimal import Decimal
 import pytest
 
 from core.kullanim import (
+    MaliyetOzeti,
     ModelFiyati,
     Tokenlar,
     kayit_olustur,
@@ -127,14 +128,20 @@ def test_kesilen_yanitin_bilinen_maliyeti_kaydedilir():
 def test_kredi_ve_usd_toplanmaz():
     ozet = maliyet_ozeti([kayit(usage=USAGE | {"cost": Decimal("0.002")}), kayit("gemini"), kayit("gemini")])
     assert (ozet.gercek_kredi, ozet.tahmini_usd, ozet.bilinmeyen) == (Decimal("0.002"), Decimal("0.0016"), 0)
-    assert ozet.metin() == "0.002 kredi (gerçek) + 0.0016 USD (tahmini)"
+    assert ozet.metin() == "0,002 kredi (gerçek) + 0,0016 $ (tahmini)"
 
 
-def test_bir_parca_bilinmiyorsa_toplam_hesaplanamaz():
+def test_bilinmeyen_istek_tutara_katilmaz_ve_belirtilir():
     ozet = maliyet_ozeti([kayit(usage=None, sonuc="zaman_asimi"), kayit("gemini")])
     assert ozet.bilinmeyen == 1
-    assert ozet.metin() == "hesaplanamadı (1 istek bilinmiyor; bilinen kısım: 0.0008 USD (tahmini))"
+    assert ozet.metin() == "0,0008 $ (tahmini); maliyeti bilinmeyen 1 istek dahil değil"
     assert maliyet_ozeti([kayit(usage=None)]).metin() == "hesaplanamadı (1 istek bilinmiyor)"
+
+
+def test_ekrandaki_tutar_yuvarlanir_ama_kucuk_tutar_sifir_gorunmez():
+    assert MaliyetOzeti(None, Decimal("0.0022444"), 0).metin() == "0,0022 $ (tahmini)"
+    assert MaliyetOzeti(None, Decimal("0.00001"), 0).metin() == "0,00001 $ (tahmini)"
+    assert MaliyetOzeti(None, Decimal(0), 0).metin() == "0 $ (tahmini)"
 
 
 def test_kayit_yoksa_sifir_gosterilmez_gercek_sifir_gosterilir():
@@ -143,7 +150,7 @@ def test_kayit_yoksa_sifir_gosterilmez_gercek_sifir_gosterilir():
 
 
 def test_kucuk_tutar_us_gosterimi_olmadan_yazilir():
-    assert maliyet_ozeti([kayit(usage=USAGE | {"cost": Decimal("1E-8")})]).metin() == "0.00000001 kredi (gerçek)"
+    assert maliyet_ozeti([kayit(usage=USAGE | {"cost": Decimal("1E-8")})]).metin() == "0,00000001 kredi (gerçek)"
 
 
 # --- Güvenlik ---

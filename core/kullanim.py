@@ -89,14 +89,21 @@ class MaliyetOzeti:
     def metin(self) -> str:
         parcalar = []
         if self.gercek_kredi is not None:
-            parcalar.append(f"{_yaz(self.gercek_kredi)} kredi (gerçek)")
+            parcalar.append(f"{_goster(self.gercek_kredi)} kredi (gerçek)")
         if self.tahmini_usd is not None:
-            parcalar.append(f"{_yaz(self.tahmini_usd)} USD (tahmini)")
+            parcalar.append(f"{_goster(self.tahmini_usd)} $ (tahmini)")
         bilinen = " + ".join(parcalar)
-        if self.bilinmeyen:
-            ek = f"; bilinen kısım: {bilinen}" if bilinen else ""
-            return f"hesaplanamadı ({self.bilinmeyen} istek bilinmiyor{ek})"
-        return bilinen or "kullanım kaydı yok"
+        if self.bilinmeyen and not bilinen:
+            return f"hesaplanamadı ({self.bilinmeyen} istek bilinmiyor)"
+        # Sağlayıcı hatası gibi token bildirmeyen istekler tutara girmez; bu açıkça yazılır.
+        ek = f"; maliyeti bilinmeyen {self.bilinmeyen} istek dahil değil" if self.bilinmeyen else ""
+        return f"{bilinen}{ek}" if bilinen else "kullanım kaydı yok"
+
+
+def _goster(tutar: Decimal) -> str:
+    """Ekran için dört basamağa yuvarlar; yuvarlayınca sıfır görünecek küçük tutarı olduğu gibi yazar."""
+    kisa = tutar.quantize(Decimal("0.0001"))
+    return _yaz(kisa if kisa or not tutar else tutar).replace(".", ",")
 
 
 def _yaz(tutar: Decimal) -> str:

@@ -1498,7 +1498,7 @@ def test_oturumum_olculen_kullanimi_gosterir(at):
     metin = html(at.run())
     assert "2 istek, 900 girdi ve 300 çıktı" in metin and "2 sn" in metin
     # Bilinmeyen maliyet sıfır sayılmaz.
-    assert "hesaplanamadı (1 istek bilinmiyor; bilinen kısım: 0.002 kredi" in metin
+    assert "Maliyet: 0,002 kredi (gerçek); maliyeti bilinmeyen 1 istek dahil değil" in metin
 
 
 def test_metinler_kural_tabanli_sonuclari_yapay_zeka_olarak_sunmaz(at):

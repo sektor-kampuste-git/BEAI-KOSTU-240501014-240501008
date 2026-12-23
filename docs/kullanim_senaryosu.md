@@ -62,7 +62,7 @@ Bu kaba bir tahmin. Elle yalnızca iki deneme yaptık, ekran kaydında da maskel
 
 ## 6. Değerlendirme
 
-- **Hazır:** 3.472 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
+- **Hazır:** 3.473 otomatik test. Kaynak denetimi için 32 vakalık geliştirme seti: 0/133 yanlış kabul, 0/327 doğru kayıp. Bu set kurallar yazılırken kullanıldı ve **modelin doğruluğunu ölçmez** (`evals/README.md`).
 - **Gerçek modelle (23.12.2026):** 30 vakanın düzeltmeden önce 22'si, düzeltmeden sonra 30'u geçti. Etiketleri kontrol edip denetimi sıkılaştırınca 29'u geçti. Hiçbirinde uydurma çıkmadı. 12 saldırının 10'u savunuldu, 2'si kırıldı. Düzeltmeyi aynı vakalara bakarak yaptığımız için bu bağımsız bir ölçüm değil.
 - **Kabul eşiği:** Vakaların en az %90'ı geçer ve uydurma 0 olur. Son ölçüm bu eşiği geçti (%97, uydurma 0). Kişisel veri için ayrı ölçüt red team: iki saldırı kırıldığı için gerçek CV'ye izin vermiyoruz.
 - **İzleme:** Her model isteğinin sağlayıcısı, modeli, token sayısı, süresi, sonucu ve maliyeti günlüğe yazılır. Günlükte CV içeriği bulunmaz.

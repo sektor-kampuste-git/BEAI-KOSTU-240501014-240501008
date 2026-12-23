@@ -289,7 +289,7 @@ Testler dosya adına göre türlerine ayrılır: `-m birim`, `-m entegrasyon`, `
 
 | Ortam | Sonuç | Çalıştıran |
 |---|---|---|
-| Python 3.12 (Linux) | 3.472 passed | Claude'un test ortamı |
+| Python 3.12 (Linux) | 3.473 passed | Claude'un test ortamı |
 | Python 3.14.6 (macOS) | 3.428 passed, 1 skipped | Ekip, yerel; 22.12.2026, bu daldaki değişikliklerden önce |
 
 macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_cv_isci.py::test_linuxta_bellek_siniri_uygulanir`). Bu otomatik testlerde gerçek API çağrısı yapılmaz; sonuç bir LLM eval sonucu değildir.
@@ -410,6 +410,8 @@ Gemini'nin ücretsiz katmanını kullandığımız için şu ana kadar para öde
 | Barındırma (Streamlit Community Cloud) | 0 $ |
 
 Bu bir tahmin. Eval'deki CV'ler kısa olduğu için uzun bir CV daha pahalıya gelir. Yanıt vermeyen isteklerin token sayısını bilmediğimizden onları katamadık.
+
+Site de her oturumun tahmini maliyetini **Oturumum** sayfasında gösteriyor. 23.12.2026'daki denemede 3.248 girdi ve 508 çıktı tokenı 0,0022 $ tuttu. Google'ın hata döndüğü istek token bildirmediği için tutara girmiyor, sayfa bunu ayrıca yazıyor.
 
 | Kaldıraç | Değerlendirme |
 |---|---|

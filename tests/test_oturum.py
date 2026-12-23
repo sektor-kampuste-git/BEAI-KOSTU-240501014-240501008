@@ -898,7 +898,7 @@ def test_birincil_ve_yedek_toplaminda_birimler_ayri_kalir(ikili):
     iste(yedekli(ikili, o))
     ozet = maliyet_ozeti(o.kullanim_kayitlari[0])
     assert (ozet.gercek_kredi, ozet.tahmini_usd, ozet.bilinmeyen) == (Decimal("0.002"), Decimal("0.0008"), 1)
-    assert ozet.metin().startswith("hesaplanamadı")
+    assert ozet.metin().endswith("maliyeti bilinmeyen 1 istek dahil değil")
 
 
 # --- İzin ---
