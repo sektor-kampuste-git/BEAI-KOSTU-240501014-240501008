@@ -9,7 +9,7 @@ import json
 import sys
 from pathlib import Path
 
-VARSAYILAN = Path(__file__).parent / "evals/model_eval/sonuclar/gemini-23aralik-v2.json"
+VARSAYILAN = Path(__file__).parent / "evals/model_eval/sonuclar/gemini-23aralik-v3.json"
 # Liste fiyatı (girdi, çıktı); 23.12.2026. https://ai.google.dev/gemini-api/docs/pricing
 FIYATLAR = {"gemini-3.5-flash-lite": (0.30, 2.50), "gemini-3.5-flash": (1.50, 9.00)}
 CIKTI_SINIRI = 16_000

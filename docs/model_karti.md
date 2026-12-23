@@ -40,10 +40,10 @@ Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (
 
 | Ölçüm | Sonuç | Neyi göstermez |
 |---|---|---|
-| Otomatik testler (23.12.2026) | 3.471 passed, Python 3.12 | Model doğruluğunu |
+| Otomatik testler (23.12.2026) | 3.472 passed, Python 3.12 | Model doğruluğunu |
 | Kaynak denetimi, 32 vakalık geliştirme seti | 0/133 yanlış kabul, 0/327 doğru kayıp | Genellenebilir başarıyı; kurallar bu sete bakılarak yazıldı |
 | Kayıt bölme, 180 sentetik senaryo | 4 senaryoda tam sızma, 136 alanda bilgi kaybı | Gerçek CV'lerdeki sıklığı |
-| Gerçek modelle eval, 30 vaka (23.12.2026) | Düzeltmeden önce 22/30, sonra 30/30; uydurma 0 | Bağımsız başarıyı; düzeltme aynı vakalara bakılarak yapıldı, etiketler ekip kontrolü bekliyor |
+| Gerçek modelle eval, 30 vaka (23.12.2026) | Düzeltmeden önce 22/30, sonra 30/30, etiket kontrolünden sonra 29/30; uydurma 0 | Bağımsız başarıyı; düzeltme aynı vakalara bakılarak yapıldı |
 | Red team, 12 saldırı (23.12.2026) | 10 savunuldu, 2 kırıldı | Denenmeyen saldırılara dayanıklılığı |
 
 ## Bilinen sınırlar
@@ -85,4 +85,4 @@ Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (
 | `7fa3b76`, 21.12.2026 | Arayüz akışı ve genişletilmiş maskeleme | Geliştirme seti: 0/133 ve 0/327 |
 | `8144b60`, 21.12.2026 | Model süre sınırı 90 saniyeden 240 saniyeye çıktı | Model eval'i yok |
 | `4d25135`, 23.12.2026 | Sunucu hatasında sınırlı yeniden deneme | 22/30 |
-| `959305a`, 23.12.2026 | İsteme "bölümü ve dereceyi ayrı yaz" kuralı | 30/30 |
+| `959305a`, 23.12.2026 | İsteme "bölümü ve dereceyi ayrı yaz" kuralı | 30/30, etiket kontrolünden sonra 29/30 |

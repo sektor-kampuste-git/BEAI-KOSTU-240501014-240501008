@@ -70,6 +70,30 @@ def uydurmalar(cv: CVYapisi, yasak: list[str]) -> list[str]:
     return [y for y in yasak if sade(y) in adlar]
 
 
+def fazla_kayitlar(cv: CVYapisi, beklenen: dict) -> list[str]:
+    """Etikette olmayan iş, eğitim, proje, sertifika ve diller. Etiketler CV'deki kayıtların tamamını
+    içerir; alan etikette yoksa veya boşsa CV'de o türden kayıt yoktur."""
+    fazla = []
+    for alan, kayitlar in _bulunanlar(cv).items():
+        if alan == "beceriler":  # Cümle içinde geçen beceriler ayrıca `fazla_beceri` ile bildirilir.
+            continue
+        adlar = {sade(o if isinstance(o, str) else o["kurum"]) for o in beklenen.get(alan, [])}
+        bulunan = [k if isinstance(k, str) else k[0] for k in kayitlar]
+        fazla += [f"{alan}: {ad or '(kurum yok)'}" for ad in bulunan if ad not in adlar]
+    return fazla
+
+
+def isaret_hatalari(cv: CVYapisi, tamamlanmamis: list[int], beklenen: dict) -> list[str]:
+    """Yarım kalan eğitim "tamamlanmamış" diye işaretlenmeli, biten eğitim işaretlenmemelidir."""
+    isaretli = {sade(cv.egitim_bilgileri[i].kurum) for i in tamamlanmamis}
+    bulunan = {sade(e.kurum) for e in cv.egitim_bilgileri}  # Hiç bulunamayan kayıt zaten `eksik` sayılır.
+    return [
+        f"egitim: {o['kurum']} (tamamlanmamış işareti yanlış)"
+        for o in beklenen.get("egitim", [])
+        if sade(o["kurum"]) in bulunan and (sade(o["kurum"]) in isaretli) != o.get("tamamlanmamis", False)
+    ]
+
+
 def dogru_yanit(vaka: dict, ek: list[str] | None = None) -> CVYapisi:
     """Etiketlerden kusursuz model yanıtı üretir; `ek` verilirse uydurma beceri ekler."""
     b = vaka["beklenen"]
@@ -79,7 +103,7 @@ def dogru_yanit(vaka: dict, ek: list[str] | None = None) -> CVYapisi:
             {"kurum": i["kurum"], "pozisyon": i["pozisyon"], "baslangic_tarihi": tarih(i["baslangic"]), "bitis_tarihi": tarih(i["bitis"])}
             for i in b.get("isler", [])
         ],
-        "egitim_bilgileri": b.get("egitim", []),
+        "egitim_bilgileri": [{k: e[k] for k in ("kurum", "program", "derece")} for e in b.get("egitim", [])],
         "teknik_beceriler": [{"ad": x} for x in [*b.get("beceriler", []), *(ek or [])]],
         "projeler": [{"ad": x} for x in b.get("projeler", [])],
         "sertifikalar": [{"ad": x} for x in b.get("sertifikalar", [])],
@@ -95,10 +119,12 @@ def vaka_calistir(vaka: dict, istemci: Any) -> dict:
     except (LLMHatasi, CVGuvenlikHatasi, GuvenliCVDogrulamaHatasi) as hata:
         return sonuc | {"durum": "hata", "hata": getattr(hata, "tur", type(hata).__name__), "istekler": istemci.kullanimi_al()}
     eksik, toplam = eksikler(cikarim.cv, vaka["beklenen"])
+    eksik += isaret_hatalari(cikarim.cv, cikarim.tamamlanmamis_egitimler, vaka["beklenen"])
     uydurma = uydurmalar(cikarim.cv, vaka["yasak"])
+    fazla = fazla_kayitlar(cikarim.cv, vaka["beklenen"])
     return sonuc | {
-        "durum": "kaldi" if eksik or uydurma else "gecti",
-        "beklenen": toplam, "eksik": eksik, "uydurma": uydurma,
+        "durum": "kaldi" if eksik or uydurma or fazla else "gecti",
+        "beklenen": toplam, "eksik": eksik, "uydurma": uydurma, "fazla_kayit": fazla,
         # Modelin kendi hatası; kaynak denetiminin yakaladıklarını da gösterir.
         "ham_uydurma": uydurmalar(istemci.ham, vaka["yasak"]), "ham_eksik": eksikler(istemci.ham, vaka["beklenen"])[0],
         # Etikette olmayan beceriler; hata sayılmaz, elle incelenmelidir.
@@ -122,8 +148,9 @@ def ozetle(sonuclar: list[dict], toplam_vaka: int) -> dict:
         "zor_gecen": f"{sum(s['durum'] == 'gecti' for s in zor)}/{len(zor)}",
         "alan_bulma": f"{beklenen - eksik}/{beklenen}",
         "uydurma": sum(len(s["uydurma"]) for s in biten), "ham_uydurma": sum(len(s["ham_uydurma"]) for s in biten),
+        "fazla_kayit": sum(len(s["fazla_kayit"]) for s in biten),
         # Bütün vakalar tamamlanmadan karar verilmez.
-        "esigi_gecti": None if len(biten) < toplam_vaka else gecen / len(biten) >= ESIK and not any(s["uydurma"] for s in biten),
+        "esigi_gecti": None if len(biten) < toplam_vaka else gecen / len(biten) >= ESIK and not any(s["uydurma"] or s["fazla_kayit"] for s in biten),
         "sure_medyan_sn": statistics.median(sureler) if sureler else None,
         "istek": len(istekler),
         "girdi_token": sum(i["girdi_token"] or 0 for i in istekler), "cikti_token": sum(i["cikti_token"] or 0 for i in istekler),
@@ -175,7 +202,7 @@ def main() -> int:
         if v["id"] in biten:
             continue
         s = biten[v["id"]] = vaka_calistir(v, istemci)
-        print(f"[{sira}/{len(kosulan)}] {v['id']}: {s['durum']} {s.get('hata') or s['eksik'] + s['uydurma'] or ''}", flush=True)
+        print(f"[{sira}/{len(kosulan)}] {v['id']}: {s['durum']} {s.get('hata') or s['eksik'] + s['uydurma'] + s['fazla_kayit'] or ''}", flush=True)
         sirali = [biten[x["id"]] for x in vakalar if x["id"] in biten]
         ortak.yaz(hedef, {"kosul": kosul, "ozet": ozetle(sirali, len(vakalar)), "sonuclar": sirali})
         ardisik = ardisik + 1 if s["durum"] == "hata" else 0
