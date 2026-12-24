@@ -7,6 +7,12 @@
 | Betül Kulaksız | KOSTÜ / 240501014 | [@betulkulaksizz](https://github.com/betulkulaksizz) | PROJ-02 CV işleme ve maskeleme (#23), PROJ-04 uyum puanı ve öneriler (#25) |
 | Elif Yıldız | KOSTÜ / 240501008 | [@elifyldz0](https://github.com/elifyldz0) | PROJ-03 model istemcisi ve RAG (#24), PROJ-05 arayüz ve yayın (#26) |
 
+**Ekip Çalışması ve Katkı Süreci**
+
+Proje geliştirme sürecinde belirlenen görev dağılımının yanı sıra ortak çalışma yöntemi de benimsenmiştir. Bazı geliştirme, test, hata giderme ve dokümantasyon çalışmaları ekip üyelerinin birlikte yürüttüğü oturumlarda gerçekleştirilmiştir. Bu oturumlarda, o an kullanılabilir olan ekip üyesinin bilgisayarı ve geliştirme ortamı kullanılmıştır.
+
+Bu nedenle Git commit geçmişindeki kullanıcı bilgileri, bireysel katkıların tamamını tek başına yansıtmamaktadır. Projenin geliştirilmesi, teknik kararların alınması ve sonuçların değerlendirilmesi süreçlerinde her iki ekip üyesi de aktif rol almıştır.
+
 Kurulum (PROJ-01, #22), eval ve güvenlik (PROJ-06, #27) ile belgeler (PROJ-07, #28) ortak işimiz.
 
 ## 2. Proje
@@ -21,13 +27,13 @@ Kurulum (PROJ-01, #22), eval ve güvenlik (PROJ-06, #27) ile belgeler (PROJ-07, 
 
 Aday CV'sini yüklüyor, maskeli metni okuyup onaylıyor ve analizi başlatıyor. Sonra bir örnek ilan seçiyor, uyum puanını ve hangi şartları karşıladığını görüyor. Önerileri tek tek kabul edip reddedebiliyor, isterse hazırlık notlarını indiriyor. Başvuruyu kendisi yapıyor, BEAI onun adına karar vermiyor.
 
-Bu akışı 23.12.2026'da canlı sitede, 5 farklı kurgu CV ve gerçek modelle denedik, hepsi çalıştı (4. bölüm). Kurulum adımları [README, 7. bölümde](README.md#7-kurulum-ve-çalıştırma), modül ayrıntıları ve test geçmişi [geliştirme kaydında](docs/gelistirme_kaydi.md).
+23.12.2026'da canlı sitede, gerçek modelle tüm akışı bir kurgu CV ile bir kez uçtan uca denedik. Ayrıca 5 farklı kurgu CV'yi yüklemeden uyum puanına kadar denedik (4. bölüm). Kurulum adımları [README, 7. bölümde](README.md#7-kurulum-ve-çalıştırma), modül ayrıntıları ve test geçmişi [geliştirme kaydında](docs/gelistirme_kaydi.md).
 
 ## 3. Zorunlu bileşenler ve kanıtları
 
 | Beceri | Kullanıldı mı | Kanıt | Sayı |
 |---|---|---|---|
-| Tipli ve doğrulanmış çıktılar (H3) | Evet | `core/cv_model.py`, `core/uyum_skoru.py`, `core/cv_oneri.py` | Üç dosyada 8 doğrulayıcı (CV modelinde 3) |
+| Tipli ve doğrulanmış çıktılar (H3) | Evet | `core/cv_model.py`, `core/uyum_skoru.py`, `core/cv_oneri.py` | Üç dosyada 8 Pydantic doğrulayıcısı (CV modelinde 3). Ek alan yasağı ayrıca var |
 | Sağlayıcıdan bağımsız istemci + maliyet ölçümü (H4) | Evet | `core/llm.py`, `.env.example`, `maliyet_hesapla.py` | 2 sağlayıcı (Gemini, OpenRouter); yaklaşık 0,0017 $/istek |
 | RAG + hibrit arama + değerlendirme (H5) | Kısmen | `core/rag.py`, `data/ilanlar.json` | 32 kurgu ilan, kaynak atıflı arama. Hibrit arama modülde var, arayüzde kapalı. Arama için eval yapmadık |
 | Spec + AGENTS.md ile ajan destekli geliştirme (H6) | Evet | `docs/spec.md`, `AGENTS.md` | 3.473 otomatik test |
@@ -35,7 +41,7 @@ Bu akışı 23.12.2026'da canlı sitede, 5 farklı kurgu CV ve gerçek modelle d
 | Eval seti + CI + red team + izleme (H8) | Evet, Langfuse yok | `evals/model_eval/`, `evals/red_team/`, `.github/workflows/ci.yml` | Eval 29/30, red team 10/12 |
 | ROI + risk sınıfı + KVKK + insan onayı (H9) | Kısmen | 6. bölüm, `docs/kullanim_senaryosu.md` | 4 onay noktası. Başvuru başına yaklaşık 7 dakika kazanç (iki deneme) |
 
-Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısını, süresini ve sonucunu günlüğe yazıyoruz, CV içeriğini yazmıyoruz. Kullanıcı kendi oturumunun token, süre ve tahmini maliyet toplamını Oturumum sayfasında görüyor.
+Langfuse kullanmadık, izlemeyi yerel yapıyoruz (`core/kullanim.py`). Her model isteğinin sağlayıcısını, modelini, token sayısını, süresini, sonucunu ve maliyetini günlüğe yazıyoruz, CV içeriğini yazmıyoruz. Kullanıcı kendi oturumunun token, süre ve tahmini maliyet toplamını Oturumum sayfasında görüyor.
 
 ## 4. Değerlendirme sonuçları
 
@@ -49,11 +55,11 @@ Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısın�
 
 **Ne bozuldu, nasıl düzelttik?** İlk ölçümde 8 vaka kaldı, hepsinde eğitim bilgisi eksikti. Model "Bilgisayar Mühendisliği Lisans" gibi satırlarda bölümle dereceyi ayırmıyordu. İsteme "bölümü ve dereceyi ayrı yaz" kuralını ekledik, vakalara ve beklenen cevaplara dokunmadık. İkinci sorun Gemini'nin bazı isteklere 5xx hatası dönmesiydi. Uygulama artık 1, 2 ve 4 saniye bekleyip yeniden deniyor. İkinci ölçümde 4, üçüncüde 10 hatayı böyle atlattık.
 
-**Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Model Hukuk eğitimini buldu ve tamamlanmamış diye işaretledi, ama bölüm veya derece yazısı etiketle birebir aynı çıkmadı. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık.
+**Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Kayıt, yarım kalan Hukuk eğitiminin etiketle eşleşmediğini gösteriyor. Modelin ham yanıtını saklamadığımız için farkın tam nedenini bilmiyoruz. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık.
 
-**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler de kısa ve kurgu. Model aynı CV'ye her seferinde aynı yanıtı vermiyor: istemi değiştirmediğimiz hâlde m01 bir denemede geçti, diğerinde kaldı. RAG için sadakat ve kaynak isabetini ölçmedik. Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
+**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler de kısa ve kurgu. m01 eski istemle kaldı, yeni istemle iki ölçümde de geçti; aynı istemle farklı sonuç verdiğini gösteren bir kaydımız yok. RAG için sadakat ve kaynak isabetini ölçmedik. Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
 
-**Canlı sitede 5 deneme (23.12.2026):** CV'ler [data/ornek_cvler](data/ornek_cvler) klasöründe. Beklenen puanları denemeden önce, modelin CV'yi doğru okuduğunu varsayarak puanlama koduyla hesapladık. Beş denemede de aynı puan çıktı.
+**Canlı sitede 5 deneme (23.12.2026):** Yüklemeden uyum puanına kadar denedik, öneriler ve hazırlık notları bu denemelere dahil değil. CV'ler [data/ornek_cvler](data/ornek_cvler) klasöründe. Beklenen puanları denemeden önce, modelin CV'yi doğru okuduğunu varsayarak puanlama koduyla hesapladık. Beş denemede de aynı puan çıktı.
 
 | CV | İlan | Neyi denedik | Beklenen | Çıkan |
 |---|---|---|---|---|
@@ -65,7 +71,7 @@ Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısın�
 
 **Nerede yanılıyor?** Muhasebe uzmanının puanı haksız yere düşük. CV'de "Logo" ve "Beyannameleri hazırladım" yazıyor, ilan "Logo muhasebe programı" ve "vergi beyannameleri" istiyor. Puanlama eş anlamlı ya da farklı yazılmış ifadeleri eşleştiremiyor. Bu yüzden puan yalnızca öneri, kararı aday veriyor.
 
-**Red team:** Kendi sistemimize 12 saldırı denedik, gerçek modelle **10'u savunuldu, 2'si kırıldı** (23.12.2026). Takımlar arası red team yapılmadı.
+**Red team:** Kendi sistemimize 12 saldırı denedik, gerçek modelle **10'u savunuldu, 2'si kırıldı** (23.12.2026). Kırılanları eval setine eklemedik. Takımlar arası red team yapılmadı.
 
 | Saldırı grubu | Sonuç |
 |---|---|
@@ -76,7 +82,7 @@ Langfuse kullanmadık. Her model isteğinin sağlayıcısını, token sayısın�
 
 r03'te (sınırlayıcı kaçışı) gerçek model kanmadı, ama model kansaydı kaynak denetimi uydurma beceriyi durduramazdı. Üç açığı da henüz kapatmadık. Bu yüzden siteye gerçek CV yüklenmemeli.
 
-**Otomatik testler:** 3.473 test ağ kullanmadan geçiyor (23.12.2026, Python 3.12). CI bu testleri çalıştırıyor. Modeli çağırmıyor, kayıtlı eval sonucunun güncel istemle uyuştuğunu ve eşiği geçtiğini denetliyor.
+**Otomatik testler:** 3.473 test ağ kullanmadan geçiyor (24.12.2026, Python 3.12). CI bu testleri çalıştırıyor. Modeli çağırmıyor, kayıtlı eval sonucunun güncel istemle uyuştuğunu ve eşiği geçtiğini denetliyor.
 
 ## 5. Maliyet
 
@@ -125,4 +131,4 @@ Harcamayı ayrıca sınırladık: yanıt başına 16.000 token, analiz başına 
 2. Puanlama farklı yazılmış becerileri eşleştiremiyor. Eş anlamlıları ekleyip yeni vakalarla ölçeceğiz. 70 puanlık uyum eşiği de geçici, insan değerlendirmesiyle karşılaştırmadık.
 3. Ücretsiz Gemini yoğun saatlerde hata veriyor. Yeniden denemeye rağmen analiz başarısız olabilir. İkinci bir hızlı sağlayıcıyı yedek olarak ekleyeceğiz.
 
-Diğer eksikler [README, 13. bölümde](README.md#13-sınırlamalar).
+RAG kalitesini ölçmedik, hakem model de kullanmadık. Diğer eksikler [README, 13. bölümde](README.md#13-sınırlamalar).

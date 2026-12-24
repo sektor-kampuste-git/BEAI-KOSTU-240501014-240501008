@@ -50,7 +50,7 @@ Kişisel veri güvenliği harici model çağrısından
 
 ### 3.3 Yapay Zeka Katmanı
 
-PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrimdışı mock testlerine ek olarak OpenRouter (`openrouter/free`) ve Gemini (`gemini-flash-lite-latest`, `gemini-embedding-001`) ile tek seferlik canlı API testleri yapıldı: CV çıkarımı, sentetik (ILN-001) ve manuel (MAN-b36b0524224d) ilan gereksinimi çıkarımı, embedding ve hibrit arama başarılı. Bu testler canlı uygulama demosu değildir. CV çıkarımı PROJ-05'te arayüze bağlandı; arayüz üzerinden gerçek modelle test henüz tamamlanmadı. Bu modeller dinamik olduğundan sonuçlar tekrarlanabilir değildir; eval için sabit sürümlü model seçilmelidir.
+PROJ-03 kapsamında uygulanan modüller: core/llm.py, core/cv_analiz.py. Çevrimdışı mock testlerine ek olarak OpenRouter (`openrouter/free`) ve Gemini (`gemini-flash-lite-latest`, `gemini-embedding-001`) ile tek seferlik canlı API testleri yapıldı: CV çıkarımı, sentetik (ILN-001) ve manuel (MAN-b36b0524224d) ilan gereksinimi çıkarımı, embedding ve hibrit arama başarılı. Bu testler canlı uygulama demosu değildir. CV çıkarımı PROJ-05'te arayüze bağlandı; tüm akış 23.12.2026'da canlı sitede `gemini-3.5-flash-lite` ile bir kez uçtan uca, 5 kurgu CV ile de uyum puanına kadar denendi. Bu modeller dinamik olduğundan sonuçlar tekrarlanabilir değildir; eval için sabit sürümlü model seçilmelidir.
 
 Özellikler:
 
@@ -81,7 +81,7 @@ Embedding yoksa veya hata verirse arama seyrek moda düşer.
 Arayüzde yalnızca yerel seyrek arama kullanılır ve ilan indeksi
 `st.cache_resource` ile önbellekte tutulur (PROJ-05).
 Embedding modeli ve arama parametreleri henüz eval ile
-karşılaştırılmadı; ölçümler PROJ-06 kapsamında yapılacaktır.
+karşılaştırılmadı; PROJ-06 kapsamında planlanan bu ölçüm yapılmadı.
 
 ### 3.5 Uyum ve Öneri Katmanı
 
@@ -226,6 +226,13 @@ PROJ-02 kapsamında uygulanan dosya işleme sınırları:
 - Token, maliyet ve performans ölçümleri
 - Tarihli ve doğrulanabilir değerlendirme sonuçları
 
+Karşılanmayan veya kısmen karşılanan hedefler (24.12.2026):
+
+- Uçtan uca senaryo: tüm akış canlı sitede 1 CV ile, uyum puanına kadar 5 CV ile denendi.
+- Hakem model kullanılmadı, kalibrasyonu yapılmadı; eval etiketle birebir karşılaştırır.
+- Kaynak doğruluğu (RAG) ve öneri doğruluğu ölçülmedi.
+- 70 puanlık uyum eşiği ve ağırlıklar kalibre edilmedi.
+
 Değerlendirme verileri kişisel veri içermemelidir.
 Gerçek anonimleştirilmiş ve sentetik veri kullanımı,
 ders gereksinimleri doğrultusunda netleştirilecektir.
@@ -246,7 +253,7 @@ ders gereksinimleri doğrultusunda netleştirilecektir.
 | Test | pytest |
 | Sentetik test verisi | Faker |
 | CI | GitHub Actions |
-| Planlanan yayın ortamı | Streamlit Community Cloud |
+| Yayın ortamı | Streamlit Community Cloud (yayında) |
 
 ## 9. Görev Dağılımı
 
@@ -288,7 +295,8 @@ Projenin tamamlanması için:
 ## 12. Belge Durumu
 
 Bu belge PROJ-01 kapsamında hazırlanmış, PROJ-04
-sonrasında (06.12.2026) ve PROJ-05 sırasında (21.12.2026) güncellenmiştir.
+sonrasında (06.12.2026) ve PROJ-05 sırasında (21.12.2026) güncellenmiştir. 24.12.2026'da
+test ve yayın durumları güncellendi; başlangıç hedefleri değiştirilmedi.
 
 Planlanan özellikler tamamlanmış işlevler olarak
 değerlendirilmemelidir. Teknik kararlar ilgili
