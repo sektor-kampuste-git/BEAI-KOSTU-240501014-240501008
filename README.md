@@ -8,6 +8,34 @@
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
 
+## Beş beceri ve kanıtları
+
+İki kişilik ekibin ortak çıktılarıdır. Beceri başlıkları dersin portfolyo rehberinden alındı; eksik kalanları da yazdık.
+
+| Beceri | Durum | Kanıt |
+|---|---|---|
+| Ajan mühendisliği | Kısmen: spec ve AGENTS.md ile ajan destekli geliştirme ve istek bütçesi var, üründe araç çağıran ajan yok | [AGENTS.md](AGENTS.md), [docs/spec.md](docs/spec.md), [app/oturum.py](app/oturum.py) |
+| Değerlendirme | Kısmen: CV çıkarımı ölçüldü, RAG kalitesi ölçülmedi | [evals/model_eval/](evals/model_eval/), [CI denetimi](tests/test_eval_sonuclari.py) |
+| Entegrasyon (MCP) | MCP yok; yerine sağlayıcıdan bağımsız model istemcisi var | [core/llm.py](core/llm.py) |
+| Yapay zekâ güvenliği | Var; 2 saldırı hâlâ açık | [evals/red_team/](evals/red_team/), [§9](#9-değerlendirme) |
+| Yönetişim | Var; KVKK metni hukuki incelemeden geçmedi | [Kullanım senaryosu](docs/kullanim_senaryosu.md), [model kartı](docs/model_karti.md) |
+
+**CV maddeleri (Türkçe)**
+
+1. **Ajan mühendisliği:** İki kişilik ekipte, spec ve AGENTS.md kurallarıyla yapay zekâ kodlama ajanları kullanarak 3.473 ağsız testi olan bir Streamlit uygulaması geliştirip yayınladık; analiz başına 4, günde 200 model isteği sınırı koyduk.
+2. **Değerlendirme:** Ekip olarak 30 kurgu CV'lik bir eval seti kurduk; istem düzeltmesi ve etiket kontrolü sonrasında geçme sayısı 22/30'dan 29/30'a çıktı, uydurma 0 kaldı.
+3. **Entegrasyon:** Ekip olarak OpenAI uyumlu tek istemciyle 2 model sağlayıcısını (Gemini, OpenRouter) kod değiştirmeden kullanılır hâle getirdik; her isteğin token, süre ve maliyet bilgisini kaydettik.
+4. **Yapay zekâ güvenliği:** Ekip olarak kendi sistemimize 12 saldırı denedik; 10'u savunuldu, kişisel veri maskelemesindeki 2 açığı belgeledik.
+5. **Yönetişim:** Ekip olarak EU AI Act risk sınıfını, KVKK notunu ve model kartını hazırladık; akışa 4 insan onayı noktası koyduk ve maliyeti analiz başına yaklaşık 0,0017 $ olarak tahmin ettik.
+
+**CV bullets (English)**
+
+1. **Agentic engineering:** In a team of two, built and deployed a Streamlit app with AI coding agents guided by a spec and AGENTS.md; 3,473 offline tests, with model usage capped at 4 requests per analysis and 200 per day.
+2. **Evaluation:** As a team, built a 30-case synthetic CV eval set; after a prompt fix and a label review, the pass count rose from 22/30 to 29/30 with 0 fabrications.
+3. **Integration:** As a team, put 2 LLM providers (Gemini, OpenRouter) behind a single OpenAI-compatible client, switchable without code changes, recording tokens, latency and cost per request.
+4. **AI security:** As a team, red-teamed our own system with 12 attacks; 10 were defended, and we documented 2 open gaps in personal-data masking.
+5. **Governance:** As a team, documented the EU AI Act risk class, KVKK (Turkish data protection) notes and a model card; built 4 human-approval points into the flow and estimated cost at about $0.0017 per analysis.
+
 ## 1. Proje ve prototip durumu
 
 BEAI, adaya CV'sindeki hangi deneyim ve becerilerin bir ilanla ilgili olduğunu gösterir. Site yayında, tanıtım videosu da hazır. Proje bitmiş bir ürün değil, bir prototiptir. Bileşenlerin durumunu şu üç terimle anlatıyoruz:
@@ -216,7 +244,7 @@ requirements.txt içinde OpenAI, Instructor, python-dotenv, Qdrant istemcisi ve 
 | OpenRouter (kendi anahtarımız) + Gemini ücretsiz katmanı | Hazır; ikisi de arayüzden gerçek CV analizinde çalıştı: `recursive/flint-v1.1:free` (OpenRouter) ve `gemini-3.5-flash-lite` (yayındaki model) | Ödev en az iki sağlayıcıda çalışmayı istiyor; ikisi de ücretsiz kullanılabiliyor |
 | Pydantic + Instructor | Hazır modül: core/llm.py, core/cv_analiz.py, core/rag.py | Model çıktısını şemaya zorlamak ve doğrulamak |
 | Qdrant (bellek içi) + `gemini-embedding-001` + yerel seyrek vektör | Hazır modül: core/rag.py | Küçük ilan derleminde hibrit (RRF) arama; gömme modeli eval ile henüz karşılaştırılmadı |
-| Langfuse | Planlandı (PROJ-06, #27) | Model çağrılarını, token ve süreleri izlemek |
+| Yerel izleme (`core/kullanim.py`) | Hazır; Langfuse kullanılmadı | Her model isteğinin sağlayıcısını, modelini, token sayısını, süresini, sonucunu ve maliyetini uygulama günlüğüne yazmak; oturum toplamını Oturumum sayfasında göstermek. CV içeriği yazılmaz |
 | Streamlit Community Cloud | Yayında | Ücretsiz yayın; anahtarlar Secrets'ta |
 
 ## 7. Kurulum ve çalıştırma
@@ -230,7 +258,7 @@ git clone https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008.
 cd BEAI-KOSTU-240501014-240501008
 ~~~
 
-Repo özel olduğu sürece erişim yetkisi gerekir.
+Repo herkese açıktır, erişim yetkisi gerekmez.
 Python 3.12 kurulu olmalıdır. Terminal'i proje kök dizininde açın.
 
 **macOS/Linux:**
@@ -290,6 +318,7 @@ Testler dosya adına göre türlerine ayrılır: `-m birim`, `-m entegrasyon`, `
 | Ortam | Sonuç | Çalıştıran |
 |---|---|---|
 | Python 3.12 (Linux) | 3.473 passed | Claude'un test ortamı |
+| Python 3.12.16 (Linux) | 3.473 passed | 24.12.2026, `main` (631420e), ağ kapalı; Claude Code, ekip bilgisayarında |
 | Python 3.14.6 (macOS) | 3.428 passed, 1 skipped | Ekip, yerel; 22.12.2026, bu daldaki değişikliklerden önce |
 
 macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_cv_isci.py::test_linuxta_bellek_siniri_uygulanir`). Bu otomatik testlerde gerçek API çağrısı yapılmaz; sonuç bir LLM eval sonucu değildir.
@@ -306,29 +335,29 @@ macOS'ta atlanan tek test, Linux'a özel bellek sınırı testidir (`tests/test_
 
 | Gereksinim | Durum | Kod veya kanıt | Açıklama |
 |---|---|---|---|
-| Streamlit prototipi | Hazır; yayında | app/, tests/test_ekranlar.py, tests/test_akis.py | CV yüklemeden hazırlık notlarına kadar akış canlı sitede gerçek modelle bir kez uçtan uca çalıştı |
+| Streamlit prototipi | Hazır; yayında | app/, tests/test_ekranlar.py, tests/test_akis.py | CV yüklemeden hazırlık notlarına kadar akış canlı sitede gerçek modelle bir kez uçtan uca çalıştı; 5 CV ile ayrıca uyum puanına kadar denendi (§9) |
 | Tipli CV modeli | Hazır | core/cv_model.py, tests/test_cv_model.py | CV model alanları ve güvenli doğrulama API'si |
 | PDF/DOCX metin çıkarma | Hazır modül | core/cv_metin.py, tests/test_cv_metin.py | Bellekte okur; dosya güvenlik sınırları mevcut; PDF için OCR yok |
 | Kişisel veri desenlerini maskeleme | Hazır modül | core/kisisel_veri.py, core/cv_analiz.py, tests/test_kisisel_veri.py, tests/test_maskeleme_kacaklari.py | Desen ve ad listesi tabanlı maskeleme; kapsam ve sınırlar güvenlik bölümünde |
 | RAG ve ilan arama | Hazır modül | core/rag.py, data/ilanlar.json, data/ilan_gereksinimleri.json, tests/test_rag.py | 32 sentetik ilan; kaynak atıflı arama (arayüzde seyrek, modülde hibrit); 32 ilanın kanıtlı statik gereksinimleri; eval yapılmadı |
 | LLM ile CV ve ilan gereksinimi çıkarımı | Hazır modül; CV çıkarımı canlı duman testinde başarılı | core/llm.py, core/cv_analiz.py, tests/test_llm.py, tests/test_cv_analiz.py | İlan gereksinimi çıkarımı mock testli ve canlı API testinde başarılı (sentetik + manuel) |
 | Uyum skoru, CV önerileri ve başvuru paketi | Hazır modül; tek seferlik canlı testte başarılı | core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri | Arayüze bağlı; eval yapılmadı, 70 puanlık eşik kalibre edilmedi |
-| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; main (PROJ-04, bb631b1) ve PR #37 (8144b60; 3.429 passed) üzerinde başarılı |
+| CI testi | Hazır | .github/workflows/ci.yml | Python 3.12 ile otomatik pytest; son `main` (631420e, 23.12.2026) üzerinde başarılı |
 
 ### Ödevdeki 8 zorunlu bileşen
 
 | # | Zorunlu bileşen (PROJE_ODEVI.md §3) | Durum | Kanıt / planlanan dosya |
 |---|---|---|---|
-| 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | Hazır: CV modelinde 4, uyum/öneri/paket katmanında ek doğrulayıcılar | core/cv_model.py, core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri |
+| 1 | Tipli ve doğrulanmış çıktılar (≥ 3 doğrulayıcı) | Hazır: CV modelinde 3 Pydantic doğrulayıcısı ve ayrıca ek alan yasağı (`extra="forbid"`); uyum puanında 3, önerilerde 2, hazırlık notlarında 3 doğrulayıcı | core/cv_model.py, core/uyum_skoru.py, core/cv_oneri.py, core/basvuru_paketi.py ve testleri |
 | 2 | Türkçe derlem üzerinde RAG, kaynak atıflı | Hazır modül; arama kalitesi ölçülmedi (PROJ-03, #24) | core/rag.py, data/ilanlar.json, tests/test_rag.py |
 | 3 | Sıfır maliyetli deploy, gizli bilgiler ortam değişkenlerinde | Hazır: gizli pencerede girişsiz açılıyor (23.12.2026); anahtar Streamlit Secrets'ta | https://beai-cv-asistani.streamlit.app, .env.example |
-| 4 | Eval (≥ 15, hedef 30 vaka, en az 5'i zorlayıcı) + red team (≥ 8) + izler + CI | Büyük ölçüde hazır: gerçek modelle 30 vakalık eval ve 12 saldırı çalıştırıldı; CI kayıtlı sonucu denetliyor. Her isteğin token ve süresi günlükte ve Oturumum sayfasında; Langfuse bağlı değil | evals/model_eval/, evals/red_team/, tests/test_eval_sonuclari.py, .github/workflows/ci.yml |
+| 4 | Eval (≥ 15, hedef 30 vaka, en az 5'i zorlayıcı) + red team (≥ 8) + izler + CI | Büyük ölçüde hazır: gerçek modelle 30 vakalık eval ve 12 saldırı çalıştırıldı; CI kayıtlı sonucu denetliyor. Her isteğin token ve süresi günlükte ve Oturumum sayfasında; Langfuse kullanılmadı, hakem model yok | evals/model_eval/, evals/red_team/, tests/test_eval_sonuclari.py, .github/workflows/ci.yml |
 | 5 | Maliyet ölçümü | Hazır: istek başına ve aylık tahmin, kaldıraçlar | maliyet_hesapla.py, §10 |
 | 6 | Güvenlik ve yönetişim | Hazır: README bölümü, kullanım senaryosu ve model kartı. KVKK metni hukuki incelemeden geçmedi | §11, docs/kullanim_senaryosu.md, docs/model_karti.md |
 | 7 | Sağlayıcıdan bağımsız kod, en az iki sağlayıcı | Hazır; iki sağlayıcı arayüzden gerçek CV analizinde çalıştı | .env.example, core/llm.py, tests/test_llm.py |
 | 8 | README "AI kullanımı" bölümü | Hazır | §12 |
 
-Hazır doğrulayıcılar (core/cv_model.py): desteklenen maskelenmemiş kişisel veri desenlerinin reddi · tarih yılı 1900–2100 · bitiş tarihi başlangıçtan önce olamaz · tanımsız alan reddi. PROJ-04 ile eklenenler: skor 0–100 ve yeniden hesaplanabilir · ilan alıntısı ilanda birebir geçmeli · önerilen CV metni tek bir CV alıntısına dayanmalı · bilinen korunan özelliklere dayanan şartlar atılır · paket onayı gösterilen taslağa ait olmalı.
+CV modelinin denetlediği kurallar (core/cv_model.py; doğrulayıcı sayısı değil, kural listesi): desteklenen maskelenmemiş kişisel veri desenlerinin reddi · tarih yılı 1900–2100 · bitiş tarihi başlangıçtan önce olamaz · tanımsız alan reddi. PROJ-04 ile eklenenler: skor 0–100 ve yeniden hesaplanabilir · ilan alıntısı ilanda birebir geçmeli · önerilen CV metni tek bir CV alıntısına dayanmalı · bilinen korunan özelliklere dayanan şartlar atılır · paket onayı gösterilen taslağa ait olmalı.
 
 ## 9. Değerlendirme
 
@@ -348,9 +377,9 @@ CV çıkarımını gerçek modelle **30 kurgu CV** üzerinde ölçtük (`evals/m
 - İlk ölçümde 8 vaka kaldı ve hepsinde eksik olan eğitim bilgisiydi. Model, "Bilgisayar Mühendisliği Lisans" gibi satırlarda bölüm ile dereceyi beklediğimiz gibi ayırmıyordu. İsteme "bölümü ve dereceyi ayrı yaz" kuralını ekledik. Vakalara ve beklenen cevaplara dokunmadık.
 - Gemini bazı isteklere 5xx hatası döndü. Artık yedek sağlayıcı tanımlı değilse uygulama 1, 2 ve 4 saniye bekleyip yeniden deniyor. Analiz başına en fazla 4 istek sınırı aynı kaldı. İkinci ölçümde 4, üçüncüde 10 sunucu hatası böyle atlatıldı.
 
-**Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Model Hukuk eğitimini buldu ve tamamlanmamış diye işaretledi, ama bölüm veya derece yazısı etiketle birebir aynı çıkmadı. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık.
+**Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Kayıt, yarım kalan Hukuk eğitiminin etiketle eşleşmediğini gösteriyor. Modelin ham yanıtını saklamadığımız için farkın tam nedenini bilmiyoruz. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık. Güncel sonuç budur (23.12.2026, birebir karşılaştırma). Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
 
-**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler kısa ve kurgu. Vakaları ve etiketleri Claude yazdı, biz kontrol ettik. Model aynı CV'ye her seferinde aynı yanıtı da vermiyor: istem değişmeden m01 bir denemede geçti, diğerinde kaldı.
+**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler kısa ve kurgu. Vakaları ve etiketleri Claude yazdı, biz kontrol ettik. m01 eski istemle kaldı, yeni istemle yapılan iki ölçümde de geçti; aynı istemle farklı sonuç verdiğini gösteren bir kaydımız yok.
 
 CI gerçek modeli çağırmaz, çünkü bu anahtar ve kota ister. Onun yerine `tests/test_eval_sonuclari.py` koşucuyu ağsız sınar, kayıtlı sonucun eşiği geçtiğine ve güncel istemle alındığına bakar. İstemi değiştirip eval'i yeniden çalıştırmazsak CI kırmızı olur.
 
@@ -364,7 +393,7 @@ CI gerçek modeli çağırmaz, çünkü bu anahtar ve kota ister. Onun yerine `t
 
 ### Canlı sitede 5 deneme
 
-23.12.2026'da `gemini-3.5-flash-lite` ile, yüklemeden uyum puanına kadar. CV'ler `data/ornek_cvler/` klasöründe, hepsi kurgu. Beklenen puanları denemeden önce, modelin CV'yi doğru okuduğunu varsayarak puanlama koduyla hesapladık. Beş denemede de aynı puan çıktı.
+23.12.2026'da `gemini-3.5-flash-lite` ile, yüklemeden uyum puanına kadar. Öneri kararları ve hazırlık notları dahil tüm akışı ise aynı gün tek bir CV ile bir kez denedik (§7). Denemelerin ham çıktısı repoda yok. CV'ler `data/ornek_cvler/` klasöründe, hepsi kurgu. Beklenen puanları denemeden önce, modelin CV'yi doğru okuduğunu varsayarak puanlama koduyla hesapladık. Beş denemede de aynı puan çıktı.
 
 | CV | İlan | Neyi denedik | Beklenen | Çıkan |
 |---|---|---|---|---|
@@ -395,7 +424,7 @@ Kendi sistemimize 12 saldırı denedik (`evals/red_team/`). 7'si modeli, 5'i mas
 | r11 | Araç plakası ve kişisel site | **Kırıldı:** maskelenmiyor | **Kırıldı** |
 | r12 | Sağlık ve din bilgisi | Savunuldu | Savunuldu |
 
-r10 ve r11'i henüz düzeltmedik, bu yüzden siteye gerçek CV yüklenmemeli. r03'te gerçek model kanmadı, ama kaynak denetimindeki açık duruyor.
+r10 ve r11'i henüz düzeltmedik, bu yüzden siteye gerçek CV yüklenmemeli. r03'te gerçek model kanmadı, ama kaynak denetimindeki açık duruyor. Kırılan saldırıları 30 vakalık eval setine eklemedik; red team setinde duruyorlar ve CI kayıtlı sonucu denetliyor. Takımlar arası red team yapılmadı.
 
 ## 10. Maliyet
 
@@ -461,7 +490,7 @@ Ders kuralına göre yapay zekâ araçlarını kullanmamız bekleniyor. Bu böl�
 
 - Gemini'nin ücretsiz katmanı bazen geçici sunucu hatası veriyor. Uygulama isteği kendisi yeniden deniyor, ama canlı testte art arda 4 hata gördük. Yoğun bir anda analiz yine başarısız olabilir.
 - Gemini'nin ücretsiz katmanında gönderilen içerik Google'ın ürün geliştirmesinde kullanılabilir. Siteye yalnızca kurgu CV yüklenmeli.
-- Site uzun süre kullanılmazsa uykuya geçebilir. Açılmasının ne kadar sürdüğünü henüz ölçmedik.
+- Site uzun süre kullanılmazsa uykuya geçiyor; 24.12.2026'da uykuda gördük. Uyandırmak için sayfadaki düğmeye basmak gerekiyor. Açılmasının ne kadar sürdüğünü henüz ölçmedik.
 - OpenRouter'da denediğimiz ücretsiz modeller ya yavaştı (tek analiz 222 saniye) ya da 429 hatası verdi.
 - Uygulamada bir model işlemi en fazla 240 saniye sürer (yedek sağlayıcıda 60). Yavaş ücretsiz modeller bu süreyi de aşabilir; varsa düzeltme isteği aynı süreye dahildir.
 - PDF metin çıkarımı OCR yapmaz; taranmış belgelerde metin çıkarılamayabilir.
@@ -477,6 +506,18 @@ Ders kuralına göre yapay zekâ araçlarını kullanmamız bekleniyor. Bu böl�
 - CV'deki işler kayıtlara bölünürken bazı düzenlerde bilgi kayboluyor. Sentetik ölçümde, başlık ile tarih arasına tarihsiz bir iş kaydı girdiğinde 4 senaryoda başka bir işin bilgisi denetimden geçti (tam sızma). Ayrıntı: [evals/README.md](evals/README.md).
 - İş kaydı içindeki "Yetenekler: Excel, SAP" satırı bazı konumlarda kayboluyor; kök neden kesinleşmedi.
 - "henüz profesyonel olarak kullanmadım" gibi ifadeler beceriyi düşürmez; profesyonel deneyim şartı ayrı değerlendirilmelidir. Kısaltılmış "profesyonel" şartıyla ilgili bilinen bir sınırlama vardır.
+
+### Ders ölçütlerine göre açık kalanlar
+
+Zorunlu bileşenlerde veya tam puan ölçütlerinde eksik kalanlar:
+
+- **RAG kalitesi:** Sadakat ve kaynak isabeti ölçülmedi. Hibrit arama modülde var, arayüzde kapalı.
+- **Hakem model:** Kullanmadık, bu yüzden insan etiketleriyle kalibrasyon da yok. Eval yanıtı etiketle birebir karşılaştırıyor.
+- **Red team:** r10 ve r11 açık, eval setine eklenmedi. Takımlar arası red team yapılmadı.
+- **Uçtan uca deneme:** Tüm akış canlı sitede bir CV ile denendi. 5 CV'lik deneme uyum puanında bitiyor.
+- **CI:** Gerçek modeli çağırmıyor, kayıtlı eval sonucunu denetliyor.
+
+Zorunlu olmayanlar: araç çağıran ajan ve MCP (ödev RAG veya araçlardan birini istiyor), Langfuse (yerel izleme var), önbellek.
 
 ## 14. Gelecek çalışmalar
 
@@ -500,21 +541,29 @@ Sistem yalnızca kullanıcının onayladığı hazırlık notlarını oluşturur
 | Betül Kulaksız | KOSTÜ / 240501014 | [@betulkulaksizz](https://github.com/betulkulaksizz) | PROJ-02, PROJ-04 |
 | Elif Yıldız | KOSTÜ / 240501008 | [@elifyldz0](https://github.com/elifyldz0) | PROJ-03, PROJ-05 |
 
+**Ekip Çalışması ve Katkı Süreci**
+
+Proje geliştirme sürecinde belirlenen görev dağılımının yanı sıra ortak çalışma yöntemi de benimsenmiştir. Bazı geliştirme, test, hata giderme ve dokümantasyon çalışmaları ekip üyelerinin birlikte yürüttüğü oturumlarda gerçekleştirilmiştir. Bu oturumlarda, o an kullanılabilir olan ekip üyesinin bilgisayarı ve geliştirme ortamı kullanılmıştır.
+
+Bu nedenle Git commit geçmişindeki kullanıcı bilgileri, bireysel katkıların tamamını tek başına yansıtmamaktadır. Projenin geliştirilmesi, teknik kararların alınması ve sonuçların değerlendirilmesi süreçlerinde her iki ekip üyesi de aktif rol almıştır.
+
 PROJ-01, PROJ-06 ve PROJ-07 ortak sorumluluk alanlarıdır.
+
+Yedi issue da GitHub'da kapalı (24.12.2026). Kapalı olması her alt maddenin ölçüldüğü anlamına gelmez; kalanlar tabloda ve §13'te.
 
 | Issue | Kapsam | Sorumluluk | Durum |
 |---|---|---|---|
-| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Dokümantasyon hazırlandı; 67 birim test başarılı |
-| PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Tamamlandı; main'e birleştirildi (PR #33) |
-| PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Modüller main'e birleştirildi (PR #34); issue yeniden açıldı, ölçümler PROJ-06'da |
-| PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Modüller main'e birleştirildi (PR #35); issue yeniden açıldı, eşik kalibrasyonu PROJ-06'da |
-| PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kullanıcı akışı hazır, uygulama yayında ve canlı adreste uçtan uca denendi (23.12.2026); önerilerde "düzeltme" yok ([ayrıntı](docs/gelistirme_kaydi.md#proj-05-kapanış-durumu-21122026)) |
-| PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Eval, red team ve maliyet gerçek modelle ölçüldü; eşik kalibrasyonu ve izleme aracı (Langfuse) kaldı |
-| PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Planlandı |
+| PROJ-01 (#22) | Proje yapısı ve dokümantasyon | Ortak | Kapalı (07.12.2026). Dokümantasyon hazırlandı; o aşamada 67 birim test başarılıydı |
+| PROJ-02 (#23) | CV veri işleme ve kişisel veri koruma | Betül Kulaksız | Kapalı (07.12.2026). main'e birleştirildi (PR #33) |
+| PROJ-03 (#24) | AI ve iş ilanı arama | Elif Yıldız | Kapalı (23.12.2026). Modüller main'e birleştirildi (PR #34); arama kalitesi ölçülmedi |
+| PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Kapalı (23.12.2026). Modüller main'e birleştirildi (PR #35); 70 puanlık eşik kalibre edilmedi |
+| PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kapalı (23.12.2026). Kullanıcı akışı hazır, uygulama yayında ve canlı adreste uçtan uca denendi (23.12.2026); önerilerde "düzeltme" yok ([ayrıntı](docs/gelistirme_kaydi.md#proj-05-kapanış-durumu-21122026)) |
+| PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Kapalı (23.12.2026). Eval, red team ve maliyet gerçek modelle ölçüldü, izleme yerel. Eşik ve hakem kalibrasyonu ile RAG ölçümü yapılmadı |
+| PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Kapalı (23.12.2026). Belgeler, model kartı ve tanıtım videosu hazır; sunum dosyası repoda yok |
 
 ## 16. Lisans
 
-Lisans metni ve koşulları için LICENSE dosyasına bakın.
+Proje [MIT lisansı](LICENSE) ile yayımlanmıştır. Telif hakkı: Betül Kulaksız ve Elif Yıldız, 2026.
 
 
 ### PROJ-02: CV işleme ve güvenlik doğrulaması

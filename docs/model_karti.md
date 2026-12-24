@@ -32,9 +32,9 @@
 | 22.12.2026 | `gemini-flash-lite-latest` | Arayüzden | Projede ücretsiz katman kapalı (403) |
 | 22.12.2026 | `recursive/flint-v1.1:free` | Arayüzden | CV analizi 222,2 saniyede başarılı; 2.916 girdi, 4.339 çıktı tokenı |
 | 22.12.2026 | `recursive/flint-v1.1:free` | Eval, ilk 3 vaka | 2 vaka kaldı, 1'i zaman aşımı; medyan 188 sn, bu yüzden seçilmedi |
-| 23.12.2026 | `gemini-3.5-flash-lite` | Eval ve canlı site | Eval'de medyan 1,5 sn; **yayın modeli** |
+| 23.12.2026 | `gemini-3.5-flash-lite` | Eval ve canlı site | Eval'de medyan 1,5 sn, son ölçümde 4,0 sn; **yayın modeli** |
 
-Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (23.12.2026).
+Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (23.12.2026). Aynı gün 5 kurgu CV yüklemeden uyum puanına kadar denendi.
 
 ## Değerlendirme
 
@@ -74,7 +74,7 @@ Canlı sitede analizden hazırlık notlarına kadar akış bir kez tamamlandı (
 
 - **Kayıt:** Sağlayıcı, model, token, süre, sonuç ve maliyet uygulama günlüğüne yazılır; CV içeriği ve anahtar yazılmaz. Günlüğün ne kadar saklandığını biz ayarlamıyoruz, barındırıcıya (Streamlit) bağlı. Langfuse bağlı değildir.
 - **Uyarı eşiği:** Otomatik uyarı yoktur.
-- **Bildirim:** GitHub Issues. Repo özel olduğu için yalnızca ekip ve hoca yazabilir; site kullanıcıları için ayrı bir kanal yok.
+- **Bildirim:** GitHub Issues. Repo herkese açık, GitHub hesabı olan herkes yazabilir; sitede ayrı bir bildirim kanalı yok.
 - **Durdurma:** Koşulları [kullanım senaryosunda](kullanim_senaryosu.md#8-sahiplik-ve-yol-haritası). Sağlayıcı panelinden anahtar iptal edilir, ardından yayındaki uygulama kapatılır.
 
 ## Değişiklik günlüğü
