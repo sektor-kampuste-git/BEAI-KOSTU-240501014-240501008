@@ -1,0 +1,59 @@
+{
+ "tarih": "2026-12-23T14:05:36+03:00",
+ "kosul": {
+  "commit": "07e9da0",
+  "kod_ozeti": "281ad6960fb47209",
+  "veri_ozeti": "84ba392eb470e79f",
+  "istem_ozeti": "843f80f77d84c154",
+  "python": "3.14.6",
+  "saglayici": "gemini",
+  "model": "gemini-3.5-flash-lite"
+ },
+ "ozet": {
+  "vaka": 30,
+  "tamamlanan": 1,
+  "hata": 29,
+  "gecen": 1,
+  "gecme_orani": 1.0,
+  "zor_gecen": "0/0",
+  "alan_bulma": "6/6",
+  "uydurma": 0,
+  "ham_uydurma": 0,
+  "esigi_gecti": null,
+  "sure_medyan_sn": 1.9,
+  "istek": 1,
+  "girdi_token": 3076,
+  "cikti_token": 396,
+  "tokeni_bilinmeyen_istek": 0,
+  "bilinen_maliyet": null,
+  "maliyet_birimi": [],
+  "maliyeti_bilinmeyen_istek": 1
+ },
+ "sonuclar": [
+  {
+   "id": "m01-yazilim",
+   "kategori": "is_ve_beceri",
+   "zor": false,
+   "durum": "gecti",
+   "beklenen": 6,
+   "eksik": [],
+   "uydurma": [],
+   "ham_uydurma": [],
+   "ham_eksik": [],
+   "fazla_beceri": [],
+   "atilan_alan": 0,
+   "sure_sn": 1.9,
+   "istekler": [
+    {
+     "donen_model": "gemini-3.5-flash-lite",
+     "girdi_token": 3076,
+     "cikti_token": 396,
+     "sure_ms": 1673,
+     "sonuc": "basarili",
+     "maliyet": null,
+     "maliyet_birimi": null
+    }
+   ]
+  }
+ ]
+}

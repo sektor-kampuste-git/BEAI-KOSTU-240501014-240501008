@@ -57,7 +57,7 @@ Langfuse kullanmadık, izlemeyi yerel yapıyoruz (`core/kullanim.py`). Her model
 
 **Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Kayıt, yarım kalan Hukuk eğitiminin etiketle eşleşmediğini gösteriyor. Modelin ham yanıtını saklamadığımız için farkın tam nedenini bilmiyoruz. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık.
 
-**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler de kısa ve kurgu. m01 eski istemle kaldı, yeni istemle iki ölçümde de geçti; aynı istemle farklı sonuç verdiğini gösteren bir kaydımız yok. RAG için sadakat ve kaynak isabetini ölçmedik. Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
+**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler de kısa ve kurgu. Model aynı CV'ye her seferinde aynı yanıtı vermiyor: m01 aynı istemle bir denemede geçti, diğerinde kaldı. RAG için sadakat ve kaynak isabetini ölçmedik. Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
 
 **Canlı sitede 5 deneme (23.12.2026):** Yüklemeden uyum puanına kadar denedik, öneriler ve hazırlık notları bu denemelere dahil değil. CV'ler [data/ornek_cvler](data/ornek_cvler) klasöründe. Beklenen puanları denemeden önce, modelin CV'yi doğru okuduğunu varsayarak puanlama koduyla hesapladık. Beş denemede de aynı puan çıktı.
 
