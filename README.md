@@ -4,6 +4,7 @@
 >
 > **Canlı demo:** https://beai-cv-asistani.streamlit.app
 > **2 dakikadan kısa tanıtım videosu:** https://youtu.be/sszuXYDPdbk (70 sn)
+> **Proje sunumu:** [docs/BEAI_sunum_3dk.mp4](docs/BEAI_sunum_3dk.mp4) (2 dk 44 sn), [slaytlar](docs/BEAI_sunum.pdf)
 > **Prototip durumu:** Yayında. CV yükleme, maskeleme, onay, yapay zekâ ile CV analizi, örnek ilan arama, uyum puanı, öneri kararları ve hazırlık notları canlı sitede sentetik CV ile uçtan uca çalıştı (23.12.2026). Gerçek modelle eval 29/30, red team 10/12. **Gerçek CV yüklemeyin.**
 >
 > [![CI](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008/actions/workflows/ci.yml)
@@ -259,7 +260,7 @@ git clone https://github.com/sektor-kampuste-git/BEAI-KOSTU-240501014-240501008.
 cd BEAI-KOSTU-240501014-240501008
 ~~~
 
-Repo herkese açıktır, erişim yetkisi gerekmez.
+Repo özel olduğu sürece erişim yetkisi gerekir.
 Python 3.12 kurulu olmalıdır. Terminal'i proje kök dizininde açın.
 
 **macOS/Linux:**
@@ -475,7 +476,7 @@ Site de her oturumun tahmini maliyetini **Oturumum** sayfasında gösteriyor. 23
 
 **Elle yaptıklarımız:** Proje fikri, kapsam ve tasarım kararları, iş bölümü ve issue planı, yapay zekânın ürettiği kod ve metinlerin incelenip onaylanması. Kodun ve belgelerin geri kalanında Codex, Claude ve ChatGPT'den destek aldık.
 
-Tanıtım videosundaki ekran kaydını Betül çekti. Kaydı kısaltmak, yazı ekranlarını ve müziği hazırlamak için Claude kullandık.
+Tanıtım videosundaki ekran kaydını Betül çekti. Kaydı kısaltmak, yazı ekranlarını ve müziği hazırlamak için Claude kullandık. Proje sunumunu kendi sesimizle anlattık. Slaytları ve konuşma metninin taslağını Claude hazırladı, ses kayıtlarını slaytlarla o birleştirdi.
 
 **Ajanın yaptığı hatalar ve düzeltmemiz:**
 - İlk issue listesi 21 maddelik ve fazla ayrıntılıydı. Kapatıp 7 issue'luk plana geçtik (PROJ-01 … PROJ-07).
@@ -560,7 +561,7 @@ Yedi issue da GitHub'da kapalı (24.12.2026). Kapalı olması her alt maddenin �
 | PROJ-04 (#25) | Uyum skoru ve CV önerileri | Betül Kulaksız | Kapalı (23.12.2026). Modüller main'e birleştirildi (PR #35); 70 puanlık eşik kalibre edilmedi |
 | PROJ-05 (#26) | Arayüz ve yayınlama | Elif Yıldız | Kapalı (23.12.2026). Kullanıcı akışı hazır, uygulama yayında ve canlı adreste uçtan uca denendi (23.12.2026); önerilerde "düzeltme" yok ([ayrıntı](docs/gelistirme_kaydi.md#proj-05-kapanış-durumu-21122026)) |
 | PROJ-06 (#27) | Test, güvenlik ve performans | Ortak | Kapalı (23.12.2026). Eval, red team ve maliyet gerçek modelle ölçüldü, izleme yerel. Eşik ve hakem kalibrasyonu ile RAG ölçümü yapılmadı |
-| PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Kapalı (23.12.2026). Belgeler, model kartı ve tanıtım videosu hazır; sunum dosyası repoda yok |
+| PROJ-07 (#28) | Son kontroller ve sunum | Ortak | Kapalı (23.12.2026). Belgeler, model kartı ve tanıtım videosu hazır; sunum videosu ve slaytlar docs klasöründe |
 
 ## 16. Lisans
 
