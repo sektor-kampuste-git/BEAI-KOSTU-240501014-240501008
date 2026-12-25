@@ -193,6 +193,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 - [AGENTS.md](AGENTS.md): Ajan destekli geliştirme, Git, güvenlik ve test kuralları.
 - [Teknik gereksinim belgesi](docs/spec.md): Sistem mimarisi, fonksiyonel gereksinimler ve kabul kriterleri.
 - [TESLIM.md](TESLIM.md): Ders gereksinimleri, kanıtlar ve değerlendirme sonuçları.
+- [TESLIM PDF](TESLIM_BEAI_240501014_240501008.pdf): Teslim belgesinin PDF hâli.
 - [Geliştirme kaydı](docs/gelistirme_kaydi.md): Modül ayrıntıları, test geçmişi ve PROJ bazında kayıtlar.
 - [Kullanım senaryosu](docs/kullanim_senaryosu.md) ve [model kartı](docs/model_karti.md): Problem, getiri, model, riskler ve sahiplik.
 
@@ -379,7 +380,7 @@ CV çıkarımını gerçek modelle **30 kurgu CV** üzerinde ölçtük (`evals/m
 
 **Etiketleri kontrol edince ne değişti?** İlk iki ölçümden sonra 30 vakayı Claude ile, sonra Betül ve Elif olarak kendimiz gözden geçirdik. Üç vakanın etiketinde eksik bulduk: yarım kalan Hukuk eğitimi (z06), Turkish (z07) ve yasaklılarda React (z10). Puanlama da uydurma iş veya eğitimi saymıyordu, onu da ekledik. Aynı modelle yeniden ölçünce z06 kaldı. Kayıt, yarım kalan Hukuk eğitiminin etiketle eşleşmediğini gösteriyor. Modelin ham yanıtını saklamadığımız için farkın tam nedenini bilmiyoruz. Etiketi modele uydurmadık, sonucu 29/30 olarak bıraktık. Güncel sonuç budur (23.12.2026, birebir karşılaştırma). Tanıtım videosundaki 30/30, etiket kontrolünden önceki ikinci ölçümün sonucu.
 
-**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler kısa ve kurgu. Vakaları ve etiketleri Claude yazdı, biz kontrol ettik. m01 eski istemle kaldı, yeni istemle yapılan iki ölçümde de geçti; aynı istemle farklı sonuç verdiğini gösteren bir kaydımız yok.
+**Bu sonuç neyi göstermez?** Modelin yeni CV'lerdeki başarısını göstermez, çünkü düzeltmeyi aynı 30 vakaya bakarak yaptık. CV'ler kısa ve kurgu. Vakaları ve etiketleri Claude yazdı, biz kontrol ettik. Model aynı CV'ye her seferinde aynı yanıtı vermiyor: m01 aynı istemle bir denemede geçti, diğerinde kaldı.
 
 CI gerçek modeli çağırmaz, çünkü bu anahtar ve kota ister. Onun yerine `tests/test_eval_sonuclari.py` koşucuyu ağsız sınar, kayıtlı sonucun eşiği geçtiğine ve güncel istemle alındığına bakar. İstemi değiştirip eval'i yeniden çalıştırmazsak CI kırmızı olur.
 
