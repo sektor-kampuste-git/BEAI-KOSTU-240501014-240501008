@@ -63,6 +63,18 @@ BEAI işveren adına aday elemez, kimse adına karar vermez ve otomatik başvuru
 
 **Sentetik örnek:** Örnek Aday, “Örnek Veri Analisti İlanı” için CV'sinde Python ve SQL deneyiminin hangi bölümlerde geçtiğini görmek ister. Uygulama bu kanıtları ve CV'de karşılığı olmayan şartları bulur, her sonucu dayanağıyla birlikte gösterir.
 
+### Ekran görüntüleri
+
+Görüntülerdeki CV kurgudur. Hepsi [docs/gorseller](docs/gorseller) klasöründe.
+
+| Maskeli metin ve onay | İlan arama |
+|---|---|
+| ![Kişisel bilgileri gizlenmiş CV metni](docs/gorseller/02_maskeli_metin.png) | ![Backend araması ve bulunan kurgu ilan](docs/gorseller/05_ilan_arama.png) |
+
+| Uyum puanı | Öneri kararları |
+|---|---|
+| ![Yüzde 90 uyum puanı ve kategori tablosu](docs/gorseller/uyum_puani.png) | ![Kabul edilen ve reddedilen CV önerileri](docs/gorseller/07_oneriler.png) |
+
 ## 4. Farklılaştırıcı özellikler ve ölçüm yöntemleri
 
 Durum sütunu modüllerin geliştirme durumunu gösterir; ölçülmüş başarı oranı değildir.
@@ -122,7 +134,7 @@ CV çıkarımı ve red team sonuçları §9'da. Uyum puanını ve öneri kalites
 ├── docs/
 │   ├── .gitkeep
 │   ├── gelistirme_kaydi.md
-│   ├── gorseller/uyum_puani.png
+│   ├── gorseller/
 │   ├── kullanim_senaryosu.md
 │   ├── model_karti.md
 │   └── spec.md
